@@ -1,0 +1,65 @@
+# Import rollouts into Blender, check them, render a video and write an animated glTF for each.
+#   pwsh tools/dcc/blender_all.ps1 -Set reference      # results/2026-12-11_phase1_reference/<scene>/<solver>.npz
+#   pwsh tools/dcc/blender_all.ps1 -Set avbd           # results/2026-12-11_phase1_avbd_tune/final/*.npz
+# Every video of a scene is framed on that scene's projected-Newton reference, so they line up side by side.
+param(
+    [ValidateSet("reference", "avbd")][string]$Set = "reference",
+    [string]$Out = "results/2026-12-11_phase1_dcc/blender",
+    [string]$Match = "*",
+    [switch]$NoRender,
+    [switch]$Force
+)
+$repo = (Resolve-Path "$PSScriptRoot/../..").Path
+$blender = Get-ChildItem "C:/Program Files/Blender Foundation/Blender */blender.exe" |
+    Sort-Object { [version]($_.Directory.Name -replace '[^0-9.]') } | Select-Object -Last 1
+if (-not $blender) { throw "blender.exe not found" }
+$reference = "$repo/results/2026-12-11_phase1_reference"
+$labels = @{
+    newton = "projected Newton (reference)"; block = "block descent (VBD-style, 50 it cap)"
+    nedo_points = "NeDO zero-shot, frame points, 30 it"; nedo_raw = "NeDO zero-shot, raw q rows, 30 it"
+    nedo_balanced = "NeDO zero-shot, balanced points, 30 it"
+    avbd_tuned = "Newton AVBD, tuned"; nedo_world_gap5 = "NeDO authors rigid checkpoint"
+}
+$scenes = (Get-ChildItem $reference -Directory).Name | Sort-Object Length -Descending
+
+$jobs = @()
+if ($Set -eq "reference") {
+    foreach ($scene in $scenes) {
+        foreach ($npz in Get-ChildItem "$reference/$scene/*.npz") {
+            $jobs += [pscustomobject]@{ Npz = $npz.FullName; Name = "${scene}_$($npz.BaseName)"; Scene = $scene
+                Title = "$scene - $($labels[$npz.BaseName])" }
+        }
+    }
+} else {
+    foreach ($npz in Get-ChildItem "$repo/results/2026-12-11_phase1_avbd_tune/final/*.npz") {
+        $scene = $scenes | Where-Object { $npz.BaseName.StartsWith("${_}_") } | Select-Object -First 1
+        $prefix = if ($scene) { $scene } else { ($npz.BaseName -split "_(avbd|nedo)")[0] }
+        $rest = $npz.BaseName.Substring($prefix.Length + 1)
+        if ($rest -notmatch '^(?<solver>.+)_fps(?<fps>\d+)_it(?<it>\d+)$') { continue }
+        $jobs += [pscustomobject]@{ Npz = $npz.FullName; Name = $npz.BaseName; Scene = $scene
+            Title = "$prefix - $($labels[$Matches.solver]), dt 1/$($Matches.fps), $($Matches.it) it" }
+    }
+}
+$jobs = $jobs | Where-Object { $_.Name -like $Match }
+$dir = "$repo/$Out/$Set"
+$failed = @()
+$i = 0
+foreach ($job in $jobs) {
+    $i++
+    if (-not $Force -and (Test-Path "$dir/$($job.Name)_blender_check.json") -and
+        ($NoRender -or (Test-Path "$dir/$($job.Name).mp4"))) { continue }
+    $argv = @("-b", "-P", "$repo/tools/blender/rodeo_import.py", "--", $job.Npz, $dir, "--name", $job.Name,
+              "--title", $job.Title, "--glb")
+    if ($job.Scene -and (Test-Path "$reference/$($job.Scene)/newton.npz")) {
+        $argv += @("--fit", "$reference/$($job.Scene)/newton.npz")
+    }
+    if (-not $NoRender) { $argv += "--render" }
+    if ($job.Name -like "*_newton") { $argv += "--blend" }
+    $start = Get-Date
+    $lines = & $blender.FullName @argv 2>&1
+    $code = $LASTEXITCODE
+    $summary = ($lines | Select-String '^  "(max_error_m|stretch_dropped_m)"' | ForEach-Object { $_.Line.Trim() }) -join " "
+    "[{0}/{1}] {2} exit={3} {4:n0}s {5}" -f $i, $jobs.Count, $job.Name, $code, ((Get-Date) - $start).TotalSeconds, $summary
+    if ($code -ne 0) { $failed += $job.Name; $lines | Select-Object -Last 8 }
+}
+if ($failed) { "FAILED: $failed"; exit 1 } else { "all passed" }

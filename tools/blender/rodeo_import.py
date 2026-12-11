@@ -13,7 +13,8 @@ What it does
     what Godot and Unreal import;  --blend: saves the scene.
 
 Conventions
-  * The file is y-up, Blender is z-up: (x, y, z) -> (x, -z, y). The glTF is written y-up again.
+  * The file is y-up, Blender is z-up: (x, y, z) -> (x, -z, y). The glTF is written by rodeo/io/gltf.py
+    straight from the file (y-up); Blender only contributes its camera and ground.
   * The file stores an affine matrix A per piece (rotation plus a small stretch from the ABD
     orthogonality penalty). Object keyframes and glTF hold rotation only, so A is replaced by its nearest
     rotation (polar decomposition). The check reports how far that moves a vertex (`stretch_dropped_m`).
@@ -22,6 +23,7 @@ Conventions
 """
 import argparse
 import colorsys
+import importlib.util
 import json
 import shutil
 import subprocess
@@ -34,6 +36,7 @@ from mathutils import Matrix
 
 Y_UP_TO_Z_UP = np.array([[1.0, 0.0, 0.0], [0.0, 0.0, -1.0], [0.0, 1.0, 0.0]])
 RIGID_TOL = 2e-5   # metres; Blender meshes and keyframes are float32
+REPO = Path(__file__).resolve().parents[2]
 
 
 def load(path):
@@ -234,12 +237,28 @@ def export_glb(path, data, rotations, frames):
     The json holds each piece's position and rotation at a few frames in the file's own axes, which are
     also glTF's, so an importer (tools/godot) can check what it loaded without reading the .npz.
     """
-    bpy.ops.export_scene.gltf(
-        filepath=str(path), export_format="GLB", export_yup=True, export_cameras=True,
-        export_animations=True, export_animation_mode="SCENE", export_force_sampling=True,
-        export_frame_range=True, export_anim_slide_to_zero=True, export_anim_scene_split_object=False,
-        export_optimize_animation_size=False,
-        export_bake_animation=False)
+    # Written by rodeo/io/gltf.py, not Blender's exporter: that one drops rotation channels whose
+    # quaternion components stay within 1e-4, and with them the last 0.01 degrees of a settling brick.
+    # The module is loaded by path because Blender's Python has no torch to import the package with.
+    spec = importlib.util.spec_from_file_location("rodeo_gltf", REPO / "rodeo" / "io" / "gltf.py")
+    gltf = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gltf)
+    to_file = Y_UP_TO_Z_UP.T                                 # Blender axes back to the file's
+    cam = bpy.context.scene.camera
+    world = np.array(cam.matrix_world)
+    matrix = np.eye(4)
+    matrix[:3, :3], matrix[:3, 3] = to_file @ world[:3, :3], to_file @ world[:3, 3]
+    settings = bpy.context.scene.render
+    aspect = settings.resolution_x / settings.resolution_y
+    ground = bpy.data.objects["ground"]
+    corners = np.array([v.co for v in ground.data.vertices]) @ to_file.T
+    gltf.write_glb(
+        path, data, colours=[piece_colour(b) for b in range(len(data["names"]))],
+        camera={"matrix": matrix, "aspect": aspect,
+                "yfov": 2.0 * np.arctan(0.5 * cam.data.sensor_width / cam.data.lens / aspect)},
+        ground={"centre": (corners[:, 0].mean(), corners[:, 2].mean()), "y": 0.0,
+                "half": 0.5 * float(np.ptp(corners[:, 0]))})
+    frames = sorted(set(frames) | {f for f in (7, 23, 61, 97, 113) if f < len(data["p"])})
     expected = {
         "fps": float(data["fps"]), "stored_frames": int(len(data["p"])),
         "names": [str(n) for n in data["names"]], "frames": [int(f) for f in frames],
@@ -276,6 +295,7 @@ def main(argv):
     scene = bpy.context.scene
     scene.render.fps, scene.render.fps_base = int(round(float(data["fps"]))), 1.0
     scene.frame_start, scene.frame_end = 1, count
+    scene.render.resolution_x, scene.render.resolution_y = size
     rotations = nearest_rotation(data["A"])
     objects, local_points = build_pieces(data, rotations)
 

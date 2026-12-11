@@ -3,17 +3,21 @@ extends Node3D
 ##
 ##   godot --path tools/godot -- --glb <file.glb> [--check] [--no-play] [--quit]
 ##
-## --check  compares every piece's transform at the frames listed in <file>.expected.json with the
-##          values from the simulation file and writes <file>.godot_check.json (exit code 1 on failure).
-## --quit   leaves after the last frame (use with --write-movie to record exactly one pass).
+## --check    compares every piece's transform at the frames listed in <file>.expected.json with the
+##            values from the simulation file and writes <file>.godot_check.json (exit code 1 on failure).
 ## --no-play  with --check: leave right after the check (works with --headless, so no window opens).
-## Without --quit the rollout loops; Space pauses, Left/Right step a frame, R restarts.
+## --quit     leaves after the last frame (use with --write-movie to record exactly one pass).
+## --player   apply the animation with Godot's AnimationPlayer instead of sampling the tracks here
+##            (shows what a plain import gives; see the note in _seek).
+## Without --quit the rollout loops; Space pauses, Left/Right step a frame, R restarts, Esc quits.
 
 const POSITION_TOL := 2e-5   # metres (glTF stores float32)
 const ROTATION_TOL := 1e-4   # largest matrix-entry difference
 
+var animation: Animation
 var player: AnimationPlayer
-var animation_name: StringName
+var use_player := false
+var pieces: Array[Dictionary] = []   # {node, position track, rotation track}
 var fps := 60.0
 var frame_count := 1
 var frame := 0
@@ -26,10 +30,14 @@ func _ready() -> void:
 	var args := _parse_args()
 	var glb: String = args.get("glb", "")
 	if glb == "":
-		push_error("usage: godot --path tools/godot -- --glb <file.glb> [--check] [--quit]")
+		push_error("usage: godot --path tools/godot -- --glb <file.glb> [--check] [--no-play] [--quit]")
 		get_tree().quit(2)
 		return
 	quit_at_end = args.has("quit")
+	use_player = args.has("player")
+	if quit_at_end:
+		# Recording run: do not take the keyboard away from whoever is working on this machine.
+		get_window().set_flag(Window.FLAG_NO_FOCUS, true)
 
 	var document := GLTFDocument.new()
 	var state := GLTFState.new()
@@ -42,7 +50,8 @@ func _ready() -> void:
 	if not expected.is_empty():
 		fps = expected["fps"]
 	# Godot resamples glTF animation when it builds the scene (30 fps by default): ask for the file's rate.
-	var rollout := document.generate_scene(state, fps)
+	# It can also trim the animation and drop tracks whose keys are almost equal: keep everything.
+	var rollout := document.generate_scene(state, fps, false, false)
 	add_child(rollout)
 
 	var players := rollout.find_children("*", "AnimationPlayer", true, false)
@@ -51,33 +60,40 @@ func _ready() -> void:
 		get_tree().quit(2)
 		return
 	player = players[0]
-	animation_name = player.get_animation_list()[0]
-	var animation := player.get_animation(animation_name)
-	player.play(animation_name)
-	# Never advance on its own: every displayed frame is an explicit seek to a stored frame.
-	player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	var animations := player.get_animation_list()
+	if animations.size() != 1:
+		push_warning("%s has %d animations; playing only %s" % [glb, animations.size(), animations[0]])
+	animation = player.get_animation(animations[0])
+	if use_player:
+		player.play(animations[0])
+		# Never advance on its own: every displayed frame is an explicit seek to a stored frame.
+		player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	else:
+		player.active = false
+	var root := player.get_node(player.root_node)
+	var by_node := {}
+	for track in animation.get_track_count():
+		var node := root.get_node_or_null(animation.track_get_path(track)) as Node3D
+		if node == null:
+			continue
+		if not by_node.has(node):
+			by_node[node] = {"node": node, "position": -1, "rotation": -1}
+		match animation.track_get_type(track):
+			Animation.TYPE_POSITION_3D:
+				by_node[node]["position"] = track
+			Animation.TYPE_ROTATION_3D:
+				by_node[node]["rotation"] = track
+	for entry in by_node.values():
+		pieces.append(entry)
 
-	if player.get_animation_list().size() != 1:
-		push_warning("%s has %d animations; playing only %s" % [glb, player.get_animation_list().size(),
-				animation_name])
 	if not expected.is_empty():
 		frame_count = int(expected["stored_frames"])
 	else:
 		frame_count = int(round(animation.length * fps)) + 1
 
-	if args.has("debug"):
-		print("animations ", player.get_animation_list(), " tracks ", animation.get_track_count(),
-				" length ", animation.length, " root ", player.root_node)
-		for t in min(4, animation.get_track_count()):
-			print("  track ", animation.track_get_path(t), " type ", animation.track_get_type(t),
-					" keys ", animation.track_get_key_count(t))
-		var probe := rollout.find_child("piece0", true, false) as Node3D
-		print("  piece0 path ", probe.get_path(), " at ", probe.global_position)
-		_seek(60)
-		print("  after seek: time ", player.current_animation_position, " piece0 ", probe.global_position)
 	_build_stage(rollout)
 	if args.has("check"):
-		var passed := _check(rollout, expected, glb, animation.length)
+		var passed := _check(rollout, expected, glb)
 		if not passed or args.has("no-play"):
 			get_tree().quit(0 if passed else 1)
 			return
@@ -85,7 +101,7 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	if player == null:
+	if animation == null:
 		return
 	if not paused:
 		_show(frame)
@@ -122,6 +138,25 @@ func _show(index: int) -> void:
 		label.text = "frame %d / %d" % [index + 1, frame_count]
 
 
+## Put every piece at stored frame `index`.
+## The tracks are sampled here and written to the nodes as quaternions. Godot 4.2's AnimationPlayer
+## gives the same positions, but its rotations came out up to 0.2 degrees off for pieces lying on their
+## side (within a fraction of a degree of a 90 degree pitch), although the track keys are right:
+## measured with --player --check on the collapsing AVBD wall.
+func _seek(index: int) -> void:
+	var time := index / fps
+	if use_player:
+		player.seek(time, true)
+		player.advance(0.0)
+		return
+	for piece in pieces:
+		var node: Node3D = piece["node"]
+		if piece["position"] >= 0:
+			node.position = animation.position_track_interpolate(piece["position"], time)
+		if piece["rotation"] >= 0:
+			node.quaternion = animation.rotation_track_interpolate(piece["rotation"], time)
+
+
 func _build_stage(rollout: Node) -> void:
 	var cameras := rollout.find_children("*", "Camera3D", true, false)
 	if not cameras.is_empty():
@@ -156,7 +191,7 @@ func _build_stage(rollout: Node) -> void:
 		add_child(layer)
 
 
-func _check(rollout: Node, expected: Dictionary, glb: String, length: float) -> bool:
+func _check(rollout: Node, expected: Dictionary, glb: String) -> bool:
 	if expected.is_empty():
 		push_error("no %s.expected.json next to the glb" % glb.get_basename())
 		return false
@@ -176,6 +211,7 @@ func _check(rollout: Node, expected: Dictionary, glb: String, length: float) -> 
 		_seek(stored_frame)
 		var position_error := 0.0
 		var rotation_error := 0.0
+		var worst_piece := ""
 		for b in names.size():
 			var have := nodes[b].global_transform
 			var p: Array = expected["position"][i][b]
@@ -184,23 +220,29 @@ func _check(rollout: Node, expected: Dictionary, glb: String, length: float) -> 
 			for row in 3:
 				for column in 3:
 					# Basis[column] is a column vector; the json is row-major.
-					rotation_error = max(rotation_error, abs(have.basis[column][row] - r[row][column]))
+					var difference: float = abs(have.basis[column][row] - r[row][column])
+					if difference > rotation_error:
+						rotation_error = difference
+						worst_piece = names[b]
 		rows.append({"frame": stored_frame, "max_position_error_m": position_error,
-				"max_rotation_error": rotation_error})
+				"max_rotation_error": rotation_error, "worst_rotation_piece": worst_piece})
 		worst_position = max(worst_position, position_error)
 		worst_rotation = max(worst_rotation, rotation_error)
 	var passed := worst_position <= POSITION_TOL and worst_rotation <= ROTATION_TOL
 	var report := {
 		"godot": Engine.get_version_info()["string"], "glb": glb, "pieces": names.size(),
-		"animation_length_s": length, "expected_length_s": (frame_count - 1) / fps,
+		"applied_by": "AnimationPlayer" if use_player else "viewer",
+		"tracks": animation.get_track_count(),
+		"animation_length_s": animation.length, "expected_length_s": (frame_count - 1) / fps,
 		"frames": rows, "max_position_error_m": worst_position, "max_rotation_error": worst_rotation,
 		"position_tolerance_m": POSITION_TOL, "rotation_tolerance": ROTATION_TOL, "passed": passed,
 	}
-	var file := FileAccess.open(glb.get_basename() + ".godot_check.json", FileAccess.WRITE)
+	var suffix := ".godot_player_check.json" if use_player else ".godot_check.json"
+	var file := FileAccess.open(glb.get_basename() + suffix, FileAccess.WRITE)
 	file.store_string(JSON.stringify(report, "  "))
 	file.close()
-	print("godot check %s: position %s m, rotation %s, %s" % [glb.get_file(), worst_position,
-			worst_rotation, "passed" if passed else "FAILED"])
+	print("godot check %s (%s): position %s m, rotation %s, %s" % [glb.get_file(), report["applied_by"],
+			worst_position, worst_rotation, "passed" if passed else "FAILED"])
 	return passed
 
 
@@ -224,8 +266,3 @@ func _parse_args() -> Dictionary:
 			out[key] = true
 		i += 1
 	return out
-
-
-func _seek(index: int) -> void:
-	player.seek(index / fps, true)
-	player.advance(0.0)
