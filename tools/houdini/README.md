@@ -1,12 +1,12 @@
-# Houdini loader for RBD-NeDO rollouts
+# Houdini loader for RODEO rollouts
 
-`rbdnedo.io.export.save_rollout` writes one `.npz` per simulation (per-frame `p`, `A` per piece, rest
+`rodeo.io.export.save_rollout` writes one `.npz` per simulation (per-frame `p`, `A` per piece, rest
 geometry, piece names, fps). Two Python SOP scripts read it:
 
-1. **`rbdnedo_build_rest.py`**: Python SOP with no input. Creates the rest geometry with a primitive
+1. **`rodeo_build_rest.py`**: Python SOP with no input. Creates the rest geometry with a primitive
    `name` attribute (`piece0`, `piece1`, …). Follow with an **Assemble** SOP (Create Packed Geometry on)
    or **Pack** SOP (Name Attribute = `name`).
-2. **`rbdnedo_apply.py`**: Python SOP after the packed geometry. Sets each packed primitive's `transform`
+2. **`rodeo_apply.py`**: Python SOP after the packed geometry. Sets each packed primitive's `transform`
    intrinsic and point `P` for the current frame, matched by `name`.
 
 Both need a String spare parameter `npz` on the Python SOP with the file path. Set the scene FPS to the

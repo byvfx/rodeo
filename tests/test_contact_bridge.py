@@ -4,10 +4,10 @@ import pytest
 import torch
 import trimesh
 
-from rbdnedo.abd.bodies import AffineBodies
-from rbdnedo.contact.nedo_bridge import ContactBridge, ContactParams, body_hessian_blocks
-from rbdnedo.contact.truncation import truncate
-from rbdnedo import metrics as M
+from rodeo.abd.bodies import AffineBodies
+from rodeo.contact.nedo_bridge import ContactBridge, ContactParams, body_hessian_blocks
+from rodeo.contact.truncation import truncate
+from rodeo import metrics as M
 
 pytestmark = pytest.mark.skipif(not torch.cuda.is_available(), reason="NeDO kernels need CUDA")
 DT = 1 / 120
@@ -170,7 +170,7 @@ def test_float64_contact_matches_nedo_float32():
 
 
 def test_closest_points_against_brute_force():
-    from rbdnedo.contact.pair_geometry import closest_point_edge_edge, closest_point_triangle
+    from rodeo.contact.pair_geometry import closest_point_edge_edge, closest_point_triangle
     g = torch.Generator().manual_seed(0)
     p, a, b, c = (torch.randn(200, 3, generator=g, dtype=torch.float64) for _ in range(4))
     bary = closest_point_triangle(p, a, b, c)

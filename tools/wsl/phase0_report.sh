@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Rebuild Phase 0.3 summaries and tables from the per-case metrics.json files.
-source /mnt/c/rbd-nedo/tools/wsl/env.sh
+source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/env.sh"
 cd "$REPO"
 R=results/2026-12-10_phase0_tet_probe
 "$PY" experiments/phase0_tet_probe.py summarize --root "$R" > /dev/null

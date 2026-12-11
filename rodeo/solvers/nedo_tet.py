@@ -28,7 +28,7 @@ def _make_generator(original):
     import trimesh
     from nedo.scene import Scene
 
-    from rbdnedo.scenes.tet_probe import build
+    from rodeo.scenes.tet_probe import build
 
     def generated_scene(plan, directory, dt, device):
         spec = plan["scene"]

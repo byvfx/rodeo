@@ -224,3 +224,9 @@ Key numbers (base settings unless noted; ms/step excludes JIT; effective FPS ≈
   Cholesky in Newton will not scale past a few hundred bodies. `tools/houdini/` scripts are unit-tested
   for the transform convention but not yet run inside Houdini (Phase 1 exit item still open).
   `.gitignore` fixed: `results/*/` had been hiding metrics/plots from git since Phase 0.
+
+## 2026-12-11 · Project renamed to RODEO
+- RODEO = Rigid-body Optimizer for Destruction, Extending NeDO. Python package `rbdnedo` → `rodeo`,
+  distribution name `rbd-rodeo`, Houdini scripts `tools/houdini/rodeo_*.py`. Entries above keep the old names.
+- `tools/wsl/*.sh` now locate the repo from their own path, so the checkout folder can be renamed freely.
+  No behaviour change: 27 tests pass, stack5 smoke identical.

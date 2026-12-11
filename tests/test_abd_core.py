@@ -4,12 +4,12 @@ import pytest
 import torch
 import trimesh
 
-from rbdnedo.abd.bodies import AffineBodies
-from rbdnedo.abd.mass import jacobian, mass12
-from rbdnedo.abd.rest_moments import mesh_moments
-from rbdnedo.abd import energy_inertia as EI
-from rbdnedo.abd import energy_orth as EO
-from rbdnedo.scenes.voronoi import voronoi_box
+from rodeo.abd.bodies import AffineBodies
+from rodeo.abd.mass import jacobian, mass12
+from rodeo.abd.rest_moments import mesh_moments
+from rodeo.abd import energy_inertia as EI
+from rodeo.abd import energy_orth as EO
+from rodeo.scenes.voronoi import voronoi_box
 
 
 @pytest.fixture(autouse=True)
@@ -45,7 +45,7 @@ def test_box_inertia_analytic():
 
 
 def test_voronoi_chunk_moments_match_tet_quadrature():
-    from rbdnedo.scenes.tetmesh import tetrahedralize_surface
+    from rodeo.scenes.tetmesh import tetrahedralize_surface
     verts, faces = voronoi_box(10, (0.4, 0.3, 0.2), seed=3)[4]
     mom = mesh_moments(verts, faces)
     nodes, tets = tetrahedralize_surface(verts, faces, max_volume=1e-6)

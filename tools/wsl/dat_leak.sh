@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Phase 1.0: bisect where inter-body penetration enters the tet probe (results appended to one jsonl).
-source /mnt/c/rbd-nedo/tools/wsl/env.sh
+source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/env.sh"
 cd "$REPO"
 OUT=results/2026-12-11_phase1_dat_leak/runs.jsonl
 mkdir -p "$(dirname $OUT)"

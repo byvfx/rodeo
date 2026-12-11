@@ -12,7 +12,7 @@
 - Reading: https://github.com/AbdelStark/awesome-jepa (lightweight energy-based JEPA library,
   time-series variants).
 
-## Rename the project to RODEO (decided 2026-12-11, do at a phase boundary)
+## Rename the project to RODEO (decided 2026-12-11; done 2026-12-11 after Phase 1, except the checkout folder)
 
 Owner wants the repo renamed **rodeo**, preferred expansion: *Rigid-body Optimizer for Destruction,
 Extending NeDO*. Touches: Python package `rbdnedo/`, `pyproject.toml`, `/mnt/c/rbd-nedo` paths in

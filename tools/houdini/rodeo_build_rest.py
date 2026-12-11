@@ -1,9 +1,9 @@
-# RBD-NeDO: build the rest geometry of an exported rollout.
+# RODEO: build the rest geometry of an exported rollout.
 #
 # Use: put down a Python SOP (no input), paste this file into its Python Code parameter, add a
 # String spare parameter named `npz` pointing at the exported .npz. Each piece gets a primitive
 # `name` attribute. Follow with an Assemble SOP ("Create Packed Geometry" on, name attribute = name)
-# or a Pack SOP with Name Attribute = name, then the rbdnedo_apply.py Python SOP.
+# or a Pack SOP with Name Attribute = name, then the rodeo_apply.py Python SOP.
 import numpy as np
 
 node = hou.pwd()

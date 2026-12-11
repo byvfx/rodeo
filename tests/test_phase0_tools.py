@@ -1,10 +1,10 @@
 import numpy as np
 import pytest
 
-from rbdnedo.scenes.tetmesh import cuboid_tets, random_rotation, tetrahedralize_surface
-from rbdnedo.scenes.voronoi import voronoi_box
-from rbdnedo.scenes.tet_probe import build
-from rbdnedo import metrics as M
+from rodeo.scenes.tetmesh import cuboid_tets, random_rotation, tetrahedralize_surface
+from rodeo.scenes.voronoi import voronoi_box
+from rodeo.scenes.tet_probe import build
+from rodeo import metrics as M
 
 
 def _tet_volumes(v, t):

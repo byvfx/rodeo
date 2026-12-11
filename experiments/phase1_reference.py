@@ -20,15 +20,15 @@ import yaml
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 
-from rbdnedo import metrics as M  # noqa: E402
-from rbdnedo.abd.bodies import AffineBodies  # noqa: E402
-from rbdnedo.abd.energy_orth import orth_residual  # noqa: E402
-from rbdnedo.contact.nedo_bridge import ContactParams  # noqa: E402
-from rbdnedo.io.export import save_rollout  # noqa: E402
-from rbdnedo.scenes import pile, stack, wall  # noqa: E402
-from rbdnedo.solvers import block_descent, newton  # noqa: E402
-from rbdnedo.solvers.problem import AbdParams, AbdProblem  # noqa: E402
-from rbdnedo.solvers.simulate import simulate  # noqa: E402
+from rodeo import metrics as M  # noqa: E402
+from rodeo.abd.bodies import AffineBodies  # noqa: E402
+from rodeo.abd.energy_orth import orth_residual  # noqa: E402
+from rodeo.contact.nedo_bridge import ContactParams  # noqa: E402
+from rodeo.io.export import save_rollout  # noqa: E402
+from rodeo.scenes import pile, stack, wall  # noqa: E402
+from rodeo.solvers import block_descent, newton  # noqa: E402
+from rodeo.solvers.problem import AbdParams, AbdProblem  # noqa: E402
+from rodeo.solvers.simulate import simulate  # noqa: E402
 
 SCENE_KINDS = {"drop": stack.box_drop, "stack": stack.box_stack, "wall": wall.brick_wall,
                "voronoi_pile": pile.voronoi_pile, "hull_pile": pile.hull_pile}
@@ -51,7 +51,7 @@ def make_solver(spec: dict, problem: AbdProblem, cfg: dict):
     if kind == "block":
         return block_descent.solve_step, spec, None
     if kind == "nedo":
-        from rbdnedo.nn.pseudo_node import PseudoNodeSolver, load_network
+        from rodeo.nn.pseudo_node import PseudoNodeSolver, load_network
         net = load_network(REPO / cfg["weights"])
         opts = {k: spec.pop(k) for k in ("mode", "contact_edges", "length", "length_scale", "cap_scale") if k in spec}
         solver = PseudoNodeSolver(problem, net, **opts)
@@ -161,7 +161,7 @@ def main():
                                meta={"scene": scene, "solver": name})
             torch.save(out.q.cpu(), sdir / f"{name}_states.pt")
             if not args.no_video:
-                from rbdnedo.io.render import render_npz
+                from rodeo.io.render import render_npz
                 render_npz(npz, title=f"{scene} / {name}  ({m['status']})")
             if name == "newton":
                 reference_q = out.q

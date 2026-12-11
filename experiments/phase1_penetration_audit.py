@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from rbdnedo import metrics as M  # noqa: E402
+from rodeo import metrics as M  # noqa: E402
 
 root = Path(sys.argv[1])
 stride = int(sys.argv[2]) if len(sys.argv) > 2 else 10

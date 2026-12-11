@@ -3,8 +3,8 @@ import numpy as np
 import torch
 import trimesh
 
-from rbdnedo.abd.bodies import AffineBodies
-from rbdnedo.io.export import houdini_packed_transform, save_rollout, world_points
+from rodeo.abd.bodies import AffineBodies
+from rodeo.io.export import houdini_packed_transform, save_rollout, world_points
 
 
 def test_npz_roundtrip_and_houdini_convention(tmp_path):

@@ -13,14 +13,14 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from rbdnedo import metrics as M  # noqa: E402
-from rbdnedo.abd.bodies import AffineBodies  # noqa: E402
-from rbdnedo.abd.energy_orth import orth_residual  # noqa: E402
-from rbdnedo.contact.nedo_bridge import ContactParams  # noqa: E402
-from rbdnedo.scenes import pile, stack, wall  # noqa: E402
-from rbdnedo.solvers import block_descent, newton  # noqa: E402
-from rbdnedo.solvers.problem import AbdParams, AbdProblem  # noqa: E402
-from rbdnedo.solvers.simulate import simulate  # noqa: E402
+from rodeo import metrics as M  # noqa: E402
+from rodeo.abd.bodies import AffineBodies  # noqa: E402
+from rodeo.abd.energy_orth import orth_residual  # noqa: E402
+from rodeo.contact.nedo_bridge import ContactParams  # noqa: E402
+from rodeo.scenes import pile, stack, wall  # noqa: E402
+from rodeo.solvers import block_descent, newton  # noqa: E402
+from rodeo.solvers.problem import AbdParams, AbdProblem  # noqa: E402
+from rodeo.solvers.simulate import simulate  # noqa: E402
 
 SCENES = {
     "drop": lambda: stack.box_drop(),

@@ -14,12 +14,12 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from rbdnedo.abd.bodies import AffineBodies  # noqa: E402
-from rbdnedo.contact.nedo_bridge import ContactParams  # noqa: E402
-from rbdnedo.scenes import stack  # noqa: E402
-from rbdnedo.solvers import newton  # noqa: E402
-from rbdnedo.solvers.problem import AbdParams, AbdProblem  # noqa: E402
-from rbdnedo.solvers.simulate import simulate  # noqa: E402
+from rodeo.abd.bodies import AffineBodies  # noqa: E402
+from rodeo.contact.nedo_bridge import ContactParams  # noqa: E402
+from rodeo.scenes import stack  # noqa: E402
+from rodeo.solvers import newton  # noqa: E402
+from rodeo.solvers.problem import AbdParams, AbdProblem  # noqa: E402
+from rodeo.solvers.simulate import simulate  # noqa: E402
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--count", type=int, default=5)

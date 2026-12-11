@@ -1,4 +1,6 @@
-# RBD-NeDO: handoff for Claude Code
+# RODEO: handoff for Claude Code
+
+> Renamed from RBD-NeDO on 2026-12-11: RODEO = Rigid-body Optimizer for Destruction, Extending NeDO. Package `rbdnedo` is now `rodeo`.
 
 **Owner:** Brandon Young (@byvfx)
 **Plan board:** https://claude.ai/code/artifact/8e7d9ceb-096f-415f-8ae0-a84d3b1bfc44
@@ -144,7 +146,7 @@ Two variants. Build them in this order.
 
 ---
 
-## 5. Definitions of the metrics (implement these in `rbdnedo/metrics.py`)
+## 5. Definitions of the metrics (implement these in `rodeo/metrics.py`)
 
 | Metric | Definition |
 |---|---|
@@ -162,13 +164,13 @@ Always log `dt`, iterations per step, body count, triangle count and GPU model a
 ## 6. Repo layout to create
 
 ```
-rbd-nedo/
+rodeo/                      # checkout folder (was rbd-nedo/)
   CLAUDE.md                 # short: points to HANDOFF.md + working rules
   HANDOFF.md                # this file
   EXPERIMENTS.md            # append-only experiment log (date, config, result, conclusion)
   pyproject.toml
   third_party/nedo/         # git submodule of zhojyu/nedo — DO NOT EDIT
-  rbdnedo/
+  rodeo/
     abd/        rest_moments.py, mass.py, energy_inertia.py, energy_orth.py, energy_glue.py
     contact/    nedo_bridge.py (vertex contact via NeDO → J^T projection), truncation.py (body-level DAT)
     solvers/    newton.py, block_descent.py (AVBD-style), learned.py (pseudo-node + body GNN)
@@ -297,7 +299,7 @@ rbd-nedo/
 
 ## 9. Working rules for Claude Code
 
-- **Never edit `third_party/nedo`.** Put wrappers and patches in `rbdnedo/`. If NeDO itself has a bug, write it up in `EXPERIMENTS.md` and ask.
+- **Never edit `third_party/nedo`.** Put wrappers and patches in `rodeo/`. If NeDO itself has a bug, write it up in `EXPERIMENTS.md` and ask.
 - **Every experiment is reproducible:** a config in `configs/`, a thin script in `experiments/`, outputs in `results/<date>_<name>/` (`metrics.json` + plots + mp4), and a 3–5 line entry in `EXPERIMENTS.md` covering what was run, the key numbers and the conclusion.
 - **Test the math first:** finite-difference gradient checks for every energy, and unit tests for rest moments and Jacobians, before building on them.
 - **Deterministic seeds** everywhere. Record GPU, dt, iterations, body/tri counts with every result.

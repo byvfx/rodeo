@@ -50,8 +50,8 @@ def main():
     from nedo.state import Control, State
     import infer
 
-    from rbdnedo import metrics as M
-    from rbdnedo.solvers import nedo_tet
+    from rodeo import metrics as M
+    from rodeo.solvers import nedo_tet
 
     cfg = yaml.safe_load((REPO / "configs" / "phase0_tet_probe.yaml").read_text())
     spec = cfg["scenes"][args.scene]
@@ -116,7 +116,7 @@ def main():
 
 def diagnose(solver, model, before, after, faces, face_body, vertex_body, config):
     """At the first intersecting step: how far did the involved vertices move, and were they close at the start?"""
-    from rbdnedo import metrics as M
+    from rodeo import metrics as M
 
     x0 = before.cpu().numpy().astype(np.float64)
     x1 = after.cpu().numpy().astype(np.float64)

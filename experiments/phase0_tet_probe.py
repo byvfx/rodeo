@@ -56,7 +56,7 @@ def merged_base(cfg, variant=None) -> dict:
 # ---------------------------------------------------------------- one case
 
 def run_one(cfg, root: Path, scene: str, young: float, iters: int, variant=None):
-    from rbdnedo.solvers import nedo_tet
+    from rodeo.solvers import nedo_tet
 
     spec = cfg["scenes"][scene]
     out = root / case_name(scene, young, iters, variant)
@@ -75,9 +75,9 @@ def run_one(cfg, root: Path, scene: str, young: float, iters: int, variant=None)
 
 
 def analyze(cfg, out: Path, scene, young, iters, error=None, variant=None):
-    from rbdnedo import metrics as M
-    from rbdnedo.solvers.nedo_tet import timing_from_metrics
-    from rbdnedo.scenes.tet_probe import build
+    from rodeo import metrics as M
+    from rodeo.solvers.nedo_tet import timing_from_metrics
+    from rodeo.scenes.tet_probe import build
 
     spec = cfg["scenes"][scene]
     ts = build(spec["params"])  # deterministic: same vertex order as the rollout (NeDO un-permutes on save)

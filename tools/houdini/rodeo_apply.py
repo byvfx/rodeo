@@ -1,11 +1,11 @@
-# RBD-NeDO: drive packed primitives from an exported rollout (.npz), matched by `name`.
+# RODEO: drive packed primitives from an exported rollout (.npz), matched by `name`.
 #
 # Use: Python SOP whose input is packed geometry (one packed primitive per piece, with a `name`
 # primitive or point attribute). Paste this file into the Python Code parameter and add a String
 # spare parameter `npz`. Optional Integer spare parameter `frame_offset` (default 1: Houdini frame 1
 # shows stored frame 0). Set the scene FPS to the file's `fps` (printed in the node info below).
 #
-# Convention (see rbdnedo/io/export.py): the file stores x = p + A (x_rest - com_rest) with column
+# Convention (see rodeo/io/export.py): the file stores x = p + A (x_rest - com_rest) with column
 # vectors. Houdini packed primitives use row vectors, x = P + (x_rest - pivot) * M, so
 #     M = transpose(A),   P = p + A (pivot - com_rest),   pivot = the packed point's rest position.
 # The input must be the un-transformed rest pose (straight from Assemble/Pack).
@@ -14,7 +14,7 @@ import numpy as np
 node = hou.pwd()
 geo = node.geometry()
 
-_cache = hou.session.__dict__.setdefault("_rbdnedo_npz", {})
+_cache = hou.session.__dict__.setdefault("_rodeo_npz", {})
 path = node.evalParm("npz")
 if path not in _cache:
     _cache.clear()

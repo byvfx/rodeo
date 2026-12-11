@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Grab one frame (at time $2 seconds) of each case video into results/.../frames/<case>.png
-source /mnt/c/rbd-nedo/tools/wsl/env.sh
-R=/mnt/c/rbd-nedo/results/2026-12-10_phase0_tet_probe
+source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/env.sh"
+R=$REPO/results/2026-12-10_phase0_tet_probe
 FF=$("$PY" -c "import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())")
 mkdir -p "$R/frames"
 T=$1; shift

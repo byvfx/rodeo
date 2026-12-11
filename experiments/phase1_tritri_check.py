@@ -10,8 +10,8 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from rbdnedo import metrics as M  # noqa: E402
-from rbdnedo.scenes.tetmesh import cuboid_tets  # noqa: E402
+from rodeo import metrics as M  # noqa: E402
+from rodeo.scenes.tetmesh import cuboid_tets  # noqa: E402
 
 
 def surface(v, t):

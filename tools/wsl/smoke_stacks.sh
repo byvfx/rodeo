@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Phase 1 smoke: each scene with the given solvers (prints a few health lines each).
 #   smoke_stacks.sh "stack20 pile50 wall" "newton block" [steps]
-source /mnt/c/rbd-nedo/tools/wsl/env.sh
+source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/env.sh"
 cd "$REPO"
 SCENES=${1:-"stack5 stack20"}; SOLVERS=${2:-"newton block"}; STEPS=${3:-240}
 for scene in $SCENES; do for solver in $SOLVERS; do
