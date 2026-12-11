@@ -46,10 +46,16 @@ $failed = @()
 $i = 0
 foreach ($job in $jobs) {
     $i++
-    if (-not $Force -and (Test-Path "$dir/$($job.Name)_blender_check.json") -and
-        ($NoRender -or (Test-Path "$dir/$($job.Name).mp4"))) { continue }
-    $argv = @("-b", "-P", "$repo/tools/blender/rodeo_import.py", "--", $job.Npz, $dir, "--name", $job.Name,
-              "--title", $job.Title, "--glb")
+    # Skip only what is already done *and passed*: a failed check also leaves its report (and video) behind.
+    $report = "$dir/$($job.Name)_blender_check.json"
+    $cached = $false
+    if (-not $Force -and (Test-Path $report) -and ($NoRender -or (Test-Path "$dir/$($job.Name).mp4"))) {
+        try { $cached = (Get-Content $report -Raw | ConvertFrom-Json).passed -eq $true } catch { $cached = $false }
+    }
+    if ($cached) { continue }
+    # --python-exit-code: without it an uncaught exception in the script still exits Blender with 0.
+    $argv = @("-b", "--python-exit-code", "1", "-P", "$repo/tools/blender/rodeo_import.py", "--", $job.Npz, $dir,
+              "--name", $job.Name, "--title", $job.Title, "--glb")
     if ($job.Scene -and (Test-Path "$reference/$($job.Scene)/newton.npz")) {
         $argv += @("--fit", "$reference/$($job.Scene)/newton.npz")
     }

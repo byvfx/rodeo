@@ -9,7 +9,9 @@ extends Node3D
 ## --quit     leaves after the last frame (use with --write-movie to record exactly one pass).
 ## --player   apply the animation with Godot's AnimationPlayer instead of sampling the tracks here
 ##            (shows what a plain import gives; see the note in _seek).
-## Without --quit the rollout loops; Space pauses, Left/Right step a frame, R restarts, Esc quits.
+## Without --quit the rollout loops in real time (the file's frame rate, independent of the display's);
+## Space pauses, Left/Right step one frame from the one on screen, R restarts, Esc quits.
+## With --quit or --write-movie every rendered frame shows the next stored frame.
 
 const POSITION_TOL := 2e-5   # metres (glTF stores float32)
 const ROTATION_TOL := 1e-4   # largest matrix-entry difference
@@ -20,9 +22,12 @@ var use_player := false
 var pieces: Array[Dictionary] = []   # {node, position track, rotation track}
 var fps := 60.0
 var frame_count := 1
-var frame := 0
+var frame := 0             # the stored frame on screen
+var clock := 0.0           # playback time of the frame on screen [s]; drives interactive playback
+var started := false
 var paused := false
 var quit_at_end := false
+var frame_locked := false  # one stored frame per rendered frame (recording), instead of following the clock
 var label: Label
 
 
@@ -34,6 +39,9 @@ func _ready() -> void:
 		get_tree().quit(2)
 		return
 	quit_at_end = args.has("quit")
+	# A recording must hold every stored frame exactly once whatever the machine's speed. A window on
+	# screen follows elapsed time, so a 60 fps rollout plays at the same speed on a 60 or 144 Hz display.
+	frame_locked = quit_at_end or OS.has_feature("movie")
 	use_player = args.has("player")
 	if quit_at_end:
 		# Recording run: do not take the keyboard away from whoever is working on this machine.
@@ -100,16 +108,26 @@ func _ready() -> void:
 	_show(0)
 
 
-func _process(_delta: float) -> void:
-	if animation == null:
+func _process(delta: float) -> void:
+	if animation == null or paused:
 		return
-	if not paused:
-		_show(frame)
-		frame += 1
-		if frame >= frame_count:
-			if quit_at_end:
-				get_tree().quit(0)
-			frame = 0
+	var next := frame
+	if not started:
+		started = true   # frame 0 is on screen since _ready: it gets this rendered frame to itself
+	elif frame_locked:
+		next = frame + 1
+	else:
+		clock += delta
+		var length := frame_count / fps
+		if clock >= length:
+			clock = fmod(clock, length)
+		next = mini(int(clock * fps + 1e-6), frame_count - 1)   # 1e-6: 60 × (1/60 summed 60 times) is 59.99…
+	if next < frame_count and next != frame:
+		_show(next)
+	if quit_at_end and frame >= frame_count - 1:
+		get_tree().quit(0)
+	elif frame_locked and next >= frame_count:
+		_show(0)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -119,21 +137,26 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_SPACE:
 			paused = not paused
 		KEY_R:
-			frame = 0
+			_step_to(0)
 		KEY_RIGHT:
 			paused = true
-			frame = min(frame + 1, frame_count - 1)
-			_show(frame)
+			_step_to(mini(frame + 1, frame_count - 1))
 		KEY_LEFT:
 			paused = true
-			frame = max(frame - 1, 0)
-			_show(frame)
+			_step_to(maxi(frame - 1, 0))
 		KEY_ESCAPE:
 			get_tree().quit(0)
 
 
+## Jump to a stored frame and restart the playback clock there, so playing on continues from it.
+func _step_to(index: int) -> void:
+	_show(index)
+	clock = index / fps
+
+
 func _show(index: int) -> void:
 	_seek(index)
+	frame = index
 	if label != null:
 		label.text = "frame %d / %d" % [index + 1, frame_count]
 
