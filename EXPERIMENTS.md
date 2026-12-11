@@ -309,7 +309,8 @@ NeDORigid with the packaged default (`scale_by="world"`); residual is the median
   `experiments/phase1_avbd_minimal_stack.py` (a stack written against Newton only). Output
   `results/2026-12-11_phase1_avbd_tune/<stage>/` (`metrics.json`, `summary.md`, `minimal/drift.png`, npz and mp4
   for `final`). Env as the previous entry (newton 1.8.0, warp 1.19.0), RTX 4000 Ada Laptop 12 GB, seed 0, 2 s per
-  run, 1–50 bodies, 384–18874 tris. `phase1_nedo_rigid.py` now passes through any `shape` key, collision
+  run, 1–50 bodies, 60–18874 tris in our meshes (60 is `nn_stack5`, five unsubdivided boxes; Newton itself
+  collides box primitives and convex hulls). `phase1_nedo_rigid.py` now passes through any `shape` key, collision
   `pipeline` options, solver `options` and `newton_up`.
 - **Why the previous entry's AVBD was erratic:** Newton's builder defaults to a 10 cm contact detection gap. With
   it, two identical runs disagree (stack5, 30 iterations: one stands, one falls 211 mm). At 5 mm the stack5 runs
@@ -329,7 +330,10 @@ NeDORigid with the packaged default (`scale_by="world"`); residual is the median
   20 collapse, also at 30 and 100 iterations, at ke 1e6, with cold contacts, with `latest` matching and on the
   deprecated legacy path with a penalty ramp (beta 1e5, with and without alpha 0.95). At dt 1/600–1/2400 the
   20-stack stays upright but the top slides 12–72 mm at 0.19–0.32 m/s (ke 1e5: 18–41 mm at 0.10–0.14 m/s).
-  Collapses do not repeat in detail (852 and 1108 mm in two runs); the resting and creeping cases do.
+  The whole set was run twice; only the second run is committed (the first stopped on a formatting bug before
+  writing its table). Between the two, the 5-, 10- and 15-box cases gave the same numbers, the collapses did not
+  (0.1 mm jitter case: 852 then 1108 mm), and the small-step creep repeated only roughly (dt 1/600: 84 then
+  72 mm; dt 1/1200: 20 then 12 mm).
 
 Final configuration (5 mm gap, sticky + history, 256-entry buffer, ke 3e4, kd 0, μ 0.6, margin 2.5 mm). Two runs
 per cell; a range is given where they differ, and collapses differ in detail between runs:
