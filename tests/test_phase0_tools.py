@@ -70,6 +70,19 @@ def test_intersection_counter():
         assert (n > 0) == expect_hit
 
 
+def test_penetration_depth():
+    va, fa = _cube_surface([0, 0, 0])
+    vb, fb = _cube_surface([0.01, 0.09, 0.01])  # corners overlap the first cube by 10 mm
+    pts = np.vstack([va, vb])
+    faces = np.vstack([fa, fb + len(va)])
+    fbody = np.r_[np.zeros(len(fa), int), np.ones(len(fb), int)]
+    vbody = np.r_[np.zeros(len(va), int), np.ones(len(vb), int)]
+    d = M.penetration_depths(pts, faces, fbody, vbody)
+    assert d.max() == pytest.approx(0.01, abs=1e-5)
+    pts[len(va):, 1] += 0.02  # now 10 mm apart
+    assert M.penetration_depths(pts, faces, fbody, vbody).max() == 0.0
+
+
 def test_probe_scenes_build_without_overlap():
     for params in ({"kind": "cube"}, {"kind": "stack", "count": 5}, {"kind": "pile", "count": 50, "seed": 0}):
         s = build(params)

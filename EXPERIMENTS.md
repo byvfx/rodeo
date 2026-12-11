@@ -138,3 +138,33 @@ Key numbers (base settings unless noted; ms/step excludes JIT; effective FPS ≈
   collapsed every 20-stack.
   (4) Per-iteration residual was not measured (NeDO runs inside a CUDA graph). Phase 1 needs its own loop
   with a residual hook.
+
+## 2026-12-11 · Phase 1.0 · Correction: DAT does not leak; "intersections" were zero-gap contact
+
+- Scripts: `experiments/phase1_dat_leak.py` (driver `tools/wsl/dat_leak.sh`, output
+  `results/2026-12-11_phase1_dat_leak/runs.jsonl`), `experiments/phase1_tritri_check.py`,
+  `experiments/phase1_penetration_audit.py` (writes `penetration_mm_*` into every Phase 0 metrics.json,
+  listing in `results/2026-12-10_phase0_tet_probe/penetration_audit.txt`).
+- New metric `rbdnedo.metrics.penetration_depths`: depth of each surface vertex inside another body's closed
+  surface (Warp winding-number sign + closest point), unit-tested (10 mm overlap → 10.000 mm, separated → 0).
+- Tri-tri counter check on two Kuhn cubes: gaps of +1 mm down to +1 µm give **0** pairs (no false positives),
+  but an exact 0 gap gives 150–344 pairs. Depth reads 0 at gap 0 and 0.1 / 1.0 mm for 0.1 / 1 mm overlaps.
+- Stepping stack5 (E=1e7, 20 iters) for 900 steps under six settings (graph on/off, reuse_contacts off,
+  rest exclusion 0, body–body contact stiffness 0, DAT off) and stack20: the tri-tri count is non-zero
+  from step 11–517 onward, but **real penetration stays 0.000 mm in every run**. The contact pairs were
+  all present in DAT's snapshot (720 cross-body vt pairs), and each step moved vertices ≤ 0.06 mm.
+- Audit of all 112 Phase 0 rollouts (every 10th frame): **0.000 mm penetration in 109 runs.** Only the 3 pile
+  blow-ups at 5 iterations have real overlap (inverted elements, metres "deep").
+- **Conclusion:** DAT works. Phase 0's "intersecting" label was surfaces pressed to *exactly zero gap*. NeDO's
+  penalty `k·pen²/r` is only active inside r = 2 mm and is too weak for the load (a 20-box stack needs
+  ~5 mm), so the contact layer collapses and DAT alone holds the surfaces touching. The only clean run
+  (stack5, k = 1e4) is the one where contact is stiff enough to keep a positive gap. Phase 0 labels are now
+  split into `touching` (pairs > 0, depth 0) and `intersecting` (depth > 1 µm): 41 touching, 0 intersecting
+  outside the 3 explosions. The other Phase 0 conclusions (soft/bouncy/energy-gaining, 20-stack does not
+  hold) are unchanged.
+- Implications for Phase 1: (1) the ABD contact must keep a positive clearance under load: scale the
+  penalty with the supported weight, or use a barrier that diverges at zero gap (IPC-style, as the ABD
+  paper does) instead of a finite penalty; (2) DAT/body-level truncation can be trusted as the
+  non-penetration guarantee; (3) the §5 metric "intersecting triangle pairs" counts zero-gap contact
+  as intersection. Report penetration depth alongside it. Whether to change the metric's definition is the
+  owner's call (HANDOFF §9: ask before changing metrics).

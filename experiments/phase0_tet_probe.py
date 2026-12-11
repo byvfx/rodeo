@@ -157,6 +157,10 @@ def classify(row, spec) -> str:
     if row.get("rigidity_orth_final", 0) > 0.1:
         return "deformed"  # >~5% residual strain at the end: not rigid
     if row.get("intersections_max", 0) > 0:
+        # Tri-tri pairs also fire for surfaces pressed to exactly zero gap. Split on real overlap depth
+        # (winding-number test, experiments/phase1_penetration_audit.py) when it has been measured.
+        if row.get("penetration_mm_max") is not None and row["penetration_mm_max"] < 1e-3:
+            return "touching"
         return "intersecting"
     if row.get("creep_mps", 0) > CREEP_TOL:
         return "creeping"   # should be at rest over the last 2 s

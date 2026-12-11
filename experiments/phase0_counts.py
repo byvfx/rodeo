@@ -8,7 +8,7 @@ rows = json.loads((Path(sys.argv[1]) / "summary.json").read_text())
 groups = collections.defaultdict(collections.Counter)
 for r in rows:
     groups[(r["scene"], r.get("variant", ""))][r["failure_mode"]] += 1
-modes = ["ok", "creeping", "drifting", "intersecting", "deformed", "energy_gain", "collapse", "explosion", "nan"]
+modes = ["ok", "creeping", "drifting", "touching", "intersecting", "deformed", "energy_gain", "collapse", "explosion", "nan"]
 print("| scene | variant | runs | " + " | ".join(modes) + " |")
 print("|---|---|---:|" + "---:|" * len(modes))
 for (scene, variant), c in groups.items():

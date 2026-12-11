@@ -128,6 +128,42 @@ def _tri_tri_count(
                 wp.atomic_add(count, 0, 1)
 
 
+@wp.kernel(enable_backward=False)
+def _inside_depth(mesh: wp.uint64, points: wp.array[wp.vec3], mask: wp.array[wp.int32],
+                  max_dist: float, depth: wp.array[float]):
+    i = wp.tid()
+    depth[i] = 0.0
+    if mask[i] == 0:
+        return
+    q = wp.mesh_query_point_sign_winding_number(mesh, points[i], max_dist, 2.0, 0.5)
+    if q.result and q.sign < 0.0:
+        closest = wp.mesh_eval_position(mesh, q.face, q.u, q.v)
+        depth[i] = wp.length(points[i] - closest)
+
+
+def penetration_depths(points: np.ndarray, faces: np.ndarray, face_body: np.ndarray,
+                       vertex_body: np.ndarray, device="cuda:0") -> np.ndarray:
+    """Per vertex: depth inside *another* body's closed surface (0 if outside every other body).
+
+    Uses one Warp mesh per body and a winding-number inside test, so it measures real overlap
+    volume (in mm) rather than counting near-coplanar triangle pairs.
+    """
+    wp.init()
+    pts = np.ascontiguousarray(points, np.float32)
+    wpts = wp.array(pts, dtype=wp.vec3, device=device)
+    surface = np.zeros(len(pts), bool)
+    surface[np.unique(faces)] = True
+    out = np.zeros(len(pts))
+    tmp = wp.zeros(len(pts), dtype=float, device=device)
+    for b in np.unique(face_body):
+        f = np.ascontiguousarray(faces[face_body == b], np.int32)
+        mesh = wp.Mesh(points=wpts, indices=wp.array(f.ravel(), dtype=wp.int32, device=device))
+        mask = wp.array((surface & (vertex_body != b)).astype(np.int32), dtype=wp.int32, device=device)
+        wp.launch(_inside_depth, dim=len(pts), inputs=[mesh.id, wpts, mask, 1.0e3, tmp], device=device)
+        out = np.maximum(out, tmp.numpy())
+    return out
+
+
 class IntersectionCounter:
     """Counts intersecting triangle pairs between different bodies (BVH + tri-tri test)."""
 

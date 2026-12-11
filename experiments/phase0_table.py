@@ -6,7 +6,7 @@ from pathlib import Path
 root = Path(sys.argv[1])
 variant = sys.argv[2] if len(sys.argv) > 2 else ""
 rows = [r for r in json.loads((root / "summary.json").read_text()) if r.get("variant", "") == variant]
-ABBR = {"ok": "OK", "creeping": "creep", "drifting": "drift", "collapse": "COLL", "explosion": "EXPL",
+ABBR = {"ok": "OK", "touching": "touch", "creeping": "creep", "drifting": "drift", "collapse": "COLL", "explosion": "EXPL",
         "intersecting": "isect", "energy_gain": "E+", "deformed": "def", "nan": "NaN", "exception": "exc",
         "timeout": "T/O"}
 
