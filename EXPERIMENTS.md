@@ -230,3 +230,75 @@ Key numbers (base settings unless noted; ms/step excludes JIT; effective FPS ≈
   distribution name `rbd-rodeo`, Houdini scripts `tools/houdini/rodeo_*.py`. Entries above keep the old names.
 - `tools/wsl/*.sh` now locate the repo from their own path, so the checkout folder can be renamed freely.
   No behaviour change: 27 tests pass, stack5 smoke identical.
+
+## 2026-12-11 · Prior-art search, and a correction to the 2026-12-10 Newton entry
+- Web search plus a read of newton-physics/newton-neural PR #8 at `6491141` (draft, "Add SolverNeDO"). Not a
+  citation crawl; the NeDO paper is days old.
+- **Correction:** the §11 entry says the only rigid benchmark is a 6-body chain. That is the only rigid *timing*
+  row. The PR also ships `example_nedo_box_stack.py`: five free boxes with body-body friction contact, dt 1/240,
+  passing if the order is kept and nothing moves faster than 0.1 m/s after 3 s.
+- Read from the PR source: one node per body, edges = non-free joints only, so **free bodies in contact share no
+  edge** (the network acts per body; gradient RMS per free body; one pair of step scales per world by default).
+  Body-body contact is Newton's quadratic penalty at the shape margins: no multipliers, and truncation (DAT)
+  only for body-cloth, so no penetration guarantee between bodies.
+- Adjacent work: FNOpt (learned optimizer, cloth only); FIGNet / SDF-Sim / RigidFormer (learned simulators, no
+  objective or guarantee); M-ABD, Projective ABD, Distributed ABD (classical); DeepFracture (fracture patterns).
+  No learned ABD solver, no learned optimizer evaluated on stacks or rubble, none with glue fracture.
+- Conclusion: "NeDO for rigid bodies" belongs to the NeDO authors. What is open is contact-rich rigid scenes
+  (deep stacks, rubble, fracture) with convergence measured. Next entry tests their checkpoint on our scenes.
+
+## 2026-12-11 · Phase 1 side experiment · the NeDO authors' rigid checkpoint on the benchmark scenes
+- Config `configs/phase1_nedo_rigid.yaml`, script `experiments/phase1_nedo_rigid.py`, run with
+  `tools/wsl/nn_py.sh` in a separate env (`tools/wsl/setup_newton_neural.sh`: newton-neural PR #8 @ `6491141`,
+  newton 1.8.0, warp 1.19.0, torch 2.15.0+cu132, Python 3.12). Output
+  `results/2026-12-11_phase1_nedo_rigid/` (`summary.md`, per scene `metrics.json`, `residual.png`, npz, mp4).
+  RTX 4000 Ada Laptop 12 GB. Seed 0.
+- Scenes: the seven Phase 1 scenes as Newton shapes (boxes as box primitives, rubble as convex hulls; 1–50
+  bodies, 384–18874 tris in our meshes) plus the PR's own 5-box stack (`nn_stack5`, dt 1/240, 3 s). dt 1/120,
+  240 steps, 10/20/30 iterations (60 on the 20-stack), contact material of the PR's examples (ke 3e4, kd 0,
+  μ 0.6, margin 2.5 mm). Rest scenes start 5.5 mm apart, just outside the 5 mm contact band.
+- Residual = ‖force, torque / 0.1 m‖ of the step objective at the final iterate over g‖m‖₂, read by a probe
+  subclass of `SolverNeDO`. Timing = the stock solver replayed from a CUDA graph, as the PR's examples step.
+  Penetration = our `penetration_depths` on the world meshes.
+
+NeDORigid with the packaged default (`scale_by="world"`); residual is the median over the last 0.5 s:
+
+| scene | bodies | iters | outcome after 2 s | residual | creep max m/s | pen mm | ms/step |
+|---|---:|---|---|---|---|---|---|
+| stack5 | 5 | 10 / 20 / 30 | holds | 1.5e-3 / 4.2e-4 / 4.0e-4 | 0.0023 / 0.0005 / 0.0002 | 0 | 1.0 / 1.8 / 3.3 |
+| nn_stack5 (dt 1/240) | 5 | 10 / 20 / 30 | holds | 1.8e-1 / 3.4e-2 / 8.5e-3 | 0.013 / 0.010 / 0.010 | 0 | 1.2 / 1.8 / 2.9 |
+| wall | 39 | 10 / 20 / 30 | holds | 1.6e-3 / 1.3e-3 / 1.5e-3 | 0.0011 / 0.0011 / 0.0005 | 0 | 1.0 / 2.0 / 3.2 |
+| stack20 | 20 | 10 | thrown apart | 7.3e-2 | 3.6 | 15.4 | 0.95 |
+| stack20 | 20 | 20 / 30 / 60 | upright, top drifts 127 / 67 / 44 mm | 1.4 / 0.72 / 0.30 | 0.27 / 0.24 / 0.17 | 0 | 1.9 / 2.7 / 6.1 |
+| stack20, dt 1/300 | 20 | 10 / 20 | falls | 0.49 / 2.3 | 5.0 / 2.4 | 0 | 1.4 / 1.8 |
+| stack20, dt 1/300 | 20 | 30 / 60 | upright, top drifts 40 / 16 mm | 0.75 / 4.9e-3 | 0.19 / 0.10 | 0 | 2.7 / 5.3 |
+| stack20y | 20 | 10 / 20 / 30 | falls / leans 11° / drifts 10 mm | 3.9e-2 / 0.58 / 0.79 | 1.6 / 0.52 / 0.17 | 15.1 / 0 / 0 | 1.3 / 2.0 / 3.0 |
+| pile50 | 50 | 10 / 20 / 30 | settles into a single layer | 2.8e-2 / 1.8e-3 / 6.4e-4 | 0.68 / 0.33 / 0.36 | 0.8 / 21.3 / 2.4 | 1.3 / 2.3 / 3.2 |
+| hulls50 | 50 | 10 / 20 / 30 | settles into a single layer | 5.2e-2 / 1.3e-2 / 1.6e-2 | 0.24 / 0.22 / 0.11 | 0 / 2.2 / 9.8 | 1.3 / 2.2 / 3.1 |
+
+- **Shallow structures are fine.** The 5-stacks and the 6-row wall hold with zero penetration and mm/s creep at
+  10 iterations. The PR's own scene passes its own test (< 0.1 m/s) but still creeps at 1 cm/s.
+- **The 20-stack never comes to rest.** It is thrown apart at 10 iterations and at 20–60 iterations it stays
+  upright while the top slides 16–127 mm in 2 s at 0.1–0.27 m/s. The 25–29 mm top drop is the penalty
+  equilibrium, not sinking. At dt 1/120 the residual is still 0.3 of the total weight after 60 iterations.
+  This fails our Phase 2 gate (20-stack at rest in ≤ 20 iterations) at every setting tried.
+- **Rubble interpenetrates.** Residuals fall to 1e-3–1e-2 at 30 iterations, but pieces overlap by 2–21 mm and
+  the fastest still moves 0.1–0.4 m/s (mean ≤ 5 mm/s): penalty contact with no truncation between bodies.
+- **Per-body step scales** (`scale_by="articulation"`) are worse: the 20-stack collapses at every iteration
+  count and hulls50 explodes (creep 28–142 m/s, one run leaves the scene). On the yawed scenes it first trips
+  the package's tf32-vs-fp32 consistency check; with `precision: fp32` it runs, and stack20y still collapses.
+- Repeatability: not bit-reproducible. Settled scenes repeat (stack5 residual 4.2e-4 vs 4.0e-4, wall 1.6e-3
+  twice); unsettled ones do not (stack20 at 30 iterations: top drift 67 vs 149 mm; pile50 penetration 2.4 vs
+  16.9 mm). The probe changes a stack5 rollout by 3e-3 over 120 steps, inside that spread.
+- **No block-descent verdict from this run.** `SolverVBD(rigid_compliant_alm=False)`, the plain-penalty block
+  solve on NeDO's own objective (deprecated in Newton), throws a resting 5-stack apart in the first step,
+  unmodified. Stock AVBD at these scene settings is erratic (stack5 at 30 iterations: 13 and 19 mm overlap in two
+  runs) and drops the 20-stack and the wall at dt 1/120; at dt 1/300 the wall holds (2–4 cm/s creep) and the
+  20-stack still falls. It was not tuned the way Newton's own VBD examples are (ke 1e4–1e5, caller-run
+  collision, 1/300 s steps), so this says nothing about AVBD. It runs at 0.2–1.1 ms/step here.
+- Conclusion: the authors' rigid checkpoint does not already solve our target. It handles a few bodies and wide,
+  shallow structures, and fails on the deep stack and on penetration in rubble. That matches what a graph
+  without contact edges would do (no path for load to travel down a stack), but this run does not isolate the
+  cause: the checkpoint is labelled experimental, these scenes are likely outside its training set, and its
+  penalty contact differs from ours, so residuals are comparable in trend only (our Newton reference reaches
+  1e-7 on stack20 in 3–4 iterations on our own energy). All timings are launch-bound at these sizes.

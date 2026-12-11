@@ -1,0 +1,35 @@
+# Phase 1 side experiment: the NeDO authors' rigid optimizer (NeDORigid, newton-physics/newton-neural PR #8 @ 6491141)
+# on the Phase 1 benchmark scenes. Runs in the newton-neural env:
+#   tools/wsl/nn_py.sh experiments/phase1_nedo_rigid.py [--scenes a,b] [--solvers x,y] [--iterations 10,30]
+name: phase1_nedo_rigid
+seed: 0
+fps: 120                 # dt = 1/fps, as phase1_reference (NeDORigid trained on 1-20 ms steps)
+steps: 240               # 2 s
+density: 1000.0
+length_scale: 0.1        # [m] turns torques into forces in the residual; all bodies are about this size
+# Contact material of the PR's own example scenes (nedo_scene.shape_cfg): Newton's quadratic penalty at these margins
+# is "the law that NeDO rigid trained with".
+shape: {ke: 3.0e4, kd: 0.0, mu: 0.6, margin: 0.0025}
+iterations: [10, 20, 30]
+save_stride: 2           # stored frames at 60 fps
+solvers:
+  nedo_world: {kind: nedo, scale_by: world}          # packaged default: one pair of step scales for the scene
+  nedo_artic: {kind: nedo, scale_by: articulation}   # every free body its own pair of step scales
+  nedo_artic_fp32: {kind: nedo, scale_by: articulation, precision: fp32}   # retry of the runs that fail the tf32 check
+  avbd:       {kind: vbd}                          # stock SolverVBD (augmented Lagrangian): outcome and timing only
+  # No block-descent baseline on NeDO's own objective: SolverVBD(rigid_compliant_alm=False), deprecated in Newton 1.8,
+  # throws a resting 5-stack apart in the first step (stock, no probe).
+scenes:
+  # Rest scenes start 5.5 mm apart: just outside the 2 x 2.5 mm contact band, so nothing starts pre-loaded
+  # (phase1_reference used 2.5 mm against its own 2 mm band for the same reason).
+  nn_stack5: {kind: nn_stack, fps: 240, steps: 720}  # the PR's own nedo_box_stack scene, y-up, its dt and 3 s
+  drop:     {kind: drop}
+  stack5:   {kind: stack, count: 5, gap: 0.0055}
+  stack20:  {kind: stack, count: 20, gap: 0.0055}
+  stack20y: {kind: stack, count: 20, gap: 0.0055, yaw_jitter_deg: 3.0}
+  # Smaller step, the regime of Newton's own VBD rigid examples (60 fps x 5 substeps); the PR's stack uses 1/240.
+  stack20_dt300: {kind: stack, count: 20, gap: 0.0055, fps: 300, steps: 600}
+  wall_dt300:    {kind: wall, rows: 6, cols: 6, gap: 0.0055, fps: 300, steps: 600}
+  wall:     {kind: wall, rows: 6, cols: 6, gap: 0.0055}
+  pile50:   {kind: voronoi_pile, count: 50}
+  hulls50:  {kind: hull_pile, count: 50}
