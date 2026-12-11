@@ -6,7 +6,7 @@ import numpy as np
 from .primitives import Mesh, box, transform, yaw
 
 
-def box_stack(count=5, size=0.1, gap=0.001, yaw_jitter_deg=0.0, max_edge=0.035, seed=0) -> tuple[list[Mesh], dict]:
+def box_stack(count=5, size=0.1, gap=0.0025, yaw_jitter_deg=0.0, max_edge=0.035, seed=0) -> tuple[list[Mesh], dict]:
     """`count` cubes stacked on the ground (top of ground at y = 0) with `gap` between neighbours."""
     rng = np.random.default_rng(seed)
     base = box([size] * 3, max_edge)

@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# Phase 1 smoke: stacks with both reference solvers (prints a few health lines each).
+# Phase 1 smoke: each scene with the given solvers (prints a few health lines each).
+#   smoke_stacks.sh "stack20 pile50 wall" "newton block" [steps]
 source /mnt/c/rbd-nedo/tools/wsl/env.sh
 cd "$REPO"
-run() { echo "== $*"; "$PY" experiments/phase1_smoke.py "$@" 2>&1 | grep -E '^scene|^step|^status|Error|Traceback|File "/mnt' | cut -c1-260; }
-run --scene stack5 --solver newton --steps 240 --every 40
-run --scene stack5 --solver block --steps 240 --every 40
-run --scene stack20 --solver newton --steps 240 --every 40
-run --scene stack20 --solver block --steps 240 --every 40
+SCENES=${1:-"stack5 stack20"}; SOLVERS=${2:-"newton block"}; STEPS=${3:-240}
+for scene in $SCENES; do for solver in $SOLVERS; do
+  echo "== $scene $solver"
+  "$PY" experiments/phase1_smoke.py --scene "$scene" --solver "$solver" --steps "$STEPS" --every $((STEPS / 6)) 2>&1 \
+    | grep -E '^scene|^step|^status|Error|Traceback|File "/mnt' | cut -c1-250
+done; done

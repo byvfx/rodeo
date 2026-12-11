@@ -168,3 +168,37 @@ Key numbers (base settings unless noted; ms/step excludes JIT; effective FPS ≈
   non-penetration guarantee; (3) the §5 metric "intersecting triangle pairs" counts zero-gap contact
   as intersection. Report penetration depth alongside it. Whether to change the metric's definition is the
   owner's call (HANDOFF §9: ask before changing metrics).
+
+## 2026-12-11 · Phase 1.1–1.3 · ABD core, contact bridge, reference solvers
+
+- Code: `rbdnedo/abd/` (rest moments by signed tets, M = M4 ⊗ I₃, inertia/gravity/orthogonality with
+  analytic gradients and Hessians), `rbdnedo/contact/` (`nedo_bridge.py`, `pair_geometry.py`,
+  `truncation.py`), `rbdnedo/solvers/` (`problem.py`, `newton.py`, `block_descent.py`, `simulate.py`).
+  Tests: `tests/test_abd_core.py`, `tests/test_contact_bridge.py` (27 tests total, all pass; unit cube mass
+  and inertia analytic, FD gradient/Hessian checks for every energy). Diagnostic:
+  `experiments/phase1_stall_debug.py`; smoke runs: `experiments/phase1_smoke.py`.
+- Design: body math in batched torch float64 (deviation from "prefer Warp": 12 DOF per body is tiny;
+  per-vertex contact detection and DAT still run in NeDO's Warp kernels). NeDO supplies detection and DAT;
+  a zero-mass, zero-stiffness NeDO surface model with same-body pair filters gives contact-only terms.
+  HANDOFF §11 question answered: the collision code accepts world vertices rebuilt from (p, A) each
+  iteration with fixed topology, unchanged.
+- **Three properties of NeDO's contact energy stop a second-order solver, each found by measurement:**
+  1. *float32.* Gaps of ~0.1 mm from float32 world positions. Re-evaluated value/gradient/Hessian in float64
+     torch with the same formulas (agrees with NeDO's own `Energy` to float32 accuracy, tested).
+  2. *Friction is not a potential.* NeDO's friction force uses the current load, normal and contact point
+     but its gradient holds the load fixed. On a resting 5-stack even Newton with an exact
+     finite-difference Jacobian 2-cycles at ‖∇E‖ ≈ 3.5e-2 (frictionless: 1e-10). Fix: IPC-style lagging,
+     μ·load, normal and contact point frozen at the step start (`AbdParams.lagged_friction`, default on).
+     Cost: no friction in the first step of a new contact.
+  3. *Parallel edge–edge pairs.* Their distance has a V-shaped kink under relative rotation, and in an
+     aligned stack every edge pair is parallel: the FD Jacobian is asymmetric (6e5 in the rotation block)
+     and Newton stalls at 7e-2. Fix: IPC's edge–edge mollifier (`ContactParams.ee_mollifier = 1e-3`).
+  With 2 and 3 the energy is a C1 potential and plain Newton reaches 1e-9 to 1e-10 on stack5/stack20.
+  Both switches off reproduces NeDO's field. Owner approved keeping both (2026-12-11).
+- Block descent is VBD-style (coloured per-body 12×12 Gauss–Seidel on the same penalty energy), **not** full
+  AVBD: no augmented-Lagrangian dual update, so every solver minimizes the same objective.
+- Contact stiffness k = 1e5 (NeDO example value 1e3 cannot carry a stack, see Phase 1.0); stacks/walls start
+  with 2.5 mm gaps, outside the 2 mm contact radius (a 1 mm start gap pre-loads each contact with ~50 N per
+  vertex and stalled the first step). Stopping rule: ‖∇E‖ ≤ tol · max(‖∇E(q₀)‖, g‖m‖₂).
+- Smoke (RTX 4000 Ada, dt 1/120, 240 steps, Newton): stack20 (7680 tris) 3.3 iters/step; wall of 39 bricks
+  (15936 tris) 3.2; pile50 (18874 tris) 11.5 mean, capped at 30 during impact. Penetration 0.000 mm everywhere.

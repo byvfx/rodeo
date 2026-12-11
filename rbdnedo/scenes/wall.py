@@ -6,7 +6,7 @@ import numpy as np
 from .primitives import Mesh, box, transform
 
 
-def brick_wall(rows=6, cols=6, brick=(0.2, 0.1, 0.1), gap=0.001, max_edge=0.04, seed=0) -> tuple[list[Mesh], dict]:
+def brick_wall(rows=6, cols=6, brick=(0.2, 0.1, 0.1), gap=0.0025, max_edge=0.04, seed=0) -> tuple[list[Mesh], dict]:
     """Bricks of size (length x, height y, depth z); odd rows are shifted by half a brick."""
     lx, ly, lz = brick
     full = box([lx, ly, lz], max_edge)
