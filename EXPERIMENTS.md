@@ -389,8 +389,9 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   samples the tracks itself and sets quaternions: 83 rollouts, positions equal at float32, rotation-matrix
   entries within 3.7e-7. Godot also resamples glTF animation to 30 fps and drops near-constant tracks unless
   told not to; the viewer turns both off.
-- Videos: 35 Houdini (viewport), 83 Blender (EEVEE), 83 Godot, 15 side-by-side (`compare/`: per scene
-  Newton | block descent | NeDO zero-shot, and Newton | tuned AVBD | NeDO authors' checkpoint; one grid of all
+- Videos: 35 Houdini (viewport), 83 Blender (EEVEE), 83 Godot, 22 side-by-side (`compare/`: per scene
+  Newton | block descent | NeDO zero-shot, Newton | tuned AVBD | NeDO authors' checkpoint, and the Newton
+  rollout in Houdini | Blender | Godot; one grid of all
   scenes). All videos of a scene share the camera fitted to its Newton reference. 29 unit tests pass.
 - **Phase 1 exit criteria, all met:** converged reference sims (Phase 1.4–1.6 entry: 35 rollouts complete,
   Newton median residual ≤ 2.2e-7); residual-vs-time plots for Newton, block descent and pseudo-node NeDO
