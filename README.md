@@ -43,7 +43,7 @@ The 20-stack is the scene every candidate has been judged on so far. All runs: 1
 | Projected Newton (this repo, reference) | 4.2 on average | At rest. Relative residual 4e-8, top box drifts 0.6 mm, no penetration. |
 | Block descent, VBD-style (this repo) | 50 (the cap) | At rest but not converged: residual 8.5e-3. Load travels one body per sweep. |
 | NeDO's cloth network, zero-shot through a 4-node mapping | 30 | Never converges: residual 4e-2 to 1. Kept apart only by truncation. |
-| NeDORigid, the NeDO authors' experimental rigid checkpoint (in Newton) | 20 to 60 | Stays upright but never rests: the top box slides 44 to 127 mm. Thrown apart at 10 iterations. |
+| NeDORigid, the NeDO authors' experimental rigid checkpoint (in Newton) | 20 to 60 | Never rests: the top box slides 44 to 185 mm in 2 s, differently on each run. Thrown apart at 10 iterations. |
 | Newton's `SolverVBD` (AVBD), tuned | 10 to 100 | Collapses at steps of 1/120 and 1/300 s. At 1/600 to 1/2400 s it creeps at 0.1 to 0.3 m/s. |
 
 These rows are **not** a speed comparison, and the residuals are comparable in trend only. The first three
@@ -57,7 +57,7 @@ Other findings, each with numbers in the lab log ([EXPERIMENTS.md](EXPERIMENTS.m
 - NeDO's truncation (DAT) does keep bodies apart. Early "intersections" were surfaces pressed to exactly zero gap.
 - NeDO's contact energy needed two changes before a second-order solver would converge on it: lagged friction
   and an edge-edge mollifier. With both, Newton's method reaches 1e-9 to 1e-10 on the stacks.
-- NeDORigid handles a 5-box stack and a 6-row wall well, and lets rubble pieces overlap by 2 to 21 mm. Its graph
+- NeDORigid handles a 5-box stack and a 6-row wall well, and lets rubble pieces overlap by up to 21 mm. Its graph
   has no edges between free bodies in contact.
 - Newton's AVBD rests a 5-box stack, and the wall at steps of 1/300 s. No setting tried holds 20 boxes, on a
   stack written directly against Newton as well as on this repository's scenes.

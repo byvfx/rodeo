@@ -1,0 +1,1532 @@
+{
+ "rows": [
+  {
+   "scene": "stack5",
+   "variant": "nedo_scene",
+   "fps": 120,
+   "iterations": 10,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025
+   },
+   "pipeline": {},
+   "options": {},
+   "bodies": 5,
+   "triangles": 1920,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 4.406571425366088,
+   "creep_speed_max_last_0.5s": 0.0015521303454086959,
+   "creep_speed_mean_last_0.5s": 0.0003537028712046346,
+   "max_displacement_mm": 4.799244790363286,
+   "max_rotation_deg": 1.953443253933849,
+   "top_drift_xz_mm": 0.016336522690166572,
+   "top_drop_mm": 4.799216985702515,
+   "wall_seconds": 0.9671690978575498
+  },
+  {
+   "scene": "stack5",
+   "variant": "nedo_scene",
+   "fps": 120,
+   "iterations": 10,
+   "repeat": 1,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025
+   },
+   "pipeline": {},
+   "options": {},
+   "bodies": 5,
+   "triangles": 1920,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 4.402857192608391,
+   "creep_speed_max_last_0.5s": 0.0014056934199336692,
+   "creep_speed_mean_last_0.5s": 0.00028025467801342363,
+   "max_displacement_mm": 4.536181393356391,
+   "max_rotation_deg": 19.46238727842601,
+   "top_drift_xz_mm": 0.032845393394482676,
+   "top_drop_mm": 4.536062479019165,
+   "wall_seconds": 0.8515881879720837
+  },
+  {
+   "scene": "stack5",
+   "variant": "nedo_scene",
+   "fps": 120,
+   "iterations": 30,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025
+   },
+   "pipeline": {},
+   "options": {},
+   "bodies": 5,
+   "triangles": 1920,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 16.521340236067772,
+   "min_y_mm": 4.058464370838184,
+   "creep_speed_max_last_0.5s": 0.746373328722193,
+   "creep_speed_mean_last_0.5s": 0.08368812692375452,
+   "max_displacement_mm": 802.0034378093985,
+   "max_rotation_deg": 179.99999829245272,
+   "top_drift_xz_mm": 543.3063906470838,
+   "top_drop_mm": 422.5817322731018,
+   "wall_seconds": 1.7003030630294234
+  },
+  {
+   "scene": "stack5",
+   "variant": "nedo_scene",
+   "fps": 120,
+   "iterations": 30,
+   "repeat": 1,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025
+   },
+   "pipeline": {},
+   "options": {},
+   "bodies": 5,
+   "triangles": 1920,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 9.336956776678562,
+   "min_y_mm": 1.454588374252233,
+   "creep_speed_max_last_0.5s": 1.2581825143307346,
+   "creep_speed_mean_last_0.5s": 0.10553591995729032,
+   "max_displacement_mm": 2506.33290101122,
+   "max_rotation_deg": 179.99996926414875,
+   "top_drift_xz_mm": 677.8041840011176,
+   "top_drop_mm": 422.58170992136,
+   "wall_seconds": 1.751987477997318
+  },
+  {
+   "scene": "stack5",
+   "variant": "nedo_scene",
+   "fps": 300,
+   "iterations": 10,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025
+   },
+   "pipeline": {},
+   "options": {},
+   "bodies": 5,
+   "triangles": 1920,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 4.296182096004658,
+   "creep_speed_max_last_0.5s": 0.0005433573854487189,
+   "creep_speed_mean_last_0.5s": 0.0001904317984828116,
+   "max_displacement_mm": 3.749602743386682,
+   "max_rotation_deg": 50.04674400060394,
+   "top_drift_xz_mm": 0.05346402720562762,
+   "top_drop_mm": 3.7492215633392334,
+   "wall_seconds": 1.9605527671519667
+  },
+  {
+   "scene": "stack5",
+   "variant": "nedo_scene",
+   "fps": 300,
+   "iterations": 10,
+   "repeat": 1,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025
+   },
+   "pipeline": {},
+   "options": {},
+   "bodies": 5,
+   "triangles": 1920,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 4.296182096004658,
+   "creep_speed_max_last_0.5s": 0.004474424400232482,
+   "creep_speed_mean_last_0.5s": 0.0005079133010317832,
+   "max_displacement_mm": 3.7561933513319556,
+   "max_rotation_deg": 49.80971262492042,
+   "top_drift_xz_mm": 0.22923706444158362,
+   "top_drop_mm": 3.7491917610168457,
+   "wall_seconds": 1.8271411440800875
+  },
+  {
+   "scene": "stack5",
+   "variant": "nedo_scene",
+   "fps": 300,
+   "iterations": 30,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025
+   },
+   "pipeline": {},
+   "options": {},
+   "bodies": 5,
+   "triangles": 1920,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 4.296899565998401,
+   "creep_speed_max_last_0.5s": 0.03346376265690256,
+   "creep_speed_mean_last_0.5s": 0.010452436339558727,
+   "max_displacement_mm": 3.7546089603830715,
+   "max_rotation_deg": 59.027836336682064,
+   "top_drift_xz_mm": 0.4630499178141485,
+   "top_drop_mm": 3.7259459495544434,
+   "wall_seconds": 4.015834424877539
+  },
+  {
+   "scene": "stack5",
+   "variant": "nedo_scene",
+   "fps": 300,
+   "iterations": 30,
+   "repeat": 1,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025
+   },
+   "pipeline": {},
+   "options": {},
+   "bodies": 5,
+   "triangles": 1920,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 4.296899565998401,
+   "creep_speed_max_last_0.5s": 0.025333143091076985,
+   "creep_speed_mean_last_0.5s": 0.008110276624252111,
+   "max_displacement_mm": 4.129671097801316,
+   "max_rotation_deg": 59.23818936017516,
+   "top_drift_xz_mm": 1.7724940042557935,
+   "top_drop_mm": 3.7299394607543945,
+   "wall_seconds": 3.9433172640856355
+  },
+  {
+   "scene": "stack5",
+   "variant": "gap5_sticky",
+   "fps": 120,
+   "iterations": 10,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 5,
+   "triangles": 1920,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 4.520507012001296,
+   "creep_speed_max_last_0.5s": 0.012413096239638145,
+   "creep_speed_mean_last_0.5s": 0.003658086666700541,
+   "max_displacement_mm": 3.7096652253537235,
+   "max_rotation_deg": 15.34892719106778,
+   "top_drift_xz_mm": 0.14919520691760074,
+   "top_drop_mm": 3.7066638469696045,
+   "wall_seconds": 1.1831095989327878
+  },
+  {
+   "scene": "stack5",
+   "variant": "gap5_sticky",
+   "fps": 120,
+   "iterations": 10,
+   "repeat": 1,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 5,
+   "triangles": 1920,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 4.520507012001296,
+   "creep_speed_max_last_0.5s": 0.012413096239638145,
+   "creep_speed_mean_last_0.5s": 0.003658086666700541,
+   "max_displacement_mm": 3.7096652253537235,
+   "max_rotation_deg": 15.34892719106778,
+   "top_drift_xz_mm": 0.14919520691760074,
+   "top_drop_mm": 3.7066638469696045,
+   "wall_seconds": 1.2072164448909461
+  },
+  {
+   "scene": "stack5",
+   "variant": "gap5_sticky",
+   "fps": 120,
+   "iterations": 30,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 5,
+   "triangles": 1920,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 4.441308046378212,
+   "creep_speed_max_last_0.5s": 0.006538911964786105,
+   "creep_speed_mean_last_0.5s": 0.0017138208212150207,
+   "max_displacement_mm": 3.8318700159127954,
+   "max_rotation_deg": 5.406620085785464,
+   "top_drift_xz_mm": 0.9014125187171371,
+   "top_drop_mm": 3.724336624145508,
+   "wall_seconds": 1.8323889467865229
+  },
+  {
+   "scene": "stack5",
+   "variant": "gap5_sticky",
+   "fps": 120,
+   "iterations": 30,
+   "repeat": 1,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 5,
+   "triangles": 1920,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 4.441308046378212,
+   "creep_speed_max_last_0.5s": 0.006538911964786105,
+   "creep_speed_mean_last_0.5s": 0.0017138208212150207,
+   "max_displacement_mm": 3.8318700159127954,
+   "max_rotation_deg": 5.406620085785464,
+   "top_drift_xz_mm": 0.9014125187171371,
+   "top_drop_mm": 3.724336624145508,
+   "wall_seconds": 1.8546168168541044
+  },
+  {
+   "scene": "stack5",
+   "variant": "gap5_sticky",
+   "fps": 300,
+   "iterations": 10,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 5,
+   "triangles": 1920,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 4.2966291308403415,
+   "creep_speed_max_last_0.5s": 0.0097848929079676,
+   "creep_speed_mean_last_0.5s": 0.0029130063216531456,
+   "max_displacement_mm": 3.7326285822709244,
+   "max_rotation_deg": 0.6866182207282243,
+   "top_drift_xz_mm": 0.17846094356823292,
+   "top_drop_mm": 3.7283599376678467,
+   "wall_seconds": 2.1554177079815418
+  },
+  {
+   "scene": "stack5",
+   "variant": "gap5_sticky",
+   "fps": 300,
+   "iterations": 10,
+   "repeat": 1,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 5,
+   "triangles": 1920,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 4.2966291308403415,
+   "creep_speed_max_last_0.5s": 0.0097848929079676,
+   "creep_speed_mean_last_0.5s": 0.0029130063216531456,
+   "max_displacement_mm": 3.7326285822709244,
+   "max_rotation_deg": 0.6866182207282243,
+   "top_drift_xz_mm": 0.17846094356823292,
+   "top_drop_mm": 3.7283599376678467,
+   "wall_seconds": 2.1733763539232314
+  },
+  {
+   "scene": "stack5",
+   "variant": "gap5_sticky",
+   "fps": 300,
+   "iterations": 30,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 5,
+   "triangles": 1920,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 4.296903312208652,
+   "creep_speed_max_last_0.5s": 0.011112328813708433,
+   "creep_speed_mean_last_0.5s": 0.0031066956660293923,
+   "max_displacement_mm": 3.7445748666802596,
+   "max_rotation_deg": 0.7033480746727817,
+   "top_drift_xz_mm": 0.37036318400577,
+   "top_drop_mm": 3.7262141704559326,
+   "wall_seconds": 4.252852770965546
+  },
+  {
+   "scene": "stack5",
+   "variant": "gap5_sticky",
+   "fps": 300,
+   "iterations": 30,
+   "repeat": 1,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 5,
+   "triangles": 1920,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 4.296903312208652,
+   "creep_speed_max_last_0.5s": 0.011112328813708433,
+   "creep_speed_mean_last_0.5s": 0.0031066956660293923,
+   "max_displacement_mm": 3.7445748666802596,
+   "max_rotation_deg": 0.7033480746727817,
+   "top_drift_xz_mm": 0.37036318400577,
+   "top_drop_mm": 3.7262141704559326,
+   "wall_seconds": 4.2656539988238364
+  },
+  {
+   "scene": "stack20",
+   "variant": "nedo_scene",
+   "fps": 120,
+   "iterations": 10,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025
+   },
+   "pipeline": {},
+   "options": {},
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 37.572816014289856,
+   "min_y_mm": -4.1883245347870135,
+   "creep_speed_max_last_0.5s": 2.8730822357919776,
+   "creep_speed_mean_last_0.5s": 0.3545957253400321,
+   "max_displacement_mm": 3981.4220235222037,
+   "max_rotation_deg": 179.99997610958874,
+   "top_drift_xz_mm": 500.3992504611742,
+   "top_drop_mm": 2003.970056772232,
+   "wall_seconds": 1.1529940620530397
+  },
+  {
+   "scene": "stack20",
+   "variant": "nedo_scene",
+   "fps": 120,
+   "iterations": 10,
+   "repeat": 1,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025
+   },
+   "pipeline": {},
+   "options": {},
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 44.691771268844604,
+   "min_y_mm": -17.011695345337223,
+   "creep_speed_max_last_0.5s": 2.8461378417242,
+   "creep_speed_mean_last_0.5s": 0.37533443927920285,
+   "max_displacement_mm": 4904.854921705169,
+   "max_rotation_deg": 179.99999914622634,
+   "top_drift_xz_mm": 585.2315758148598,
+   "top_drop_mm": 2005.0821080803871,
+   "wall_seconds": 1.2219107009004802
+  },
+  {
+   "scene": "stack20",
+   "variant": "nedo_scene",
+   "fps": 120,
+   "iterations": 30,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025
+   },
+   "pipeline": {},
+   "options": {},
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 45.85736617445946,
+   "min_y_mm": -12.747451654970737,
+   "creep_speed_max_last_0.5s": 9.685203600304348,
+   "creep_speed_mean_last_0.5s": 1.4691347890009758,
+   "max_displacement_mm": 7641.968176635129,
+   "max_rotation_deg": 179.99999494900698,
+   "top_drift_xz_mm": 1881.745091585428,
+   "top_drop_mm": -3182.589054107666,
+   "wall_seconds": 2.1312311328947544
+  },
+  {
+   "scene": "stack20",
+   "variant": "nedo_scene",
+   "fps": 120,
+   "iterations": 30,
+   "repeat": 1,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025
+   },
+   "pipeline": {},
+   "options": {},
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 45.682355761528015,
+   "min_y_mm": -11.39288287882434,
+   "creep_speed_max_last_0.5s": 10.244024327948386,
+   "creep_speed_mean_last_0.5s": 1.1306088252731648,
+   "max_displacement_mm": 8469.059239064141,
+   "max_rotation_deg": 179.9999944669144,
+   "top_drift_xz_mm": 1335.1394041775861,
+   "top_drop_mm": 2005.0816424190998,
+   "wall_seconds": 2.176314433803782
+  },
+  {
+   "scene": "stack20",
+   "variant": "nedo_scene",
+   "fps": 300,
+   "iterations": 10,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025
+   },
+   "pipeline": {},
+   "options": {},
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 2.5929128751158714,
+   "min_y_mm": -11.576050993692673,
+   "creep_speed_max_last_0.5s": 3.0178128335727874,
+   "creep_speed_mean_last_0.5s": 0.6634791319235009,
+   "max_displacement_mm": 2659.829426384306,
+   "max_rotation_deg": 179.99999680547154,
+   "top_drift_xz_mm": 1807.416712202291,
+   "top_drop_mm": 1951.3937085866928,
+   "wall_seconds": 2.576055377954617
+  },
+  {
+   "scene": "stack20",
+   "variant": "nedo_scene",
+   "fps": 300,
+   "iterations": 10,
+   "repeat": 1,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025
+   },
+   "pipeline": {},
+   "options": {},
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 1.4045550487935543,
+   "min_y_mm": -10.292579560549687,
+   "creep_speed_max_last_0.5s": 2.2229846469486585,
+   "creep_speed_mean_last_0.5s": 0.6081962924597653,
+   "max_displacement_mm": 2306.532120917475,
+   "max_rotation_deg": 179.99999758516347,
+   "top_drift_xz_mm": 1190.480516273431,
+   "top_drop_mm": 1975.5623415112495,
+   "wall_seconds": 2.7021289761178195
+  },
+  {
+   "scene": "stack20",
+   "variant": "nedo_scene",
+   "fps": 300,
+   "iterations": 30,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025
+   },
+   "pipeline": {},
+   "options": {},
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 3.031551605090499,
+   "min_y_mm": -7.260905870000056,
+   "creep_speed_max_last_0.5s": 6.0746933103661425,
+   "creep_speed_mean_last_0.5s": 1.1208126031819938,
+   "max_displacement_mm": 3336.733468954584,
+   "max_rotation_deg": 179.99999408488267,
+   "top_drift_xz_mm": 2728.7930890984435,
+   "top_drop_mm": 1920.2808439731598,
+   "wall_seconds": 4.617101482814178
+  },
+  {
+   "scene": "stack20",
+   "variant": "nedo_scene",
+   "fps": 300,
+   "iterations": 30,
+   "repeat": 1,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025
+   },
+   "pipeline": {},
+   "options": {},
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 7.306873332709074,
+   "min_y_mm": -9.755782091513579,
+   "creep_speed_max_last_0.5s": 5.808525504093847,
+   "creep_speed_mean_last_0.5s": 1.5863308275743968,
+   "max_displacement_mm": 2111.1508285704012,
+   "max_rotation_deg": 178.50004655361334,
+   "top_drift_xz_mm": 722.1283962819803,
+   "top_drop_mm": 1983.8065430521965,
+   "wall_seconds": 5.024767410010099
+  },
+  {
+   "scene": "stack20",
+   "variant": "gap5_sticky",
+   "fps": 120,
+   "iterations": 10,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 45.7221120595932,
+   "min_y_mm": -5.289848310533363,
+   "creep_speed_max_last_0.5s": 2.9253462463568862,
+   "creep_speed_mean_last_0.5s": 0.31931480327321843,
+   "max_displacement_mm": 3957.0042599266053,
+   "max_rotation_deg": 179.99993340565558,
+   "top_drift_xz_mm": 471.50532618064943,
+   "top_drop_mm": 2005.0310343503952,
+   "wall_seconds": 1.4540738312061876
+  },
+  {
+   "scene": "stack20",
+   "variant": "gap5_sticky",
+   "fps": 120,
+   "iterations": 10,
+   "repeat": 1,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 45.7221120595932,
+   "min_y_mm": -5.289848310533363,
+   "creep_speed_max_last_0.5s": 2.9253462463568862,
+   "creep_speed_mean_last_0.5s": 0.3193156768321365,
+   "max_displacement_mm": 3957.0042599266053,
+   "max_rotation_deg": 179.99993340565558,
+   "top_drift_xz_mm": 471.50712662292756,
+   "top_drop_mm": 2005.0310231745243,
+   "wall_seconds": 1.5319417510181665
+  },
+  {
+   "scene": "stack20",
+   "variant": "gap5_sticky",
+   "fps": 120,
+   "iterations": 30,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 40.26544466614723,
+   "min_y_mm": -110.38521928770905,
+   "creep_speed_max_last_0.5s": 8.963920676792357,
+   "creep_speed_mean_last_0.5s": 3.601777037374063,
+   "max_displacement_mm": 14059.771542662475,
+   "max_rotation_deg": 177.97784333183196,
+   "top_drift_xz_mm": 2686.4101942276898,
+   "top_drop_mm": -3275.4616737365723,
+   "wall_seconds": 2.609727917937562
+  },
+  {
+   "scene": "stack20",
+   "variant": "gap5_sticky",
+   "fps": 120,
+   "iterations": 30,
+   "repeat": 1,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 40.26544466614723,
+   "min_y_mm": -110.38521928770905,
+   "creep_speed_max_last_0.5s": 8.963920676792357,
+   "creep_speed_mean_last_0.5s": 3.601777037374063,
+   "max_displacement_mm": 14059.771542662475,
+   "max_rotation_deg": 177.97784333183196,
+   "top_drift_xz_mm": 2686.4101942276898,
+   "top_drop_mm": -3275.4616737365723,
+   "wall_seconds": 2.6202357939910144
+  },
+  {
+   "scene": "stack20",
+   "variant": "gap5_sticky",
+   "fps": 300,
+   "iterations": 10,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 2.035061363130808,
+   "min_y_mm": -4.351036888126644,
+   "creep_speed_max_last_0.5s": 5.853279923915462,
+   "creep_speed_mean_last_0.5s": 0.7514454345587734,
+   "max_displacement_mm": 2653.3866861965007,
+   "max_rotation_deg": 174.36177102499764,
+   "top_drift_xz_mm": 1821.410609051302,
+   "top_drop_mm": 1929.488092660904,
+   "wall_seconds": 3.4495084930676967
+  },
+  {
+   "scene": "stack20",
+   "variant": "gap5_sticky",
+   "fps": 300,
+   "iterations": 10,
+   "repeat": 1,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 7.85371009260416,
+   "min_y_mm": -1.631698667366177,
+   "creep_speed_max_last_0.5s": 5.800222788168799,
+   "creep_speed_mean_last_0.5s": 2.1180332333646588,
+   "max_displacement_mm": 1918.8176314519017,
+   "max_rotation_deg": 177.30097215296647,
+   "top_drift_xz_mm": 699.6487490286424,
+   "top_drop_mm": 1786.7156267166138,
+   "wall_seconds": 3.417757737915963
+  },
+  {
+   "scene": "stack20",
+   "variant": "gap5_sticky",
+   "fps": 300,
+   "iterations": 30,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 0.46371214824210416,
+   "creep_speed_max_last_0.5s": 0.30578503808851054,
+   "creep_speed_mean_last_0.5s": 0.07161322341799037,
+   "max_displacement_mm": 46.163575721836835,
+   "max_rotation_deg": 69.32013741776534,
+   "top_drift_xz_mm": 38.989288694552755,
+   "top_drop_mm": 24.716615676879883,
+   "wall_seconds": 6.197573307203129
+  },
+  {
+   "scene": "stack20",
+   "variant": "gap5_sticky",
+   "fps": 300,
+   "iterations": 30,
+   "repeat": 1,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": -13.314367727773641,
+   "creep_speed_max_last_0.5s": 3.35520946843076,
+   "creep_speed_mean_last_0.5s": 0.7726111199717531,
+   "max_displacement_mm": 2139.8640992006026,
+   "max_rotation_deg": 171.21519014327447,
+   "top_drift_xz_mm": 756.7455050039654,
+   "top_drop_mm": 2001.5880204737186,
+   "wall_seconds": 6.342933136969805
+  },
+  {
+   "scene": "wall",
+   "variant": "nedo_scene",
+   "fps": 120,
+   "iterations": 10,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025
+   },
+   "pipeline": {},
+   "options": {},
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 42.19556227326393,
+   "min_y_mm": -5.276539016077608,
+   "creep_speed_max_last_0.5s": 0.791173466313284,
+   "creep_speed_mean_last_0.5s": 0.016647109017829773,
+   "max_displacement_mm": 905.0872274183799,
+   "max_rotation_deg": 179.9999963777452,
+   "top_drift_xz_mm": 344.8122536901556,
+   "top_drop_mm": 528.0798897147179,
+   "wall_seconds": 1.9479624149389565
+  },
+  {
+   "scene": "wall",
+   "variant": "nedo_scene",
+   "fps": 120,
+   "iterations": 10,
+   "repeat": 1,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025
+   },
+   "pipeline": {},
+   "options": {},
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 32.05907344818115,
+   "min_y_mm": -5.620146734490447,
+   "creep_speed_max_last_0.5s": 1.7718465597890485,
+   "creep_speed_mean_last_0.5s": 0.02067910685375762,
+   "max_displacement_mm": 3820.7046280703635,
+   "max_rotation_deg": 179.99999194551555,
+   "top_drift_xz_mm": 560.4508309738309,
+   "top_drop_mm": 529.4549725949764,
+   "wall_seconds": 2.1048448220826685
+  },
+  {
+   "scene": "wall",
+   "variant": "nedo_scene",
+   "fps": 120,
+   "iterations": 30,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025
+   },
+   "pipeline": {},
+   "options": {},
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 47.426458448171616,
+   "min_y_mm": -3.6324676364394017,
+   "creep_speed_max_last_0.5s": 0.27540515411876276,
+   "creep_speed_mean_last_0.5s": 0.003529724747092414,
+   "max_displacement_mm": 2323.826352863739,
+   "max_rotation_deg": 179.9999965849054,
+   "top_drift_xz_mm": 1387.7053361903997,
+   "top_drop_mm": 528.0795060098171,
+   "wall_seconds": 3.1481802130583674
+  },
+  {
+   "scene": "wall",
+   "variant": "nedo_scene",
+   "fps": 120,
+   "iterations": 30,
+   "repeat": 1,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025
+   },
+   "pipeline": {},
+   "options": {},
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 35.22099554538727,
+   "min_y_mm": -8.516158456119221,
+   "creep_speed_max_last_0.5s": 2.555345772882097,
+   "creep_speed_mean_last_0.5s": 0.06420404363161658,
+   "max_displacement_mm": 5762.457859766283,
+   "max_rotation_deg": 179.99999316981084,
+   "top_drift_xz_mm": 2305.3029979565736,
+   "top_drop_mm": 529.4544212520123,
+   "wall_seconds": 3.219479975057766
+  },
+  {
+   "scene": "wall",
+   "variant": "nedo_scene",
+   "fps": 300,
+   "iterations": 10,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025
+   },
+   "pipeline": {},
+   "options": {},
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 3.094491525540012,
+   "creep_speed_max_last_0.5s": 0.04447028427851242,
+   "creep_speed_mean_last_0.5s": 0.00821879886021039,
+   "max_displacement_mm": 31.366314701885493,
+   "max_rotation_deg": 5.52685967711059,
+   "top_drift_xz_mm": 19.762565514275508,
+   "top_drop_mm": 5.560874938964844,
+   "wall_seconds": 4.185245089000091
+  },
+  {
+   "scene": "wall",
+   "variant": "nedo_scene",
+   "fps": 300,
+   "iterations": 10,
+   "repeat": 1,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025
+   },
+   "pipeline": {},
+   "options": {},
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 2.8572846636189047,
+   "creep_speed_max_last_0.5s": 0.1376538143032813,
+   "creep_speed_mean_last_0.5s": 0.026242982895846395,
+   "max_displacement_mm": 39.536912008865706,
+   "max_rotation_deg": 4.789480977292602,
+   "top_drift_xz_mm": 39.10973722008234,
+   "top_drop_mm": 5.796194076538086,
+   "wall_seconds": 3.8333044189494103
+  },
+  {
+   "scene": "wall",
+   "variant": "nedo_scene",
+   "fps": 300,
+   "iterations": 30,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025
+   },
+   "pipeline": {},
+   "options": {},
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 2.983870374934493,
+   "creep_speed_max_last_0.5s": 0.025346085452921892,
+   "creep_speed_mean_last_0.5s": 0.006854929678148961,
+   "max_displacement_mm": 14.178540849766494,
+   "max_rotation_deg": 2.2794992114893953,
+   "top_drift_xz_mm": 13.062006861881173,
+   "top_drop_mm": 5.514979362487793,
+   "wall_seconds": 5.997667604126036
+  },
+  {
+   "scene": "wall",
+   "variant": "nedo_scene",
+   "fps": 300,
+   "iterations": 30,
+   "repeat": 1,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025
+   },
+   "pipeline": {},
+   "options": {},
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 3.1686829060058805,
+   "creep_speed_max_last_0.5s": 0.03931682330730977,
+   "creep_speed_mean_last_0.5s": 0.009607127789039148,
+   "max_displacement_mm": 14.218630557069897,
+   "max_rotation_deg": 2.2781396538785152,
+   "top_drift_xz_mm": 13.098753756761617,
+   "top_drop_mm": 5.531013011932373,
+   "wall_seconds": 6.250234039966017
+  },
+  {
+   "scene": "wall",
+   "variant": "gap5_sticky",
+   "fps": 120,
+   "iterations": 10,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 38.816552609205246,
+   "min_y_mm": -6.627246904234885,
+   "creep_speed_max_last_0.5s": 0.9037898430271806,
+   "creep_speed_mean_last_0.5s": 0.034717693742213375,
+   "max_displacement_mm": 1182.6191749503705,
+   "max_rotation_deg": 179.99999487735812,
+   "top_drift_xz_mm": 1058.1683135346252,
+   "top_drop_mm": 528.0794762074947,
+   "wall_seconds": 1.6157473230268806
+  },
+  {
+   "scene": "wall",
+   "variant": "gap5_sticky",
+   "fps": 120,
+   "iterations": 10,
+   "repeat": 1,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 18.94436404109001,
+   "min_y_mm": -2.469431848672585,
+   "creep_speed_max_last_0.5s": 0.5539816100680013,
+   "creep_speed_mean_last_0.5s": 0.0032450226314671093,
+   "max_displacement_mm": 1020.8417003785657,
+   "max_rotation_deg": 179.99999487735812,
+   "top_drift_xz_mm": 547.0301090274313,
+   "top_drop_mm": 528.079479932785,
+   "wall_seconds": 1.6585238389670849
+  },
+  {
+   "scene": "wall",
+   "variant": "gap5_sticky",
+   "fps": 120,
+   "iterations": 30,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 45.17996683716774,
+   "min_y_mm": -13.800917755168701,
+   "creep_speed_max_last_0.5s": 0.2151640439518848,
+   "creep_speed_mean_last_0.5s": 0.0004219329816714782,
+   "max_displacement_mm": 3141.1338301845394,
+   "max_rotation_deg": 179.99999322338178,
+   "top_drift_xz_mm": 1272.1609400577838,
+   "top_drop_mm": 529.4545739889145,
+   "wall_seconds": 2.6191813440527767
+  },
+  {
+   "scene": "wall",
+   "variant": "gap5_sticky",
+   "fps": 120,
+   "iterations": 30,
+   "repeat": 1,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 32.30050206184387,
+   "min_y_mm": -5.934503557088244,
+   "creep_speed_max_last_0.5s": 0.9086757757819012,
+   "creep_speed_mean_last_0.5s": 0.029328969228935457,
+   "max_displacement_mm": 1030.8648023261044,
+   "max_rotation_deg": 179.99999758516347,
+   "top_drift_xz_mm": 628.1922261494182,
+   "top_drop_mm": 529.4544994831085,
+   "wall_seconds": 2.8078365710098296
+  },
+  {
+   "scene": "wall",
+   "variant": "gap5_sticky",
+   "fps": 300,
+   "iterations": 10,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 3.481001028801209,
+   "creep_speed_max_last_0.5s": 0.026006098866116652,
+   "creep_speed_mean_last_0.5s": 0.0019106307393397077,
+   "max_displacement_mm": 12.677395267254527,
+   "max_rotation_deg": 0.11271141033738356,
+   "top_drift_xz_mm": 11.53956674786885,
+   "top_drop_mm": 5.249261856079102,
+   "wall_seconds": 3.6927274831105024
+  },
+  {
+   "scene": "wall",
+   "variant": "gap5_sticky",
+   "fps": 300,
+   "iterations": 10,
+   "repeat": 1,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 3.4875730580879933,
+   "creep_speed_max_last_0.5s": 0.018133501295015658,
+   "creep_speed_mean_last_0.5s": 0.0019657380331926746,
+   "max_displacement_mm": 12.678646244060797,
+   "max_rotation_deg": 0.14232778998863987,
+   "top_drift_xz_mm": 11.543785612233847,
+   "top_drop_mm": 5.2430033683776855,
+   "wall_seconds": 3.463575483066961
+  },
+  {
+   "scene": "wall",
+   "variant": "gap5_sticky",
+   "fps": 300,
+   "iterations": 30,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 3.460076951630579,
+   "creep_speed_max_last_0.5s": 0.026868742389358678,
+   "creep_speed_mean_last_0.5s": 0.002811142369535223,
+   "max_displacement_mm": 12.550646970665639,
+   "max_rotation_deg": 0.13661589820696565,
+   "top_drift_xz_mm": 11.400367077420984,
+   "top_drop_mm": 5.248844623565674,
+   "wall_seconds": 5.403292452916503
+  },
+  {
+   "scene": "wall",
+   "variant": "gap5_sticky",
+   "fps": 300,
+   "iterations": 30,
+   "repeat": 1,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 3.476863831205032,
+   "creep_speed_max_last_0.5s": 0.015420190290997404,
+   "creep_speed_mean_last_0.5s": 0.00129740871504404,
+   "max_displacement_mm": 12.589461483553904,
+   "max_rotation_deg": 0.1638823171583325,
+   "top_drift_xz_mm": 11.444259240739111,
+   "top_drop_mm": 5.246281623840332,
+   "wall_seconds": 5.5751580379437655
+  }
+ ],
+ "stage": "axis",
+ "grid": {
+  "newton_up": "z",
+  "scenes": [
+   "stack5",
+   "stack20",
+   "wall"
+  ],
+  "fps": [
+   120,
+   300
+  ],
+  "iterations": [
+   10,
+   30
+  ],
+  "repeats": 2,
+  "variants": {
+   "nedo_scene": {},
+   "gap5_sticky": {
+    "shape": {
+     "gap": 0.005
+    },
+    "pipeline": {
+     "contact_matching": "sticky"
+    },
+    "options": {
+     "rigid_contact_history": true,
+     "rigid_body_contact_buffer_size": 256
+    }
+   }
+  }
+ },
+ "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU",
+ "seed": 0,
+ "density": 1000.0,
+ "seconds": 2.0,
+ "newton": "1.8.0",
+ "warp": "1.19.0",
+ "torch": "2.15.0+cu132"
+}
