@@ -1,0 +1,85 @@
+import numpy as np
+import pytest
+
+from rbdnedo.scenes.tetmesh import cuboid_tets, random_rotation, tetrahedralize_surface
+from rbdnedo.scenes.voronoi import voronoi_box
+from rbdnedo.scenes.tet_probe import build
+from rbdnedo import metrics as M
+
+
+def _tet_volumes(v, t):
+    return np.linalg.det(v[t[:, 1:]] - v[t[:, :1]]) / 6
+
+
+def test_cuboid_volume_and_orientation():
+    v, t = cuboid_tets(3, 0.1)
+    vol = _tet_volumes(v, t)
+    assert (vol > 0).all()
+    assert vol.sum() == pytest.approx(1e-3, rel=1e-9)
+
+
+def test_voronoi_partitions_box():
+    chunks = voronoi_box(20, (0.4, 0.3, 0.2), seed=1)
+    total = 0.0
+    for verts, faces in chunks:
+        c = verts.mean(0)
+        signed = np.einsum("ij,ij->i", verts[faces[:, 0]] - c,
+                           np.cross(verts[faces[:, 1]] - c, verts[faces[:, 2]] - c)) / 6
+        assert (signed > -1e-12).all()  # outward winding
+        total += signed.sum()
+    assert total == pytest.approx(0.4 * 0.3 * 0.2, rel=1e-6)
+
+
+def test_tetgen_chunk_volume():
+    verts, faces = voronoi_box(8, (0.3, 0.3, 0.3), seed=2)[0]
+    c = verts.mean(0)
+    hull = np.einsum("ij,ij->i", verts[faces[:, 0]] - c,
+                     np.cross(verts[faces[:, 1]] - c, verts[faces[:, 2]] - c)).sum() / 6
+    n, t = tetrahedralize_surface(verts, faces, max_volume=hull / 30)
+    vol = _tet_volumes(n, t)
+    assert (vol > 0).all()
+    assert vol.sum() == pytest.approx(hull, rel=1e-6)
+
+
+def test_rigidity_zero_for_rigid_motion():
+    rng = np.random.default_rng(0)
+    v, _ = cuboid_tets(2, 0.1)
+    frames = np.stack([v, v @ random_rotation(rng).T + [1, 2, 3]])
+    r = M.rigidity_drift(v, frames, np.zeros(len(v), int))
+    assert r["orth_max"].max() < 1e-9
+    assert r["nonaffine_rel_max"].max() < 1e-9
+    stretched = v * [1.1, 1.0, 1.0]
+    r = M.rigidity_drift(v, stretched[None], np.zeros(len(v), int))
+    assert r["orth_max"][0] == pytest.approx(1.1**2 - 1, rel=1e-6)
+
+
+def _cube_surface(offset):
+    import trimesh
+    b = trimesh.creation.box(extents=[0.1, 0.1, 0.1])
+    return np.asarray(b.vertices) + offset, np.asarray(b.faces)
+
+
+def test_intersection_counter():
+    va, fa = _cube_surface([0, 0, 0])
+    for offset, expect_hit in (([0.05, 0.02, 0.01], True), ([0.2, 0, 0], False)):
+        vb, fb = _cube_surface(offset)
+        pts = np.vstack([va, vb])
+        faces = np.vstack([fa, fb + len(va)])
+        body = np.r_[np.zeros(len(fa), int), np.ones(len(fb), int)]
+        n = M.IntersectionCounter(faces, body)(pts)
+        assert (n > 0) == expect_hit
+
+
+def test_probe_scenes_build_without_overlap():
+    for params in ({"kind": "cube"}, {"kind": "stack", "count": 5}, {"kind": "pile", "count": 50, "seed": 0}):
+        s = build(params)
+        assert (_tet_volumes(s.rest, s.tets) > 0).all()
+        assert s.rest[:, 1].min() > 0  # above the ground
+        lo = np.array([s.rest[s.vertex_body == b].min(0) for b in range(s.num_bodies)])
+        hi = np.array([s.rest[s.vertex_body == b].max(0) for b in range(s.num_bodies)])
+        if params["kind"] != "pile":
+            continue
+        # each chunk lives in its own grid cell, so axis-aligned boxes of different chunks are disjoint
+        overlap = ((lo[:, None] < hi[None]) & (lo[None] < hi[:, None])).all(-1)
+        np.fill_diagonal(overlap, False)
+        assert not overlap.any()
