@@ -9,8 +9,8 @@ Runs in the newton-neural env, on the scene builder and metrics of phase1_nedo_r
 
 Each stage of configs/phase1_avbd_tune.yaml is a grid: scenes x variants x fps x iterations x repeats. One row
 per run goes to results/<date>_phase1_avbd_tune/<stage>/metrics.json, and a table to <stage>/summary.md.
-A stage resumes from its metrics.json: saved rows are kept, missing timings and videos are added, and a saved row
-whose settings differ from the config stops the run.
+A stage resumes from its metrics.json: saved rows are kept, missing timings and videos are added, and saved rows
+with other settings than the config, or from another GPU or other Newton/Warp/Torch versions, stop the run.
 """
 from __future__ import annotations
 
@@ -113,9 +113,18 @@ def main():
         out.mkdir(parents=True, exist_ok=True)
         mpath = out / "metrics.json"
         record = json.loads(mpath.read_text()) if mpath.exists() else {"rows": []}
-        record.update({"stage": stage, "grid": grid, "gpu": torch.cuda.get_device_name(0), "seed": base["seed"],
-                       "density": base["density"], "seconds": tune["seconds"], "newton": newton.__version__,
-                       "warp": wp.__version__, "torch": torch.__version__})
+        env = {"gpu": torch.cuda.get_device_name(0), "newton": newton.__version__, "warp": wp.__version__,
+               "torch": torch.__version__}
+        run = {"seed": base["seed"], "density": base["density"], "seconds": tune["seconds"]}
+        other = {k: record.get(k) for k, v in env.items() if record["rows"] and record.get(k) != v}
+        if other:  # saved rows keep their numbers, so they must not be relabelled with this machine or these versions
+            raise SystemExit(f"{mpath}: the saved rows come from another environment ({other}). Pass --out for a "
+                             "new directory.")
+        # rows written before the settings fingerprint existed are accepted if everything they did record matches
+        legacy_run = {k: record.get(k) for k in run}
+        legacy_up = record.get("grid", {}).get("newton_up", "y")
+        migrated = False
+        record.update({"stage": stage, "grid": grid, **env, **run})
         saved = {(r["scene"], r["variant"], r["fps"], r["iterations"], r["repeat"]): r for r in record["rows"]}
         for scene in grid["scenes"]:
             for vname, variant in grid["variants"].items():
@@ -134,6 +143,11 @@ def main():
                         for rep in range(grid.get("repeats", 1)):
                             key = (scene, vname, fps, it, rep)
                             row = saved.get(key)
+                            if row is not None and "settings" not in row and legacy_run == run and all((
+                                    row.get("shape") == cfg["shape"], row.get("pipeline") == spec["pipeline"],
+                                    row.get("options") == spec["options"], row.get("solver", "vbd") == spec["kind"],
+                                    row.get("newton_up", legacy_up) == cfg["newton_up"])):
+                                row["settings"], migrated = settings, True
                             if row is not None and row.get("settings") != settings:
                                 raise SystemExit(
                                     f"{mpath}: the saved row {key} was run with other settings (or by a version of "
@@ -182,6 +196,8 @@ def main():
                                   f"stand={row.get('standing')} pen={g('penetration_mm_max', '.2f')} "
                                   f"creep={g('creep_speed_max_last_0.5s', '.4f')} drift={g('top_drift_xz_mm', '.1f')} "
                                   f"rot={g('max_rotation_deg', '.1f')} ms={g('ms_per_step', '.2f')}", flush=True)
+        if migrated:
+            mpath.write_text(json.dumps(record, indent=1))
         summarize(out)
 
 
