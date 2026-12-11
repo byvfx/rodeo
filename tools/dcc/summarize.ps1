@@ -30,20 +30,28 @@ $lines = @("# Phase 1 rollouts in Houdini, Blender and Godot", "",
            "matrix is replaced by its nearest rotation (Blender and Godot only hold rotations). Godot rotation is the", "largest difference in a rotation-matrix entry. – means not run.", "")
 foreach ($set in $sets.Keys) {
     $blender = $sets[$set].blender; $godot = $sets[$set].godot
-    if ($blender.Count -eq 0) { continue }
+    # A row for every rollout any application reported on, so a check that failed in one of them is listed
+    # even when another never ran. Houdini was only run on the reference rollouts and names them the same way.
+    $names = @($blender.Keys) + @($godot.Keys)
+    if ($set -eq "reference") { $names += @($houdini.Keys) }
+    $names = @($names | Sort-Object -Unique)
+    if ($names.Count -eq 0) { continue }
     $lines += @("## $set", "", "| rollout | pieces | tris | frames | Houdini µm | Blender µm | stretch dropped µm | Godot µm | Godot rotation |",
                 "|---|---:|---:|---:|---:|---:|---:|---:|---:|")
-    foreach ($name in ($blender.Keys | Sort-Object)) {
-        $b = $blender[$name]; $h = $houdini[$name]; $g = $godot[$name]
+    foreach ($name in $names) {
+        $b = $blender[$name]; $g = $godot[$name]
+        $h = if ($set -eq "reference") { $houdini[$name] } else { $null }
+        $shape = if ($b) { $b } else { $h }          # both carry the rollout's size; Godot's report does not
         $rollouts += [ordered]@{
-            set = $set; rollout = $name; pieces = $b.pieces; triangles = $b.triangles; stored_frames = $b.stored_frames
-            fps = $b.fps
+            set = $set; rollout = $name; pieces = $shape.pieces; triangles = $shape.triangles
+            stored_frames = $shape.stored_frames; fps = $shape.fps
             houdini_max_error_m = $h.max_error_m; houdini_outward_normals = $h.outward_normal_fraction; houdini_passed = $h.passed
             blender_max_error_m = $b.max_error_m; stretch_dropped_m = $b.stretch_dropped_m; blender_passed = $b.passed
             godot_max_position_error_m = $g.max_position_error_m; godot_max_rotation_error = $g.max_rotation_error; godot_passed = $g.passed
         }
         $rotation = if ($g) { "{0:e1}" -f $g.max_rotation_error } else { "–" }
-        $lines += "| $name | $($b.pieces) | $($b.triangles) | $($b.stored_frames) | $(Format-Micron $h.max_error_m) | $(Format-Micron $b.max_error_m) | $(Format-Micron $b.stretch_dropped_m) | $(Format-Micron $g.max_position_error_m) | $rotation |"
+        $size = @($shape.pieces, $shape.triangles, $shape.stored_frames) | ForEach-Object { if ($null -eq $_) { "–" } else { $_ } }
+        $lines += "| $name | $($size -join ' | ') | $(Format-Micron $h.max_error_m) | $(Format-Micron $b.max_error_m) | $(Format-Micron $b.stretch_dropped_m) | $(Format-Micron $g.max_position_error_m) | $rotation |"
     }
     $lines += ""
 }
@@ -55,8 +63,8 @@ $metrics = [ordered]@{
     blender = ($sets.reference.blender.Values | Select-Object -First 1).blender
     godot = ($sets.reference.godot.Values | Select-Object -First 1).godot
     checked = [ordered]@{
-        houdini = $houdini.Count
-        blender = @($rollouts).Count
+        houdini = @($rollouts | Where-Object { $null -ne $_.houdini_passed }).Count
+        blender = @($rollouts | Where-Object { $null -ne $_.blender_passed }).Count
         godot = @($rollouts | Where-Object { $null -ne $_.godot_passed }).Count
     }
     failed = @($failed | ForEach-Object { $_.rollout })
@@ -70,5 +78,6 @@ $metrics = [ordered]@{
 }
 $metrics | ConvertTo-Json -Depth 6 | Set-Content "$base/metrics.json" -Encoding utf8
 $lines | Set-Content "$base/summary.md" -Encoding utf8
-"houdini $($houdini.Count), blender $(@($rollouts).Count), godot $($metrics.checked.godot) checked; failed: $($failed.Count)"
+"houdini $($metrics.checked.houdini), blender $($metrics.checked.blender), godot $($metrics.checked.godot) checked; failed: $($failed.Count)"
+if ($failed.Count) { "FAILED: " + (($failed | ForEach-Object { $_.rollout }) -join ", ") }
 "videos: " + (($metrics.videos.GetEnumerator() | ForEach-Object { "$($_.Key) $($_.Value)" }) -join ", ")

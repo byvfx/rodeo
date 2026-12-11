@@ -81,7 +81,7 @@ def build_pieces(data, rotations):
     location = data["p"] @ Y_UP_TO_Z_UP.T                                     # (S, B, 3)
     rotation = Y_UP_TO_Z_UP @ rotations @ Y_UP_TO_Z_UP.T                      # (S, B, 3, 3)
     bpy.context.preferences.edit.keyframe_new_interpolation_type = "LINEAR"
-    objects, local_points = [], []
+    objects = []
     for b, name in enumerate(names):
         ids = np.flatnonzero(vb == b)
         remap = np.full(len(vb), -1)
@@ -105,22 +105,30 @@ def build_pieces(data, rotations):
             obj.keyframe_insert("location", frame=f + 1)
             obj.keyframe_insert("rotation_quaternion", frame=f + 1)
         objects.append(obj)
-        local_points.append(local)
-    return objects, local_points
+    return objects
 
 
-def check(data, rotations, objects, local_points, frames):
+def mesh_points(obj):
+    """The vertices Blender holds for an object (float32, object space), in the order they were given."""
+    co = np.empty(3 * len(obj.data.vertices), np.float32)
+    obj.data.vertices.foreach_get("co", co)
+    return co.reshape(-1, 3).astype(np.float64)
+
+
+def check(data, rotations, objects, frames):
+    """Compare what Blender draws (its own mesh vertices through each object's world matrix) with the file."""
     scene = bpy.context.scene
     vb = data["vertex_body"]
+    local = [mesh_points(obj) for obj in objects]
     rows = []
     for frame in frames:
         scene.frame_set(frame + 1)
         bpy.context.view_layer.update()
         exact, rigid = file_points(data, frame), file_points(data, frame, rotations)
         have = np.empty_like(exact)
-        for b, (obj, local) in enumerate(zip(objects, local_points)):
+        for b, obj in enumerate(objects):
             M = np.array(obj.matrix_world)
-            have[vb == b] = local @ M[:3, :3].T + M[:3, 3]
+            have[vb == b] = local[b] @ M[:3, :3].T + M[:3, 3]
         rows.append({
             "frame": int(frame),
             "max_error_m": float(np.linalg.norm(have - rigid, axis=1).max()),
@@ -297,14 +305,14 @@ def main(argv):
     scene.frame_start, scene.frame_end = 1, count
     scene.render.resolution_x, scene.render.resolution_y = size
     rotations = nearest_rotation(data["A"])
-    objects, local_points = build_pieces(data, rotations)
+    objects = build_pieces(data, rotations)
 
     fit = data if args.fit is None else load(args.fit.resolve())
     points = np.concatenate([file_points(fit, f) for f in range(0, len(fit["p"]), 5)])
     build_stage(points, size)
 
     frames = sorted(set(np.linspace(0, count - 1, 5).round().astype(int).tolist()))
-    rows = check(data, rotations, objects, local_points, frames)
+    rows = check(data, rotations, objects, frames)
     worst = max(r["max_error_m"] for r in rows)
     report = {
         "blender": bpy.app.version_string, "npz": str(npz), "pieces": len(objects),

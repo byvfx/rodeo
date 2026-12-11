@@ -22,9 +22,20 @@ function Join-Videos([string[]]$Videos, [string]$Target, [int]$Columns, [string[
     }
     $tags = (0..($Videos.Count - 1) | ForEach-Object { "[v$_]" }) -join ""
     $graph = ($filters -join ";") + ";${tags}xstack=inputs=$($Videos.Count):layout=$($layout -join '|'):fill=white:shortest=1"
-    ffmpeg -y -loglevel error @inputs -filter_complex $graph -pix_fmt yuv420p -crf 18 $Target
+    # Encode to a side file and move it into place on success: a failed encode must not leave a partial
+    # video under the final name, or replace a good one.
+    $partial = $Target -replace '\.mp4$', '.partial.mp4'
+    ffmpeg -y -loglevel error @inputs -filter_complex $graph -pix_fmt yuv420p -crf 18 $partial
+    if ($LASTEXITCODE -ne 0) {
+        Remove-Item $partial -ErrorAction SilentlyContinue
+        $script:failed += Split-Path $Target -Leaf
+        "FAILED $(Split-Path $Target -Leaf) (ffmpeg exit $LASTEXITCODE)"
+        return
+    }
+    Move-Item -Force $partial $Target
     "wrote $(Split-Path $Target -Leaf)"
 }
+$failed = @()
 
 $scenes = (Get-ChildItem "$repo/results/2026-12-11_phase1_reference" -Directory).Name
 foreach ($scene in $scenes) {
@@ -35,3 +46,4 @@ foreach ($scene in $scenes) {
         "$out/${scene}_three_apps.mp4" 3 @("Houdini 21 (viewport)", "Blender 5.2 (EEVEE)", "Godot 4.2")
 }
 Join-Videos @($scenes | ForEach-Object { "$ref/${_}_newton.mp4" }) "$out/all_scenes_newton.mp4" 4
+if ($failed) { "FAILED: $($failed -join ', ')"; exit 1 }

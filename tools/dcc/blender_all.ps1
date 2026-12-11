@@ -46,10 +46,15 @@ $failed = @()
 $i = 0
 foreach ($job in $jobs) {
     $i++
-    # Skip only what is already done *and passed*: a failed check also leaves its report (and video) behind.
-    $report = "$dir/$($job.Name)_blender_check.json"
+    # Skip only what is already done *and passed*: a failed check also leaves its report (and video) behind,
+    # and a run of the importer by hand may have left a report without the files the next steps read.
+    $stem = "$dir/$($job.Name)"
+    $report = "${stem}_blender_check.json"
+    $needed = @($report, "$stem.glb", "$stem.expected.json")       # the last two are what godot_all.ps1 reads
+    if (-not $NoRender) { $needed += "$stem.mp4" }
+    if ($job.Name -like "*_newton") { $needed += "$stem.blend" }
     $cached = $false
-    if (-not $Force -and (Test-Path $report) -and ($NoRender -or (Test-Path "$dir/$($job.Name).mp4"))) {
+    if (-not $Force -and -not ($needed | Where-Object { -not (Test-Path $_) })) {
         try { $cached = (Get-Content $report -Raw | ConvertFrom-Json).passed -eq $true } catch { $cached = $false }
     }
     if ($cached) { continue }
