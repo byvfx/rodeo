@@ -302,3 +302,54 @@ NeDORigid with the packaged default (`scale_by="world"`); residual is the median
   cause: the checkpoint is labelled experimental, these scenes are likely outside its training set, and its
   penalty contact differs from ours, so residuals are comparable in trend only (our Newton reference reaches
   1e-7 on stack20 in 3–4 iterations on our own energy). All timings are launch-bound at these sizes.
+
+## 2026-12-11 · Phase 1 side experiment · Tuning Newton's AVBD (`SolverVBD`) as the block-descent baseline
+- Config `configs/phase1_avbd_tune.yaml` (stages `diagnose`, `sweep`, `axis`, `final`, and the `minimal` cases),
+  scripts `experiments/phase1_avbd_tune.py` (our scenes, through `phase1_nedo_rigid.py`) and
+  `experiments/phase1_avbd_minimal_stack.py` (a stack written against Newton only). Output
+  `results/2026-12-11_phase1_avbd_tune/<stage>/` (`metrics.json`, `summary.md`, `minimal/drift.png`, npz and mp4
+  for `final`). Env as the previous entry (newton 1.8.0, warp 1.19.0), RTX 4000 Ada Laptop 12 GB, seed 0, 2 s per
+  run, 1–50 bodies, 384–18874 tris. `phase1_nedo_rigid.py` now passes through any `shape` key, collision
+  `pipeline` options, solver `options` and `newton_up`.
+- **Why the previous entry's AVBD was erratic:** Newton's builder defaults to a 10 cm contact detection gap. With
+  it, two identical runs disagree (stack5, 30 iterations: one stands, one falls 211 mm). At 5 mm the stack runs
+  repeat to the printed digit. With contact matching `sticky` plus `rigid_contact_history` (multipliers kept
+  across steps) the 5-stack stands at 10 and 30 iterations, the boxes still twisting 3–6° about the vertical;
+  `latest` matching drops it; a 256-entry contact buffer changes nothing.
+- **Sweep** (5 mm gap, sticky + history): ke 3e4–3e7 × kd 0/100 × dt 1/120, 1/300 × 10/30 iterations on stack20
+  and the wall, 64 runs. stack20 collapses in all 32. The wall holds only at ke 3e4, dt 1/300.
+- **Not the up axis.** Stage `axis` builds the same scenes z-up: the same collapses. A z-up stack with every box
+  at exactly the identity rotation and exactly in line does stay up (drift 0.0 mm, still bouncing at 0.11 m/s),
+  which looked like a fix for a while. It is a symmetry artefact: 0.1 mm of offset or a 10° yaw and it falls.
+- **Minimal stack** (Newton only, z-up, 10 cm 1 kg boxes offset by up to 0.1 mm, ke 3e4, dt 1/300, 10 iterations
+  unless stated): 5 boxes rest (0.4 mm drift, 5 mm/s). 10 creep (6.6 mm, 7.8° twist, 3 cm/s). 15 lean 282 mm.
+  20 collapse, also at 30 and 100 iterations, at ke 1e6, with cold contacts, with `latest` matching and on the
+  deprecated legacy path with a penalty ramp (beta 1e5, with and without alpha 0.95). At dt 1/600–1/2400 the
+  20-stack stays upright but the top slides 12–72 mm at 0.19–0.32 m/s (ke 1e5: 18–41 mm at 0.10–0.14 m/s).
+  Collapses do not repeat in detail (852 and 1108 mm in two runs); the resting and creeping cases do.
+
+Final configuration (5 mm gap, sticky + history, 256-entry buffer, ke 3e4, kd 0, μ 0.6, margin 2.5 mm):
+
+| scene | bodies | dt 1/120, 10 / 30 iterations | dt 1/300, 10 / 30 iterations | ms/step |
+|---|---:|---|---|---|
+| stack5 | 5 | holds, creep 8 / 4 mm/s, twist 6° / 3° | holds, creep 18 / 6 mm/s | 0.5–1.5 |
+| nn_stack5 | 5 | falls | holds, creep 3.9 / 3.7 cm/s | 0.5–1.5 |
+| wall | 39 | collapses | holds, top drift 11.6 mm, creep 2.5 / 2.8 cm/s | 0.4–1.0 |
+| stack20, stack20y | 20 | collapse | collapse | 0.3–2.0 |
+| pile50 | 50 | overlaps 25 mm | overlaps 0.6 / 3.6 mm, fastest piece 0.33 / 0.49 m/s | 0.8–1.2 |
+| hulls50 | 50 | overlaps 8 / 18 mm | no overlap, fastest piece 1.3 / 4.2 cm/s | 0.4–1.1 |
+
+- **NeDORigid again with the 5 mm gap** (dt 1/120, 10 / 30 iterations), since its runs had used the 10 cm default
+  too: same picture as the previous entry. stack5, nn_stack5 and the wall hold (creep 0.2–13 mm/s). stack20 is
+  thrown apart at 10 iterations and at 30 stays upright with the top sliding 48 mm at 0.27 m/s. stack20y falls,
+  then drifts 88 mm. pile50 overlaps 2.9 / 8.9 mm, hulls50 0 / 1.6 mm. The gap did not drive those results.
+- Cost per simulated second, all launch-bound at these sizes: AVBD at dt 1/300 and 10 iterations 0.10–0.23 s;
+  NeDORigid at dt 1/120, 0.14–0.30 s at 10 iterations and 0.31–0.42 s at 30.
+- **Conclusion.** This replaces "says nothing about AVBD" in the previous entry. The fair AVBD baseline in this
+  Newton version is a 5 mm gap, sticky matching with history, dt 1/300 and 10 iterations. It is the cheapest
+  solver here and handles the 5-stacks, the wall and convex rubble. It does not rest a stack deeper than about
+  10 boxes at any setting tried, and neither does NeDORigid. Our projected Newton reference is still the only
+  solver that brings the 20-stack to rest, so the Phase 2 gate scene has no fast baseline that passes it.
+- Caveats: one Newton version (the one pinned by the newton-neural branch), not the AVBD paper's own code, and
+  penalty contact on box primitives. The stack failure reproduces without any of our code, so
+  `phase1_avbd_minimal_stack.py` can serve as a report upstream. Residuals were not measured for AVBD.

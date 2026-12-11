@@ -1,0 +1,2317 @@
+{
+ "rows": [
+  {
+   "scene": "stack20",
+   "variant": "ke3e4_kd0",
+   "fps": 120,
+   "iterations": 10,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 49.210935831069946,
+   "min_y_mm": -37.77304745878421,
+   "creep_speed_max_last_0.5s": 5.731095355994013,
+   "creep_speed_mean_last_0.5s": 0.7260752196959126,
+   "max_displacement_mm": 4151.168298428104,
+   "max_rotation_deg": 179.99999163476085,
+   "top_drift_xz_mm": 838.6717983669909,
+   "top_drop_mm": 1982.3941886425018,
+   "wall_seconds": 1.3493343009613454
+  },
+  {
+   "scene": "stack20",
+   "variant": "ke3e4_kd0",
+   "fps": 120,
+   "iterations": 30,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 47.30740189552307,
+   "min_y_mm": -54.46192139048336,
+   "creep_speed_max_last_0.5s": 8.210886731812941,
+   "creep_speed_mean_last_0.5s": 0.7772886590325198,
+   "max_displacement_mm": 4416.778295247949,
+   "max_rotation_deg": 176.57080645128835,
+   "top_drift_xz_mm": 312.70517277107933,
+   "top_drop_mm": 1990.5936792492867,
+   "wall_seconds": 1.9352226180490106
+  },
+  {
+   "scene": "stack20",
+   "variant": "ke3e4_kd0",
+   "fps": 300,
+   "iterations": 10,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 4.002560395747423,
+   "min_y_mm": -7.96623854284273,
+   "creep_speed_max_last_0.5s": 6.505226046695851,
+   "creep_speed_mean_last_0.5s": 1.8325134506439902,
+   "max_displacement_mm": 2459.2953385566343,
+   "max_rotation_deg": 179.99945364089817,
+   "top_drift_xz_mm": 1532.2092023729213,
+   "top_drop_mm": 1923.6601889133453,
+   "wall_seconds": 2.416243823012337
+  },
+  {
+   "scene": "stack20",
+   "variant": "ke3e4_kd0",
+   "fps": 300,
+   "iterations": 30,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 9.366728365421295,
+   "min_y_mm": -6.044480055609175,
+   "creep_speed_max_last_0.5s": 6.064294867845121,
+   "creep_speed_mean_last_0.5s": 0.73666351555259,
+   "max_displacement_mm": 2125.816658707365,
+   "max_rotation_deg": 171.365089519086,
+   "top_drift_xz_mm": 583.7559277763465,
+   "top_drop_mm": 1951.0922655463219,
+   "wall_seconds": 4.760805391939357
+  },
+  {
+   "scene": "stack20",
+   "variant": "ke3e4_kd100",
+   "fps": 120,
+   "iterations": 10,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 100.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 42.85004362463951,
+   "min_y_mm": -46.80664690684344,
+   "creep_speed_max_last_0.5s": 4.146137020382891,
+   "creep_speed_mean_last_0.5s": 0.3196360662878364,
+   "max_displacement_mm": 2811.2557022369374,
+   "max_rotation_deg": 180.0,
+   "top_drift_xz_mm": 180.008757699893,
+   "top_drop_mm": 2005.0817057490349,
+   "wall_seconds": 1.2710823160596192
+  },
+  {
+   "scene": "stack20",
+   "variant": "ke3e4_kd100",
+   "fps": 120,
+   "iterations": 30,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 100.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 30.169064179062843,
+   "min_y_mm": -7.439620887238971,
+   "creep_speed_max_last_0.5s": 2.112058244408341,
+   "creep_speed_mean_last_0.5s": 0.11548901288053254,
+   "max_displacement_mm": 2722.778137172292,
+   "max_rotation_deg": 179.99999716835316,
+   "top_drift_xz_mm": 213.46565096830852,
+   "top_drop_mm": 2005.081694573164,
+   "wall_seconds": 2.1917088029440492
+  },
+  {
+   "scene": "stack20",
+   "variant": "ke3e4_kd100",
+   "fps": 300,
+   "iterations": 10,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 100.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 34.71950441598892,
+   "min_y_mm": -5.056168895599636,
+   "creep_speed_max_last_0.5s": 6.564548036822095,
+   "creep_speed_mean_last_0.5s": 0.7396979709809897,
+   "max_displacement_mm": 5048.367023040858,
+   "max_rotation_deg": 179.9997792834119,
+   "top_drift_xz_mm": 284.3666604638866,
+   "top_drop_mm": 2005.0817057490349,
+   "wall_seconds": 2.61276949592866
+  },
+  {
+   "scene": "stack20",
+   "variant": "ke3e4_kd100",
+   "fps": 300,
+   "iterations": 30,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 100.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 23.83331023156643,
+   "min_y_mm": -8.667661256149318,
+   "creep_speed_max_last_0.5s": 5.20534272600149,
+   "creep_speed_mean_last_0.5s": 0.52476456302069,
+   "max_displacement_mm": 4751.912720413843,
+   "max_rotation_deg": 179.9999931166568,
+   "top_drift_xz_mm": 4312.975316867176,
+   "top_drop_mm": 1994.72264200449,
+   "wall_seconds": 4.515038257930428
+  },
+  {
+   "scene": "stack20",
+   "variant": "ke3e5_kd0",
+   "fps": 120,
+   "iterations": 10,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e5",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 27.4443831294775,
+   "min_y_mm": -14.155636057843118,
+   "creep_speed_max_last_0.5s": 6.508439243968471,
+   "creep_speed_mean_last_0.5s": 1.1557848161083655,
+   "max_displacement_mm": 8657.700802891486,
+   "max_rotation_deg": 179.9998972452292,
+   "top_drift_xz_mm": 752.6543113758247,
+   "top_drop_mm": 2005.0080977380276,
+   "wall_seconds": 1.225431856000796
+  },
+  {
+   "scene": "stack20",
+   "variant": "ke3e5_kd0",
+   "fps": 120,
+   "iterations": 30,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e5",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 40.61642289161682,
+   "min_y_mm": -104.03049815687248,
+   "creep_speed_max_last_0.5s": 16.41189024549538,
+   "creep_speed_mean_last_0.5s": 4.441538217052816,
+   "max_displacement_mm": 39126.19654224564,
+   "max_rotation_deg": 179.9999979086902,
+   "top_drift_xz_mm": 8782.675408278883,
+   "top_drop_mm": -17775.872707366943,
+   "wall_seconds": 2.1106901350431144
+  },
+  {
+   "scene": "stack20",
+   "variant": "ke3e5_kd0",
+   "fps": 300,
+   "iterations": 10,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e5",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 46.905066817998886,
+   "min_y_mm": -22.99731463045748,
+   "creep_speed_max_last_0.5s": 9.55938951791476,
+   "creep_speed_mean_last_0.5s": 1.5349826154802257,
+   "max_displacement_mm": 12095.460165155044,
+   "max_rotation_deg": 180.0,
+   "top_drift_xz_mm": 2696.3044785256993,
+   "top_drop_mm": 1901.6741663217545,
+   "wall_seconds": 2.54660758189857
+  },
+  {
+   "scene": "stack20",
+   "variant": "ke3e5_kd0",
+   "fps": 300,
+   "iterations": 30,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e5",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 47.14706540107727,
+   "min_y_mm": 1.9615600932042372,
+   "creep_speed_max_last_0.5s": 8.097753532695595,
+   "creep_speed_mean_last_0.5s": 1.243773264128937,
+   "max_displacement_mm": 15487.64511092244,
+   "max_rotation_deg": 169.39643126854511,
+   "top_drift_xz_mm": 475.8474338603377,
+   "top_drop_mm": 2005.008116364479,
+   "wall_seconds": 4.5296898579690605
+  },
+  {
+   "scene": "stack20",
+   "variant": "ke3e5_kd100",
+   "fps": 120,
+   "iterations": 10,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e5",
+    "kd": 100.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 25.050343945622444,
+   "min_y_mm": -36.71167249680793,
+   "creep_speed_max_last_0.5s": 7.175300449155853,
+   "creep_speed_mean_last_0.5s": 1.1632125963420057,
+   "max_displacement_mm": 6113.220259697313,
+   "max_rotation_deg": 179.99999879258172,
+   "top_drift_xz_mm": 3285.296006755659,
+   "top_drop_mm": 1666.1435961723328,
+   "wall_seconds": 1.150499664945528
+  },
+  {
+   "scene": "stack20",
+   "variant": "ke3e5_kd100",
+   "fps": 120,
+   "iterations": 30,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e5",
+    "kd": 100.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 40.69576784968376,
+   "min_y_mm": -10.224320541599635,
+   "creep_speed_max_last_0.5s": 5.784723092305425,
+   "creep_speed_mean_last_0.5s": 0.77868186023688,
+   "max_displacement_mm": 4146.416118234121,
+   "max_rotation_deg": 179.99998677339556,
+   "top_drift_xz_mm": 2134.483570833238,
+   "top_drop_mm": 1942.033290863037,
+   "wall_seconds": 2.0578484470024705
+  },
+  {
+   "scene": "stack20",
+   "variant": "ke3e5_kd100",
+   "fps": 300,
+   "iterations": 10,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e5",
+    "kd": 100.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 20.29990777373314,
+   "min_y_mm": -0.5890600424449457,
+   "creep_speed_max_last_0.5s": 2.38024183284882,
+   "creep_speed_mean_last_0.5s": 0.12023425158955892,
+   "max_displacement_mm": 4707.6137338948065,
+   "max_rotation_deg": 179.999989898014,
+   "top_drift_xz_mm": 1342.9129920753,
+   "top_drop_mm": 2005.008090287447,
+   "wall_seconds": 2.5954692990053445
+  },
+  {
+   "scene": "stack20",
+   "variant": "ke3e5_kd100",
+   "fps": 300,
+   "iterations": 30,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e5",
+    "kd": 100.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 21.690644323825836,
+   "min_y_mm": -4.299443937827122,
+   "creep_speed_max_last_0.5s": 9.14798744294271,
+   "creep_speed_mean_last_0.5s": 0.7919944180279699,
+   "max_displacement_mm": 8560.87083472241,
+   "max_rotation_deg": 179.99782779110888,
+   "top_drift_xz_mm": 2233.9013822804677,
+   "top_drop_mm": 1976.5120446681976,
+   "wall_seconds": 4.571031354134902
+  },
+  {
+   "scene": "stack20",
+   "variant": "ke3e6_kd0",
+   "fps": 120,
+   "iterations": 10,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e6",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 42.94757544994354,
+   "min_y_mm": -33.342392200099546,
+   "creep_speed_max_last_0.5s": 6.509804555661337,
+   "creep_speed_mean_last_0.5s": 0.737149899212557,
+   "max_displacement_mm": 5627.38381292947,
+   "max_rotation_deg": 179.99999879258172,
+   "top_drift_xz_mm": 4201.410937017032,
+   "top_drop_mm": 1779.972642660141,
+   "wall_seconds": 1.286588987102732
+  },
+  {
+   "scene": "stack20",
+   "variant": "ke3e6_kd0",
+   "fps": 120,
+   "iterations": 30,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e6",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": -103.23855991161288,
+   "creep_speed_max_last_0.5s": 10.702903566712259,
+   "creep_speed_mean_last_0.5s": 4.436271898331336,
+   "max_displacement_mm": 15846.699603450343,
+   "max_rotation_deg": 179.999991127324,
+   "top_drift_xz_mm": 2026.3269893296476,
+   "top_drop_mm": 1433.8117837905884,
+   "wall_seconds": 2.159533785888925
+  },
+  {
+   "scene": "stack20",
+   "variant": "ke3e6_kd0",
+   "fps": 300,
+   "iterations": 10,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e6",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 44.23428699374199,
+   "min_y_mm": -2.915155835772981,
+   "creep_speed_max_last_0.5s": 8.204539996480115,
+   "creep_speed_mean_last_0.5s": 1.0950559350072688,
+   "max_displacement_mm": 11846.403513729456,
+   "max_rotation_deg": 179.99999829245272,
+   "top_drift_xz_mm": 685.1021176205332,
+   "top_drop_mm": 2005.000740289688,
+   "wall_seconds": 2.7040137071162462
+  },
+  {
+   "scene": "stack20",
+   "variant": "ke3e6_kd0",
+   "fps": 300,
+   "iterations": 30,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e6",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 47.3545677959919,
+   "min_y_mm": -8.771399848522584,
+   "creep_speed_max_last_0.5s": 10.274521852474825,
+   "creep_speed_mean_last_0.5s": 3.0858404882640933,
+   "max_displacement_mm": 16143.121721902215,
+   "max_rotation_deg": 179.99950801446425,
+   "top_drift_xz_mm": 690.7086399725974,
+   "top_drop_mm": 2005.0026141107082,
+   "wall_seconds": 4.645336423069239
+  },
+  {
+   "scene": "stack20",
+   "variant": "ke3e6_kd100",
+   "fps": 120,
+   "iterations": 10,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e6",
+    "kd": 100.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 24.758920073509216,
+   "min_y_mm": -29.22128074257832,
+   "creep_speed_max_last_0.5s": 5.410742191028637,
+   "creep_speed_mean_last_0.5s": 1.2438285777410563,
+   "max_displacement_mm": 5100.608439955228,
+   "max_rotation_deg": 179.9999979086902,
+   "top_drift_xz_mm": 1950.907460579536,
+   "top_drop_mm": 1968.5517475008965,
+   "wall_seconds": 1.3460633379872888
+  },
+  {
+   "scene": "stack20",
+   "variant": "ke3e6_kd100",
+   "fps": 120,
+   "iterations": 30,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e6",
+    "kd": 100.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 42.784132063388824,
+   "min_y_mm": -13.298391911822243,
+   "creep_speed_max_last_0.5s": 6.360071236237839,
+   "creep_speed_mean_last_0.5s": 1.3979844376998865,
+   "max_displacement_mm": 6864.276132749459,
+   "max_rotation_deg": 179.99982312043517,
+   "top_drift_xz_mm": 683.7813396459042,
+   "top_drop_mm": 2005.0007291138172,
+   "wall_seconds": 2.209421212086454
+  },
+  {
+   "scene": "stack20",
+   "variant": "ke3e6_kd100",
+   "fps": 300,
+   "iterations": 10,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e6",
+    "kd": 100.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 25.09988471865654,
+   "min_y_mm": -10.275278757756606,
+   "creep_speed_max_last_0.5s": 8.500487660601936,
+   "creep_speed_mean_last_0.5s": 0.8007079422679828,
+   "max_displacement_mm": 6794.973014181285,
+   "max_rotation_deg": 179.9999963777452,
+   "top_drift_xz_mm": 2041.3212119430777,
+   "top_drop_mm": 1452.0035982131958,
+   "wall_seconds": 2.8157231989316642
+  },
+  {
+   "scene": "stack20",
+   "variant": "ke3e6_kd100",
+   "fps": 300,
+   "iterations": 30,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e6",
+    "kd": 100.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 21.964825689792633,
+   "min_y_mm": -4.335769626435303,
+   "creep_speed_max_last_0.5s": 9.29451528521824,
+   "creep_speed_mean_last_0.5s": 0.40241400355415197,
+   "max_displacement_mm": 4419.726287172255,
+   "max_rotation_deg": 180.0,
+   "top_drift_xz_mm": 1283.771233405268,
+   "top_drop_mm": 2003.538478165865,
+   "wall_seconds": 4.768565105972812
+  },
+  {
+   "scene": "stack20",
+   "variant": "ke3e7_kd0",
+   "fps": 120,
+   "iterations": 10,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e7",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 47.90705442428589,
+   "min_y_mm": -41.39011054611387,
+   "creep_speed_max_last_0.5s": 6.380875835518478,
+   "creep_speed_mean_last_0.5s": 1.2716336784593594,
+   "max_displacement_mm": 7067.12516746504,
+   "max_rotation_deg": 180.0,
+   "top_drift_xz_mm": 1461.461300674669,
+   "top_drop_mm": 1948.0445683002472,
+   "wall_seconds": 1.160183269996196
+  },
+  {
+   "scene": "stack20",
+   "variant": "ke3e7_kd0",
+   "fps": 120,
+   "iterations": 30,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e7",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 34.61659699678421,
+   "min_y_mm": -17.402541544056653,
+   "creep_speed_max_last_0.5s": 9.084413445190217,
+   "creep_speed_mean_last_0.5s": 2.8401713632164043,
+   "max_displacement_mm": 12280.958926615642,
+   "max_rotation_deg": 179.99996475662098,
+   "top_drift_xz_mm": 2147.7432780116087,
+   "top_drop_mm": 1948.3291804790497,
+   "wall_seconds": 1.9822277980856597
+  },
+  {
+   "scene": "stack20",
+   "variant": "ke3e7_kd0",
+   "fps": 300,
+   "iterations": 10,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e7",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 34.691229462623596,
+   "min_y_mm": -2.3545776665352958,
+   "creep_speed_max_last_0.5s": 8.296013524132608,
+   "creep_speed_mean_last_0.5s": 0.4705736694978945,
+   "max_displacement_mm": 7712.283429285104,
+   "max_rotation_deg": 179.99999275549038,
+   "top_drift_xz_mm": 1807.5609905326405,
+   "top_drop_mm": 1939.16617333889,
+   "wall_seconds": 2.547639303142205
+  },
+  {
+   "scene": "stack20",
+   "variant": "ke3e7_kd0",
+   "fps": 300,
+   "iterations": 30,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e7",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 35.158947110176086,
+   "min_y_mm": 3.3769315405638918,
+   "creep_speed_max_last_0.5s": 12.90020245925078,
+   "creep_speed_mean_last_0.5s": 5.376353117632042,
+   "max_displacement_mm": 25455.79392460947,
+   "max_rotation_deg": 175.6853681151913,
+   "top_drift_xz_mm": 10753.132871964284,
+   "top_drop_mm": -266.7419910430908,
+   "wall_seconds": 4.679643637966365
+  },
+  {
+   "scene": "stack20",
+   "variant": "ke3e7_kd100",
+   "fps": 120,
+   "iterations": 10,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e7",
+    "kd": 100.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 22.97019399702549,
+   "min_y_mm": -49.382991671899646,
+   "creep_speed_max_last_0.5s": 6.375746614425892,
+   "creep_speed_mean_last_0.5s": 0.8593516561020021,
+   "max_displacement_mm": 4854.29773018477,
+   "max_rotation_deg": 179.9999966933489,
+   "top_drift_xz_mm": 522.6948602626878,
+   "top_drop_mm": 2005.0000362098217,
+   "wall_seconds": 1.2529810259584337
+  },
+  {
+   "scene": "stack20",
+   "variant": "ke3e7_kd100",
+   "fps": 120,
+   "iterations": 30,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e7",
+    "kd": 100.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 39.55759108066559,
+   "min_y_mm": -16.120079123708358,
+   "creep_speed_max_last_0.5s": 4.834723094971742,
+   "creep_speed_mean_last_0.5s": 1.2675556610680976,
+   "max_displacement_mm": 4637.177626132407,
+   "max_rotation_deg": 179.9997590179456,
+   "top_drift_xz_mm": 309.3867123756801,
+   "top_drop_mm": 1972.6436212658882,
+   "wall_seconds": 2.1230296480935067
+  },
+  {
+   "scene": "stack20",
+   "variant": "ke3e7_kd100",
+   "fps": 300,
+   "iterations": 10,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e7",
+    "kd": 100.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 11.547915637493134,
+   "min_y_mm": 1.8703062805722341,
+   "creep_speed_max_last_0.5s": 4.603714251954236,
+   "creep_speed_mean_last_0.5s": 0.46671807474758875,
+   "max_displacement_mm": 11324.740679979532,
+   "max_rotation_deg": 179.99999879258172,
+   "top_drift_xz_mm": 1173.4307109999174,
+   "top_drop_mm": 2005.000077188015,
+   "wall_seconds": 2.6320440489798784
+  },
+  {
+   "scene": "stack20",
+   "variant": "ke3e7_kd100",
+   "fps": 300,
+   "iterations": 30,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e7",
+    "kd": 100.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 7.441374007612467,
+   "min_y_mm": 4.3269298399305836,
+   "creep_speed_max_last_0.5s": 3.6043463681245647,
+   "creep_speed_mean_last_0.5s": 0.13771960095330132,
+   "max_displacement_mm": 2366.0894893997493,
+   "max_rotation_deg": 179.99999914622634,
+   "top_drift_xz_mm": 445.75987156929915,
+   "top_drop_mm": 2005.00001385808,
+   "wall_seconds": 5.006587092066184
+  },
+  {
+   "scene": "wall",
+   "variant": "ke3e4_kd0",
+   "fps": 120,
+   "iterations": 10,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 42.90379956364632,
+   "min_y_mm": -2.147626717592513,
+   "creep_speed_max_last_0.5s": 0.9634528233066108,
+   "creep_speed_mean_last_0.5s": 0.01954060081235981,
+   "max_displacement_mm": 1905.9309500418924,
+   "max_rotation_deg": 180.0,
+   "top_drift_xz_mm": 1830.9152692709251,
+   "top_drop_mm": 529.4544957578182,
+   "wall_seconds": 1.5820339978672564
+  },
+  {
+   "scene": "wall",
+   "variant": "ke3e4_kd0",
+   "fps": 120,
+   "iterations": 30,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 47.87420108914375,
+   "min_y_mm": -6.466587499933271,
+   "creep_speed_max_last_0.5s": 0.9325801489152642,
+   "creep_speed_mean_last_0.5s": 0.01084635944588955,
+   "max_displacement_mm": 2699.523978131759,
+   "max_rotation_deg": 180.0,
+   "top_drift_xz_mm": 840.1384242629653,
+   "top_drop_mm": 528.0794911086559,
+   "wall_seconds": 2.5361831868067384
+  },
+  {
+   "scene": "wall",
+   "variant": "ke3e4_kd0",
+   "fps": 300,
+   "iterations": 10,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 3.458347475542939,
+   "creep_speed_max_last_0.5s": 0.020948916566370313,
+   "creep_speed_mean_last_0.5s": 0.002530762911598131,
+   "max_displacement_mm": 12.766328846567129,
+   "max_rotation_deg": 0.1524734270350238,
+   "top_drift_xz_mm": 11.613369427650234,
+   "top_drop_mm": 5.301773548126221,
+   "wall_seconds": 3.174364527920261
+  },
+  {
+   "scene": "wall",
+   "variant": "ke3e4_kd0",
+   "fps": 300,
+   "iterations": 30,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 3.4732495599441444,
+   "creep_speed_max_last_0.5s": 0.006756845881111466,
+   "creep_speed_mean_last_0.5s": 0.001854329441689214,
+   "max_displacement_mm": 12.802542890911775,
+   "max_rotation_deg": 0.17864468409423104,
+   "top_drift_xz_mm": 11.667380238662806,
+   "top_drop_mm": 5.270421504974365,
+   "wall_seconds": 5.517529061064124
+  },
+  {
+   "scene": "wall",
+   "variant": "ke3e4_kd100",
+   "fps": 120,
+   "iterations": 10,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 100.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 15.788491815328598,
+   "min_y_mm": -5.624306918965025,
+   "creep_speed_max_last_0.5s": 3.0586768019726946,
+   "creep_speed_mean_last_0.5s": 0.29881809049137,
+   "max_displacement_mm": 889.6934300360775,
+   "max_rotation_deg": 179.999957533879,
+   "top_drift_xz_mm": 301.27663897131566,
+   "top_drop_mm": 529.4959247112274,
+   "wall_seconds": 1.752467310987413
+  },
+  {
+   "scene": "wall",
+   "variant": "ke3e4_kd100",
+   "fps": 120,
+   "iterations": 30,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 100.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 13.305087573826313,
+   "min_y_mm": -8.657317118970026,
+   "creep_speed_max_last_0.5s": 1.446459760410943,
+   "creep_speed_mean_last_0.5s": 0.07653662883875037,
+   "max_displacement_mm": 1106.437502969628,
+   "max_rotation_deg": 180.0,
+   "top_drift_xz_mm": 131.51568143094116,
+   "top_drop_mm": 476.2100279331207,
+   "wall_seconds": 2.514014470158145
+  },
+  {
+   "scene": "wall",
+   "variant": "ke3e4_kd100",
+   "fps": 300,
+   "iterations": 10,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 100.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 2.7157342223500525,
+   "creep_speed_max_last_0.5s": 0.03090484762487051,
+   "creep_speed_mean_last_0.5s": 0.007912960832040872,
+   "max_displacement_mm": 12.818466349633097,
+   "max_rotation_deg": 1.1950160138384163,
+   "top_drift_xz_mm": 11.70030227487468,
+   "top_drop_mm": 5.236029624938965,
+   "wall_seconds": 3.145020521013066
+  },
+  {
+   "scene": "wall",
+   "variant": "ke3e4_kd100",
+   "fps": 300,
+   "iterations": 30,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 100.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 2.5211020127620665,
+   "creep_speed_max_last_0.5s": 0.06986778642085334,
+   "creep_speed_mean_last_0.5s": 0.017605450331193668,
+   "max_displacement_mm": 25.04853692828343,
+   "max_rotation_deg": 1.1333869763708158,
+   "top_drift_xz_mm": 24.47539168723308,
+   "top_drop_mm": 5.327701568603516,
+   "wall_seconds": 5.222157280193642
+  },
+  {
+   "scene": "wall",
+   "variant": "ke3e5_kd0",
+   "fps": 120,
+   "iterations": 10,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e5",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 42.20674932003021,
+   "min_y_mm": -1.454777814438743,
+   "creep_speed_max_last_0.5s": 1.2600212751009259,
+   "creep_speed_mean_last_0.5s": 0.01792852931803581,
+   "max_displacement_mm": 1358.5315723986382,
+   "max_rotation_deg": 180.0,
+   "top_drift_xz_mm": 356.4966705439219,
+   "top_drop_mm": 529.3833203613758,
+   "wall_seconds": 1.4862966891378164
+  },
+  {
+   "scene": "wall",
+   "variant": "ke3e5_kd0",
+   "fps": 120,
+   "iterations": 30,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e5",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 39.316870272159576,
+   "min_y_mm": -16.359859212396145,
+   "creep_speed_max_last_0.5s": 9.397735846322709,
+   "creep_speed_mean_last_0.5s": 0.5169490193671785,
+   "max_displacement_mm": 8815.240279130998,
+   "max_rotation_deg": 180.0,
+   "top_drift_xz_mm": 3451.95334979645,
+   "top_drop_mm": 529.3828658759594,
+   "wall_seconds": 2.773819311056286
+  },
+  {
+   "scene": "wall",
+   "variant": "ke3e5_kd0",
+   "fps": 300,
+   "iterations": 10,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e5",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 26.48908458650112,
+   "min_y_mm": -1.7888984242394463,
+   "creep_speed_max_last_0.5s": 0.3779100133478187,
+   "creep_speed_mean_last_0.5s": 0.004255405124916134,
+   "max_displacement_mm": 2053.1386916482875,
+   "max_rotation_deg": 180.0,
+   "top_drift_xz_mm": 1357.8394737271967,
+   "top_drop_mm": 528.0079171061516,
+   "wall_seconds": 4.368236090987921
+  },
+  {
+   "scene": "wall",
+   "variant": "ke3e5_kd0",
+   "fps": 300,
+   "iterations": 30,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e5",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 47.49852046370506,
+   "min_y_mm": -103.98784877319392,
+   "creep_speed_max_last_0.5s": 13.97487076112409,
+   "creep_speed_mean_last_0.5s": 3.7870797995768224,
+   "max_displacement_mm": 31952.774606899326,
+   "max_rotation_deg": 179.8093954009045,
+   "top_drift_xz_mm": 5485.01385275256,
+   "top_drop_mm": -8934.850871562958,
+   "wall_seconds": 6.777410032926127
+  },
+  {
+   "scene": "wall",
+   "variant": "ke3e5_kd100",
+   "fps": 120,
+   "iterations": 10,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e5",
+    "kd": 100.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 16.192233189940453,
+   "min_y_mm": -10.69170517366684,
+   "creep_speed_max_last_0.5s": 1.8531990828893097,
+   "creep_speed_mean_last_0.5s": 0.04220993827922148,
+   "max_displacement_mm": 998.0441074328072,
+   "max_rotation_deg": 180.0,
+   "top_drift_xz_mm": 487.14617421840506,
+   "top_drop_mm": 528.0081778764725,
+   "wall_seconds": 2.092661113012582
+  },
+  {
+   "scene": "wall",
+   "variant": "ke3e5_kd100",
+   "fps": 120,
+   "iterations": 30,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e5",
+    "kd": 100.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 13.444826006889343,
+   "min_y_mm": -1.449266944133748,
+   "creep_speed_max_last_0.5s": 1.38024067312886,
+   "creep_speed_mean_last_0.5s": 0.0339259566504416,
+   "max_displacement_mm": 1250.2290690393656,
+   "max_rotation_deg": 179.9999963777452,
+   "top_drift_xz_mm": 648.715920699144,
+   "top_drop_mm": 528.0079990625381,
+   "wall_seconds": 3.1084376068320125
+  },
+  {
+   "scene": "wall",
+   "variant": "ke3e5_kd100",
+   "fps": 300,
+   "iterations": 10,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e5",
+    "kd": 100.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 7.942573167383671,
+   "min_y_mm": 1.9618203468733386,
+   "creep_speed_max_last_0.5s": 0.43284134337666297,
+   "creep_speed_mean_last_0.5s": 0.010022985735386807,
+   "max_displacement_mm": 1103.5989375400238,
+   "max_rotation_deg": 179.9999907256443,
+   "top_drift_xz_mm": 968.3410190655236,
+   "top_drop_mm": 529.3829292058945,
+   "wall_seconds": 3.635491671040654
+  },
+  {
+   "scene": "wall",
+   "variant": "ke3e5_kd100",
+   "fps": 300,
+   "iterations": 30,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e5",
+    "kd": 100.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 9.196368977427483,
+   "min_y_mm": 0.8934136347488464,
+   "creep_speed_max_last_0.5s": 1.010077490658284,
+   "creep_speed_mean_last_0.5s": 0.018251275002941464,
+   "max_displacement_mm": 1046.016907482973,
+   "max_rotation_deg": 180.0,
+   "top_drift_xz_mm": 834.417107110282,
+   "top_drop_mm": 529.3829254806042,
+   "wall_seconds": 5.436399461934343
+  },
+  {
+   "scene": "wall",
+   "variant": "ke3e6_kd0",
+   "fps": 120,
+   "iterations": 10,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e6",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 40.51131382584572,
+   "min_y_mm": -0.2628928694373353,
+   "creep_speed_max_last_0.5s": 3.368579947185954,
+   "creep_speed_mean_last_0.5s": 0.05654454021912088,
+   "max_displacement_mm": 3988.009318064107,
+   "max_rotation_deg": 180.0,
+   "top_drift_xz_mm": 2049.797772664509,
+   "top_drop_mm": 528.0007645487785,
+   "wall_seconds": 1.6073047199752182
+  },
+  {
+   "scene": "wall",
+   "variant": "ke3e6_kd0",
+   "fps": 120,
+   "iterations": 30,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e6",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 44.4500707089901,
+   "min_y_mm": -19.052078673812144,
+   "creep_speed_max_last_0.5s": 18.083642032508376,
+   "creep_speed_mean_last_0.5s": 2.054027561175947,
+   "max_displacement_mm": 32584.630029557055,
+   "max_rotation_deg": 179.99999704244132,
+   "top_drift_xz_mm": 10607.737592642237,
+   "top_drop_mm": 171.6734766960144,
+   "wall_seconds": 2.6675545021425933
+  },
+  {
+   "scene": "wall",
+   "variant": "ke3e6_kd0",
+   "fps": 300,
+   "iterations": 10,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e6",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 47.904204577207565,
+   "min_y_mm": -1.9191550192066837,
+   "creep_speed_max_last_0.5s": 16.55292263293949,
+   "creep_speed_mean_last_0.5s": 1.342526314610873,
+   "max_displacement_mm": 26303.76019839447,
+   "max_rotation_deg": 180.0,
+   "top_drift_xz_mm": 4842.846743121033,
+   "top_drop_mm": 512.0141059160233,
+   "wall_seconds": 3.7634987288620323
+  },
+  {
+   "scene": "wall",
+   "variant": "ke3e6_kd0",
+   "fps": 300,
+   "iterations": 30,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e6",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 47.20713570713997,
+   "min_y_mm": -117.91721788848557,
+   "creep_speed_max_last_0.5s": 24.041848602265308,
+   "creep_speed_mean_last_0.5s": 6.037722102448203,
+   "max_displacement_mm": 49933.31607615426,
+   "max_rotation_deg": 180.0,
+   "top_drift_xz_mm": 10022.117466853098,
+   "top_drop_mm": 432.83645808696747,
+   "wall_seconds": 5.5157661540433764
+  },
+  {
+   "scene": "wall",
+   "variant": "ke3e6_kd100",
+   "fps": 120,
+   "iterations": 10,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e6",
+    "kd": 100.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 14.773118309676647,
+   "min_y_mm": -2.1063788144272397,
+   "creep_speed_max_last_0.5s": 0.6234668528479541,
+   "creep_speed_mean_last_0.5s": 0.028144008184665795,
+   "max_displacement_mm": 1226.8751542498967,
+   "max_rotation_deg": 180.0,
+   "top_drift_xz_mm": 1107.4465034814834,
+   "top_drop_mm": 528.0008390545845,
+   "wall_seconds": 1.4213710890617222
+  },
+  {
+   "scene": "wall",
+   "variant": "ke3e6_kd100",
+   "fps": 120,
+   "iterations": 30,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e6",
+    "kd": 100.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 18.122423440217972,
+   "min_y_mm": -3.744287132978169,
+   "creep_speed_max_last_0.5s": 0.21202580973119844,
+   "creep_speed_mean_last_0.5s": 0.007336164742944285,
+   "max_displacement_mm": 1135.4488991683936,
+   "max_rotation_deg": 179.99999914622634,
+   "top_drift_xz_mm": 459.5040251026571,
+   "top_drop_mm": 528.0007794499397,
+   "wall_seconds": 2.3449168978258967
+  },
+  {
+   "scene": "wall",
+   "variant": "ke3e6_kd100",
+   "fps": 300,
+   "iterations": 10,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e6",
+    "kd": 100.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 5.636979825794697,
+   "min_y_mm": 4.034315168876312,
+   "creep_speed_max_last_0.5s": 0.9591740690133003,
+   "creep_speed_mean_last_0.5s": 0.011391343059218668,
+   "max_displacement_mm": 1242.2157787554688,
+   "max_rotation_deg": 180.0,
+   "top_drift_xz_mm": 835.0487579921704,
+   "top_drop_mm": 528.0008353292942,
+   "wall_seconds": 3.273612547898665
+  },
+  {
+   "scene": "wall",
+   "variant": "ke3e6_kd100",
+   "fps": 300,
+   "iterations": 30,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e6",
+    "kd": 100.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 45.45194283127785,
+   "min_y_mm": -28.72089865965241,
+   "creep_speed_max_last_0.5s": 9.23204612438486,
+   "creep_speed_mean_last_0.5s": 0.5701963321483557,
+   "max_displacement_mm": 8605.50190732701,
+   "max_rotation_deg": 180.0,
+   "top_drift_xz_mm": 8125.250304454338,
+   "top_drop_mm": 507.48295336961746,
+   "wall_seconds": 5.35690266918391
+  },
+  {
+   "scene": "wall",
+   "variant": "ke3e7_kd0",
+   "fps": 120,
+   "iterations": 10,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e7",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 30.511802062392235,
+   "min_y_mm": -2.656705653619973,
+   "creep_speed_max_last_0.5s": 2.2926494243084408,
+   "creep_speed_mean_last_0.5s": 0.04592505352798712,
+   "max_displacement_mm": 5454.512225244029,
+   "max_rotation_deg": 180.0,
+   "top_drift_xz_mm": 310.75126387834666,
+   "top_drop_mm": 529.3750874698162,
+   "wall_seconds": 1.5001956729684025
+  },
+  {
+   "scene": "wall",
+   "variant": "ke3e7_kd0",
+   "fps": 120,
+   "iterations": 30,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e7",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 34.90582853555679,
+   "min_y_mm": -26.943816250385748,
+   "creep_speed_max_last_0.5s": 12.821598550579406,
+   "creep_speed_mean_last_0.5s": 1.3779389905858703,
+   "max_displacement_mm": 26110.14788305873,
+   "max_rotation_deg": 179.99999914622634,
+   "top_drift_xz_mm": 4590.7464690260895,
+   "top_drop_mm": 519.1910117864609,
+   "wall_seconds": 2.436367278918624
+  },
+  {
+   "scene": "wall",
+   "variant": "ke3e7_kd0",
+   "fps": 300,
+   "iterations": 10,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e7",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 46.46121710538864,
+   "min_y_mm": 3.055518888815806,
+   "creep_speed_max_last_0.5s": 9.034082397243205,
+   "creep_speed_mean_last_0.5s": 0.9937276655561501,
+   "max_displacement_mm": 17638.566216442843,
+   "max_rotation_deg": 179.9999966933489,
+   "top_drift_xz_mm": 3655.857417434692,
+   "top_drop_mm": 528.0005261301994,
+   "wall_seconds": 3.4314882499165833
+  },
+  {
+   "scene": "wall",
+   "variant": "ke3e7_kd0",
+   "fps": 300,
+   "iterations": 30,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e7",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 48.70205745100975,
+   "min_y_mm": -53.35138154139471,
+   "creep_speed_max_last_0.5s": 27.903163605946443,
+   "creep_speed_mean_last_0.5s": 8.077782849689747,
+   "max_displacement_mm": 64559.72006024797,
+   "max_rotation_deg": 179.99999361094308,
+   "top_drift_xz_mm": 5337.827206455853,
+   "top_drop_mm": 528.0001498758793,
+   "wall_seconds": 5.514832749962807
+  },
+  {
+   "scene": "wall",
+   "variant": "ke3e7_kd100",
+   "fps": 120,
+   "iterations": 10,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e7",
+    "kd": 100.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 14.056554064154625,
+   "min_y_mm": 0.7746956525490691,
+   "creep_speed_max_last_0.5s": 0.3659853342728693,
+   "creep_speed_mean_last_0.5s": 0.012357791451738244,
+   "max_displacement_mm": 905.5071040334002,
+   "max_rotation_deg": 179.99999829245272,
+   "top_drift_xz_mm": 408.29950077590973,
+   "top_drop_mm": 528.0001126229763,
+   "wall_seconds": 1.5734265060164034
+  },
+  {
+   "scene": "wall",
+   "variant": "ke3e7_kd100",
+   "fps": 120,
+   "iterations": 30,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e7",
+    "kd": 100.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 17.84498244524002,
+   "min_y_mm": -2.6478154744472433,
+   "creep_speed_max_last_0.5s": 1.1355188941702474,
+   "creep_speed_mean_last_0.5s": 0.012792373059146933,
+   "max_displacement_mm": 1152.2190450922262,
+   "max_rotation_deg": 180.0,
+   "top_drift_xz_mm": 751.335330951378,
+   "top_drop_mm": 529.3750688433647,
+   "wall_seconds": 2.4913832540623844
+  },
+  {
+   "scene": "wall",
+   "variant": "ke3e7_kd100",
+   "fps": 300,
+   "iterations": 10,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e7",
+    "kd": 100.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 2.7372187469154596,
+   "min_y_mm": 1.645810980961837,
+   "creep_speed_max_last_0.5s": 0.4342454257018289,
+   "creep_speed_mean_last_0.5s": 0.0025235665120655316,
+   "max_displacement_mm": 1328.7506222593288,
+   "max_rotation_deg": 179.99999879258172,
+   "top_drift_xz_mm": 725.8805296645024,
+   "top_drop_mm": 528.000108897686,
+   "wall_seconds": 3.4865534158889204
+  },
+  {
+   "scene": "wall",
+   "variant": "ke3e7_kd100",
+   "fps": 300,
+   "iterations": 30,
+   "repeat": 0,
+   "shape": {
+    "ke": "3.0e7",
+    "kd": 100.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 18.908249214291573,
+   "min_y_mm": 0.500233805801241,
+   "creep_speed_max_last_0.5s": 7.640552534041262,
+   "creep_speed_mean_last_0.5s": 0.31261818194237406,
+   "max_displacement_mm": 15853.879867119416,
+   "max_rotation_deg": 180.0,
+   "top_drift_xz_mm": 15846.590330492765,
+   "top_drop_mm": 480.70961982011795,
+   "wall_seconds": 5.771715130889788
+  }
+ ],
+ "stage": "sweep",
+ "grid": {
+  "scenes": [
+   "stack20",
+   "wall"
+  ],
+  "fps": [
+   120,
+   300
+  ],
+  "iterations": [
+   10,
+   30
+  ],
+  "repeats": 1,
+  "variants": {
+   "ke3e4_kd0": {
+    "shape": {
+     "gap": 0.005,
+     "ke": "3.0e4",
+     "kd": 0.0
+    },
+    "pipeline": {
+     "contact_matching": "sticky"
+    },
+    "options": {
+     "rigid_contact_history": true,
+     "rigid_body_contact_buffer_size": 256
+    }
+   },
+   "ke3e4_kd100": {
+    "shape": {
+     "gap": 0.005,
+     "ke": "3.0e4",
+     "kd": 100.0
+    },
+    "pipeline": {
+     "contact_matching": "sticky"
+    },
+    "options": {
+     "rigid_contact_history": true,
+     "rigid_body_contact_buffer_size": 256
+    }
+   },
+   "ke3e5_kd0": {
+    "shape": {
+     "gap": 0.005,
+     "ke": "3.0e5",
+     "kd": 0.0
+    },
+    "pipeline": {
+     "contact_matching": "sticky"
+    },
+    "options": {
+     "rigid_contact_history": true,
+     "rigid_body_contact_buffer_size": 256
+    }
+   },
+   "ke3e5_kd100": {
+    "shape": {
+     "gap": 0.005,
+     "ke": "3.0e5",
+     "kd": 100.0
+    },
+    "pipeline": {
+     "contact_matching": "sticky"
+    },
+    "options": {
+     "rigid_contact_history": true,
+     "rigid_body_contact_buffer_size": 256
+    }
+   },
+   "ke3e6_kd0": {
+    "shape": {
+     "gap": 0.005,
+     "ke": "3.0e6",
+     "kd": 0.0
+    },
+    "pipeline": {
+     "contact_matching": "sticky"
+    },
+    "options": {
+     "rigid_contact_history": true,
+     "rigid_body_contact_buffer_size": 256
+    }
+   },
+   "ke3e6_kd100": {
+    "shape": {
+     "gap": 0.005,
+     "ke": "3.0e6",
+     "kd": 100.0
+    },
+    "pipeline": {
+     "contact_matching": "sticky"
+    },
+    "options": {
+     "rigid_contact_history": true,
+     "rigid_body_contact_buffer_size": 256
+    }
+   },
+   "ke3e7_kd0": {
+    "shape": {
+     "gap": 0.005,
+     "ke": "3.0e7",
+     "kd": 0.0
+    },
+    "pipeline": {
+     "contact_matching": "sticky"
+    },
+    "options": {
+     "rigid_contact_history": true,
+     "rigid_body_contact_buffer_size": 256
+    }
+   },
+   "ke3e7_kd100": {
+    "shape": {
+     "gap": 0.005,
+     "ke": "3.0e7",
+     "kd": 100.0
+    },
+    "pipeline": {
+     "contact_matching": "sticky"
+    },
+    "options": {
+     "rigid_contact_history": true,
+     "rigid_body_contact_buffer_size": 256
+    }
+   }
+  }
+ },
+ "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU",
+ "seed": 0,
+ "density": 1000.0,
+ "seconds": 2.0,
+ "newton": "1.8.0",
+ "warp": "1.19.0",
+ "torch": "2.15.0+cu132"
+}

@@ -100,10 +100,18 @@ def box_pose(v: np.ndarray, centre: np.ndarray):
 
 
 def build_model(meshes, kind: str, cfg: dict):
-    """Newton model (y-up) of the scene. Returns (model, geometry dict for metrics and export)."""
-    builder = newton.ModelBuilder(up_axis=newton.Axis.Y)
+    """Newton model of the scene. Returns (model, geometry dict for metrics and export).
+
+    Our scenes are y-up and by default so is the model. ``newton_up: z`` builds it in Newton's native z-up frame
+    instead (newton = C @ ours; `poses` maps states back). That was a suspect for SolverVBD dropping the 20-stack
+    and is ruled out: both frames collapse (EXPERIMENTS.md 2026-12-11, AVBD tuning).
+    """
+    up = cfg.get("newton_up", "y")
+    C = np.eye(3) if up == "y" else np.array([[0.0, 0.0, 1.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]])
+    builder = newton.ModelBuilder(up_axis=newton.Axis.Y if up == "y" else newton.Axis.Z)
     sc = newton.ModelBuilder.ShapeConfig()
-    sc.ke, sc.kd, sc.mu, sc.margin = (float(cfg["shape"][k]) for k in ("ke", "kd", "mu", "margin"))
+    for key, value in cfg["shape"].items():  # ke, kd, mu, margin; optionally gap (detection gap [m], Newton's
+        setattr(sc, key, float(value))       # default is 0.1), mu_torsional, mu_rolling, kf, ...
     sc.density = float(cfg["density"])
     builder.add_ground_plane(cfg=sc)
     origins, rot0 = [], []
@@ -111,13 +119,13 @@ def build_model(meshes, kind: str, cfg: dict):
         centre = np.asarray(trimesh.Trimesh(v, f, process=False).center_mass)
         if kind in BOX_KINDS:
             R, half = box_pose(v, centre)
-            quat = Rotation.from_matrix(R).as_quat()
-            body = builder.add_body(xform=wp.transform(wp.vec3(*centre), wp.quat(*quat)))
+            quat = Rotation.from_matrix(C @ R).as_quat()
+            body = builder.add_body(xform=wp.transform(wp.vec3(*(C @ centre)), wp.quat(*quat)))
             builder.add_shape_box(body, hx=float(half[0]), hy=float(half[1]), hz=float(half[2]), cfg=sc)
         else:
-            R = np.eye(3)
-            body = builder.add_body(xform=wp.transform(wp.vec3(*centre), wp.quat_identity()))
-            mesh = newton.Mesh(vertices=(v - centre).astype(np.float32), indices=f.ravel().astype(np.int32))
+            R = C.T  # body rotation is the identity in Newton's frame
+            body = builder.add_body(xform=wp.transform(wp.vec3(*(C @ centre)), wp.quat_identity()))
+            mesh = newton.Mesh(vertices=((v - centre) @ C.T).astype(np.float32), indices=f.ravel().astype(np.int32))
             builder.add_shape_convex_hull(body, mesh=mesh, cfg=sc)
         origins.append(centre)
         rot0.append(R)
@@ -130,15 +138,16 @@ def build_model(meshes, kind: str, cfg: dict):
         "faces": np.concatenate([f + offsets[b] for b, (_, f) in enumerate(meshes)]),
         "vertex_body": np.concatenate([np.full(n, b) for b, n in enumerate(counts)]),
         "face_body": np.concatenate([np.full(len(f), b) for b, (_, f) in enumerate(meshes)]),
-        "origin0": np.array(origins), "rot0": np.array(rot0),
+        "origin0": np.array(origins), "rot0": np.array(rot0), "C": C,
     }
     return model, geo
 
 
 def poses(body_q: np.ndarray, geo: dict):
     """(p (B,3), A (B,3,3)) with world points x = p + A (x_rest - origin0)."""
-    R = Rotation.from_quat(body_q[:, 3:7]).as_matrix()
-    return body_q[:, :3].astype(np.float64), R @ np.swapaxes(geo["rot0"], -1, -2)
+    C = geo["C"]
+    R = C.T @ Rotation.from_quat(body_q[:, 3:7]).as_matrix()
+    return body_q[:, :3].astype(np.float64) @ C, R @ np.swapaxes(geo["rot0"], -1, -2)
 
 
 def world_points(p, A, geo):
@@ -172,7 +181,8 @@ class ProbeNeDO(SolverNeDO):
 
 
 def make_solver(spec: dict, model, iterations: int, *, probe: bool, **extra):
-    pipeline = newton.CollisionPipeline(model)
+    pipeline = newton.CollisionPipeline(model, **spec.get("pipeline", {}))
+    extra = {**spec.get("options", {}), **extra}
     kind = spec["kind"]
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", DeprecationWarning)
@@ -183,7 +193,7 @@ def make_solver(spec: dict, model, iterations: int, *, probe: bool, **extra):
             cls, extra = (ProbeNeDO, {"compile": False, **extra}) if probe else (SolverNeDO, extra)
             return cls(model, collision_pipeline=pipeline, iterations=iterations, rigid_optimizer=opt, **extra)
         if kind == "vbd":
-            return SolverVBD(model, collision_pipeline=pipeline, iterations=iterations)
+            return SolverVBD(model, collision_pipeline=pipeline, iterations=iterations, **extra)
     raise ValueError(kind)
 
 
@@ -394,7 +404,7 @@ def main():
         record = json.loads(mpath.read_text()) if mpath.exists() else {}
         record.update({"scene": scene, "bodies": int(model.body_count), "vertices": len(geo["rest_points"]),
                        "triangles": len(geo["faces"]), "dt": dt, "steps": steps, "gpu": gpu, "shape": cfg["shape"],
-                       "seed": cfg["seed"], "total_mass_kg": float(model.body_mass.numpy().sum()),
+                       "seed": cfg["seed"], "newton_up": cfg.get("newton_up", "y"), "total_mass_kg": float(model.body_mass.numpy().sum()),
                        "newton": newton.__version__, "warp": wp.__version__, "torch": torch.__version__,
                        "newton_neural_commit": "64911417bcb9b3fcd5105087c52ba47da4ac3733"})
         record.setdefault("rollouts", {})

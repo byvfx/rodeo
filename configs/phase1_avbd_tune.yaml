@@ -1,0 +1,95 @@
+# Tuning Newton's SolverVBD (compliant-ALM AVBD) into a fair block-descent baseline on the benchmark scenes.
+#   tools/wsl/nn_py.sh experiments/phase1_avbd_tune.py --stage diagnose
+# Scenes, density and seed come from `base`. Each stage is a grid: scenes x variants x fps x iterations x repeats.
+# A variant overrides the shape material (`shape`), the collision pipeline (`pipeline`) and SolverVBD (`options`).
+# Rest scenes start 2 x margin + 0.5 mm apart, just outside the contact band, whatever the margin.
+# `newton_up` per stage: y builds the Newton model y-up (as our scenes are), z converts to Newton's native z-up.
+name: phase1_avbd_tune
+base: configs/phase1_nedo_rigid.yaml
+seconds: 2.0
+stages:
+  # Why was AVBD erratic in phase1_nedo_rigid? Suspects: the builder's default 10 cm detection gap, and no
+  # contact matching, so the multipliers start cold every step.
+  diagnose:
+    newton_up: y
+    scenes: [stack5, stack20, wall]
+    fps: [120]
+    iterations: [10, 30]
+    repeats: 2
+    variants:
+      nedo_scene: {}
+      gap5: {shape: {gap: 0.005}}
+      gap5_latest: {shape: {gap: 0.005}, pipeline: {contact_matching: latest}, options: {rigid_contact_history: true}}
+      gap5_sticky: {shape: {gap: 0.005}, pipeline: {contact_matching: sticky}, options: {rigid_contact_history: true}}
+      gap5_sticky_buf256:
+        shape: {gap: 0.005}
+        pipeline: {contact_matching: sticky}
+        options: {rigid_contact_history: true, rigid_body_contact_buffer_size: 256}
+  # Diagnose result: the 10 cm default gap makes runs non-repeatable and sticky matching with contact history steadies
+  # the 5-stack, but stack20 and the wall still collapse at ke 3e4. Sweep the material and the step with those fixed.
+  sweep:
+    newton_up: y
+    scenes: [stack20, wall]
+    fps: [120, 300]
+    iterations: [10, 30]
+    repeats: 1
+    variants:
+      ke3e4_kd0: {shape: {gap: 0.005, ke: 3.0e4, kd: 0.0}, pipeline: {contact_matching: sticky}, options: {rigid_contact_history: true, rigid_body_contact_buffer_size: 256}}
+      ke3e4_kd100: {shape: {gap: 0.005, ke: 3.0e4, kd: 100.0}, pipeline: {contact_matching: sticky}, options: {rigid_contact_history: true, rigid_body_contact_buffer_size: 256}}
+      ke3e5_kd0: {shape: {gap: 0.005, ke: 3.0e5, kd: 0.0}, pipeline: {contact_matching: sticky}, options: {rigid_contact_history: true, rigid_body_contact_buffer_size: 256}}
+      ke3e5_kd100: {shape: {gap: 0.005, ke: 3.0e5, kd: 100.0}, pipeline: {contact_matching: sticky}, options: {rigid_contact_history: true, rigid_body_contact_buffer_size: 256}}
+      ke3e6_kd0: {shape: {gap: 0.005, ke: 3.0e6, kd: 0.0}, pipeline: {contact_matching: sticky}, options: {rigid_contact_history: true, rigid_body_contact_buffer_size: 256}}
+      ke3e6_kd100: {shape: {gap: 0.005, ke: 3.0e6, kd: 100.0}, pipeline: {contact_matching: sticky}, options: {rigid_contact_history: true, rigid_body_contact_buffer_size: 256}}
+      ke3e7_kd0: {shape: {gap: 0.005, ke: 3.0e7, kd: 0.0}, pipeline: {contact_matching: sticky}, options: {rigid_contact_history: true, rigid_body_contact_buffer_size: 256}}
+      ke3e7_kd100: {shape: {gap: 0.005, ke: 3.0e7, kd: 100.0}, pipeline: {contact_matching: sticky}, options: {rigid_contact_history: true, rigid_body_contact_buffer_size: 256}}
+  # Sweep result: nothing holds stack20 (ke 3e4-3e7, kd 0/100, 1/120 and 1/300 s, 10 and 30 iterations); the wall
+  # holds only at ke 3e4, 1/300 s. Is it the y-up model? Same scenes and settings built z-up: no, same collapse.
+  axis:
+    newton_up: z
+    scenes: [stack5, stack20, wall]
+    fps: [120, 300]
+    iterations: [10, 30]
+    repeats: 2
+    variants:
+      nedo_scene: {}
+      gap5_sticky: {shape: {gap: 0.005}, pipeline: {contact_matching: sticky}, options: {rigid_contact_history: true, rigid_body_contact_buffer_size: 256}}
+  # The best configuration found, on every scene, with timing. NeDORigid again with the 5 mm detection gap, since
+  # the 10 cm default made AVBD non-repeatable and the 2026-12-11 NeDORigid runs used it too.
+  final:
+    newton_up: y
+    scenes: [drop, stack5, nn_stack5, stack20, stack20y, wall, pile50, hulls50]
+    fps: [120, 300]
+    iterations: [10, 30]
+    repeats: 2
+    variants:
+      avbd_tuned: {shape: {gap: 0.005}, pipeline: {contact_matching: sticky}, options: {rigid_contact_history: true, rigid_body_contact_buffer_size: 256}}
+      nedo_world_gap5: {solver: {kind: nedo, scale_by: world}, shape: {gap: 0.005}, fps: [120]}
+
+# experiments/phase1_avbd_minimal_stack.py: a box stack written straight against Newton (z-up, no scene code of
+# ours), to show the 20-stack failure is the solver's. 10 cm, 1 kg boxes, mu 0.6, kd 0, 5 mm detection gap, 2 s.
+minimal:
+  defaults: {count: 20, fps: 300, iterations: 10, ke: 3.0e4, margin: 0.0025, jitter_mm: 0.1, yaw_deg: 0.0,
+             matching: sticky, options: {rigid_contact_history: true, rigid_body_contact_buffer_size: 256}}
+  cases:
+    exact_alignment: {jitter_mm: 0.0}          # every box at the identity rotation, centres exactly in line
+    jitter_0.1mm: {}                           # the same, centres offset by up to 0.1 mm
+    yaw_10deg: {jitter_mm: 0.0, yaw_deg: 10.0}  # exactly in line, all boxes turned 10 degrees about the vertical
+    n5: {count: 5}
+    n10: {count: 10}
+    n15: {count: 15}
+    it30: {iterations: 30}
+    it100: {iterations: 100}
+    dt600: {fps: 600}
+    dt1200: {fps: 1200}
+    dt2400: {fps: 2400}
+    ke1e5_dt600: {ke: 1.0e5, fps: 600}
+    ke1e5_dt2400: {ke: 1.0e5, fps: 2400}
+    ke1e6_it30: {ke: 1.0e6, iterations: 30}
+    cold_contacts: {matching: null, options: {rigid_body_contact_buffer_size: 256}}
+    latest_matching: {matching: latest}
+    legacy_ramp_beta1e5:   # the deprecated path: hard contacts with a penalty ramped from k_start
+      options: {rigid_contact_history: true, rigid_body_contact_buffer_size: 256, rigid_compliant_alm: false,
+                rigid_contact_hard: true, rigid_avbd_beta: 100000.0}
+    legacy_ramp_beta1e5_alpha0.95:
+      options: {rigid_contact_history: true, rigid_body_contact_buffer_size: 256, rigid_compliant_alm: false,
+                rigid_contact_hard: true, rigid_avbd_beta: 100000.0, rigid_avbd_alpha: 0.95, rigid_avbd_gamma: 0.99}
