@@ -38,7 +38,11 @@ def truncate(bodies: AffineBodies, bridge, snapshot, q: torch.Tensor, dq: torch.
     moved = proj.positions - x                                   # = t_i · dx_i (same direction per vertex)
     num = (moved * dx).sum(1)
     den = (dx * dx).sum(1)
-    frac = torch.where(den > 0, (num / den.clamp_min(1e-30)).clamp(0, 1), torch.ones_like(den))
+    frac = (num / den.clamp_min(1e-30)).clamp(0, 1)
+    # Steps below float32 resolution of the positions are invisible to the collision code (x + dx == x),
+    # so `moved` is 0 there and the ratio is meaningless: such steps cannot change any contact, allow them.
+    tiny = den.sqrt() <= 4.0e-7 * x.abs().amax(dim=1).clamp_min(1.0)
+    frac = torch.where(tiny, torch.ones_like(frac), frac)
 
     gy = bridge.params.ground_y
     if gy is not None:

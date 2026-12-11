@@ -149,3 +149,101 @@ def test_body_truncation_keeps_bodies_rigid_and_apart():
     assert depth.max() == 0.0                                          # boxes never overlap
     assert q[0, 0, 1] < q0[0, 0, 1] - 0.002 and q[1, 0, 1] < q0[1, 0, 1] - 0.004  # but they did move
     assert torch.allclose(q[:, 1:], q0[:, 1:])
+
+
+def test_float64_contact_matches_nedo_float32():
+    """Our float64 re-evaluation must be the same energy as NeDO's own kernels (up to float32 noise)."""
+    bodies, q0 = two_box_scene()
+    bridge = ContactBridge(bodies, q0, ContactParams(friction=0.6, ee_mollifier=0.0), DT)
+    q = q0.clone()
+    q[1, 0, 0] += 2e-4
+    q[0, 0, 2] -= 1e-4
+    q[1, 2, 0] += 1e-3
+    x0, x = bodies.positions(q0), bodies.positions(q)
+    snap = bridge.detect(x)
+    v64, v32 = bridge.value(x, x0, snap), bridge.value32(x, x0, snap)
+    assert v64 > 0 and abs(v64 - v32) < 2e-2 * v64
+    g64, g32 = bridge.gradient(x, x0, snap), bridge.gradient32(x, x0, snap).double()
+    assert (g64 - g32).abs().max().item() < 2e-2 * g64.abs().max().item()
+    r64, r32 = bodies.reduce(g64), bodies.reduce(g32)
+    assert (r64 - r32).abs().max().item() < 2e-2 * r64.abs().max().item()
+
+
+def test_closest_points_against_brute_force():
+    from rbdnedo.contact.pair_geometry import closest_point_edge_edge, closest_point_triangle
+    g = torch.Generator().manual_seed(0)
+    p, a, b, c = (torch.randn(200, 3, generator=g, dtype=torch.float64) for _ in range(4))
+    bary = closest_point_triangle(p, a, b, c)
+    assert torch.allclose(bary.sum(1), torch.ones(200, dtype=torch.float64)) and (bary >= -1e-12).all()
+    d = (p - (bary[:, :, None] * torch.stack([a, b, c], 1)).sum(1)).norm(dim=1)
+    u = torch.linspace(0, 1, 201, dtype=torch.float64)
+    uu, vv = torch.meshgrid(u, u, indexing="ij")
+    keep = uu + vv <= 1
+    uu, vv = uu[keep], vv[keep]
+    pts = a[:, None] + uu[None, :, None] * (b - a)[:, None] + vv[None, :, None] * (c - a)[:, None]
+    brute = (p[:, None] - pts).norm(dim=2).min(1).values
+    assert (d <= brute + 1e-12).all() and (brute - d).max().item() < 2e-2
+    s, t = closest_point_edge_edge(p, a, b, c)
+    d = ((p + s[:, None] * (a - p)) - (b + t[:, None] * (c - b))).norm(dim=1)
+    ss, tt = torch.meshgrid(u, u, indexing="ij")
+    pa = p[:, None, None] + ss[None, :, :, None] * (a - p)[:, None, None]
+    pb = b[:, None, None] + tt[None, :, :, None] * (c - b)[:, None, None]
+    brute = (pa - pb).norm(dim=3).flatten(1).min(1).values
+    assert (d <= brute + 1e-12).all() and (brute - d).max().item() < 2e-2
+
+
+def test_lagged_friction_is_a_potential_with_exact_hessian():
+    """With friction lagged at the step start, ∇E matches FD of E in every component, and the body
+    Hessian matches FD of the gradient up to the dropped distance-curvature term of the normal part."""
+    bodies, q0 = two_box_scene()
+    bridge = ContactBridge(bodies, q0, ContactParams(friction=0.6), DT)
+    x0 = bodies.positions(q0)
+    snap = bridge.detect(x0)
+    lag = bridge.friction_lag(x0, snap)
+    assert lag.lam.max().item() > 0 and lag.ground_lam.max().item() > 0
+    q = q0.clone()
+    q[1, 0, 0] += 3e-5
+    q[1, 0, 2] -= 2e-5
+    q[0, 0, 0] -= 1e-5
+    q[1, 3, 0] += 2e-4
+    f = lambda z: bridge.value(bodies.positions(z), x0, snap, lag)  # noqa: E731
+    grad = lambda z: bodies.reduce(bridge.gradient(bodies.positions(z), x0, snap, lag))  # noqa: E731
+    g = grad(q)
+    g_fd = fd_gradient(f, q.clone(), eps=1e-7)
+    assert (g - g_fd).abs().max().item() < 1e-5 * g.abs().max().item()
+
+    diag, off_i, off_b = body_hessian_blocks(bodies, bodies.positions(q), x0, bridge, snap, lag, dtype=torch.float64)
+    full = torch.zeros(24, 24, dtype=torch.float64, device="cuda")
+    full[:12, :12], full[12:, 12:] = diag[0], diag[1]
+    full[:12, 12:], full[12:, :12] = off_b[0], off_b[0].T
+    assert torch.linalg.eigvalsh(full).min().item() > -1e-9 * full.abs().max().item()
+    eps = 1e-8
+    fd = torch.zeros_like(full)
+    for j in range(24):
+        dq = torch.zeros_like(q)
+        dq.view(-1)[j] = eps
+        fd[:, j] = (grad(q + dq) - grad(q - dq)).reshape(-1) / (2 * eps)
+    assert (fd - fd.T).abs().max().item() < 1e-4 * fd.abs().max().item()       # a true potential
+    assert (fd - full).abs().max().item() < 0.05 * full.abs().max().item()
+
+
+def test_edge_edge_mollifier_removes_parallel_edge_kink():
+    """Aligned boxes: every edge–edge pair is parallel. Tilting the top box, the jump between one-sided
+    FD slopes of the energy stays put as h → 0 without the mollifier (a kink) and vanishes ∝ h with it."""
+    def slope_jump(eps_x, h):
+        meshes = [box([0.1, 0.1, 0.1], [0, 0.2, 0]), box([0.1, 0.1, 0.1], [0, 0.3012, 0])]
+        bodies, q0 = AffineBodies.from_meshes(meshes, density=1000.0, device="cuda", dtype=torch.float64)
+        bridge = ContactBridge(bodies, q0, ContactParams(friction=0.0, ground_y=None, ee_mollifier=eps_x), DT)
+        x0 = bodies.positions(q0)
+        snap = bridge.detect(x0)
+
+        def f(t):
+            q = q0.clone()
+            q[1, 1, 1] += t      # tilt the top box about the horizontal z axis
+            q[1, 2, 0] -= t
+            return bridge.value(bodies.positions(q), x0, snap)
+        return abs((f(h) - f(0)) / h - (f(0) - f(-h)) / h)
+
+    assert slope_jump(1e-3, 1e-7) < 0.2 * slope_jump(1e-3, 1e-6)
+    coarse, fine = slope_jump(0.0, 1e-6), slope_jump(0.0, 1e-7)
+    assert fine > 1e-4 and fine > 0.5 * coarse

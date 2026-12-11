@@ -1,0 +1,140 @@
+"""One implicit-Euler step of affine body dynamics as an optimization problem (HANDOFF §3.1).
+
+    E(q) = 1/(2h²) ‖q − q̃‖²_M + g Σ m_b p_b,y + Σ κ V_b ‖A_bᵀA_b − I‖² + Ψ_contact(x(q)) + D_friction(x(q))
+
+(= the incremental potential divided by h², the same scaling NeDO uses, so its contact terms plug in
+unchanged). Body-space terms are evaluated in float64; NeDO's contact kernels run in float32 on the
+world-space surface vertices and are reduced with Jᵀ.
+
+Note on friction: NeDO's friction force uses the current normal load, contact point and normal, but
+its gradient holds the load fixed, so that force field is not the gradient of any energy and has kinks
+wherever a closest point changes feature (exact Newton 2-cycles on a resting stack, see EXPERIMENTS.md).
+By default friction is therefore lagged as in IPC: μ·load, normal and contact point are frozen at the
+step start, which makes E a true potential. `lagged_friction=False` reproduces NeDO's field.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+import torch
+
+from ..abd import energy_inertia as EI
+from ..abd import energy_orth as EO
+from ..abd.bodies import AffineBodies
+from ..contact.nedo_bridge import ContactBridge, ContactParams, body_hessian_blocks
+from ..contact.truncation import Truncation, truncate
+
+
+@dataclass(frozen=True)
+class AbdParams:
+    dt: float = 1 / 120
+    gravity: float = 9.81
+    kappa: float = 1.0e8            # orthogonality stiffness κ [Pa] (ABD paper: 1e8 for "rigid")
+    lagged_friction: bool = True    # freeze μ·load, normal and contact point at the step start (IPC)
+    contact: ContactParams = field(default_factory=ContactParams)
+
+
+class AbdProblem:
+    def __init__(self, bodies: AffineBodies, q0: torch.Tensor, params: AbdParams):
+        self.bodies = bodies
+        self.params = params
+        self.dtype = q0.dtype
+        self.bridge = ContactBridge(bodies, q0, params.contact, params.dt)
+        self.free = (~bodies.static).to(self.dtype)[:, None, None]
+        self.kv = params.kappa * bodies.volume.to(self.dtype)
+        self.m4 = bodies.m4.to(self.dtype)
+        self.mass = bodies.mass.to(self.dtype)
+        self.q_start = None
+        self.q_tilde = None
+        self.x_start = None
+        self.snapshot = None
+        self.lag = None
+        self.counters = {"gradient": 0, "value": 0, "hessian": 0, "detect": 0}
+
+    # ---------------------------------------------------------------- step bookkeeping
+
+    @torch.no_grad()
+    def begin_step(self, q: torch.Tensor, v: torch.Tensor):
+        """Set the step's inertial target q̃ = q + h v (gravity lives in the energy) and detect contacts."""
+        self.q_start = q.clone()
+        self.q_tilde = q + self.params.dt * v * self.free
+        self.x_start = self.bodies.positions(q)
+        self.refresh(q)
+        self.lag = (self.bridge.friction_lag(self.x_start, self.snapshot)
+                    if self.params.lagged_friction else None)
+
+    @torch.no_grad()
+    def refresh(self, q: torch.Tensor):
+        self.snapshot = self.bridge.detect(self.bodies.positions(q))
+        self.counters["detect"] += 1
+
+    @torch.no_grad()
+    def end_step(self, q: torch.Tensor) -> torch.Tensor:
+        return (q - self.q_start) / self.params.dt
+
+    # ---------------------------------------------------------------- objective
+
+    @torch.no_grad()
+    def value(self, q: torch.Tensor) -> float:
+        self.counters["value"] += 1
+        p = self.params
+        body = (EI.inertia_value(q, self.q_tilde, self.m4, p.dt) + EI.gravity_value(q, self.mass, p.gravity)
+                + EO.orth_value(q, self.kv))
+        return float(body) + self.bridge.value(self.bodies.positions(q), self.x_start, self.snapshot, self.lag)
+
+    @torch.no_grad()
+    def gradient(self, q: torch.Tensor) -> torch.Tensor:
+        self.counters["gradient"] += 1
+        p = self.params
+        g = (EI.inertia_gradient(q, self.q_tilde, self.m4, p.dt) + EI.gravity_gradient(q, self.mass, p.gravity)
+             + EO.orth_gradient(q, self.kv))
+        gx = self.bridge.gradient(self.bodies.positions(q), self.x_start, self.snapshot, self.lag)
+        return (g + self.bodies.reduce(gx.to(self.dtype))) * self.free
+
+    @torch.no_grad()
+    def hessian_blocks(self, q: torch.Tensor, *, psd: bool = True):
+        """(diag (B,12,12), off_index (K,2) with a<b, off_blocks (K,12,12)): Gauss–Newton for contact."""
+        self.counters["hessian"] += 1
+        p = self.params
+        orth = EO.orth_hessian(q, self.kv)
+        if psd:
+            orth = EO.project_psd(orth)
+        diag = EI.inertia_hessian(self.m4, p.dt) + orth
+        cd, off_i, off_b = body_hessian_blocks(self.bodies, self.bodies.positions(q), self.x_start,
+                                               self.bridge, self.snapshot, self.lag, dtype=self.dtype)
+        diag = diag + cd
+        static = self.bodies.static
+        if static.any():
+            eye = torch.eye(12, dtype=self.dtype, device=q.device)
+            diag[static] = eye
+            if len(off_i):
+                keep = ~(static[off_i[:, 0]] | static[off_i[:, 1]])
+                off_i, off_b = off_i[keep], off_b[keep]
+        return diag, off_i, off_b
+
+    @staticmethod
+    def residual(g: torch.Tensor) -> float:
+        return float(g.norm())
+
+    @property
+    def force_scale(self) -> float:
+        """‖gravity gradient‖ = g·‖m‖₂ over free bodies: the natural absolute scale for the residual.
+
+        A step that starts at rest has ‖∇E(q_0)‖ ≈ 0, so "relative to the first iterate" is meaningless
+        there; solvers stop at rel_tol · max(‖∇E(q_0)‖, force_scale).
+        """
+        return float(self.params.gravity * (self.mass * self.free[:, 0, 0]).norm())
+
+    # ---------------------------------------------------------------- feasible updates
+
+    @torch.no_grad()
+    def truncate(self, q: torch.Tensor, dq: torch.Tensor) -> Truncation:
+        return truncate(self.bodies, self.bridge, self.snapshot, q, dq * self.free)
+
+    @torch.no_grad()
+    def apply(self, q: torch.Tensor, dq: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        """Truncated update with snapshot refresh. Returns (q_new, alpha per body)."""
+        res = self.truncate(q, dq)
+        if res.needs_refresh:
+            self.refresh(res.q)
+        return res.q, res.alpha

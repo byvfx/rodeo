@@ -5,8 +5,9 @@
   stretching / bending terms vanish identically).
 - Replaces NeDO's topological contact filters by "same body": rigid bodies never self-collide.
 - Adds an analytic static ground half-space y ≥ ground_y through NeDO's body-contact path (constant planes).
-- `pair_hessian` evaluates NeDO's own pair geometry (`_resolve_cloth_pair`) in a Warp kernel and
-  returns Gauss–Newton contact/friction data; `body_hessian_blocks` assembles J_aᵀ H J_b = (u_a u_bᵀ) ⊗ H.
+- NeDO supplies detection (pair lists) and DAT. The contact/friction value, gradient and Gauss–Newton
+  Hessian are re-evaluated here in float64 with NeDO's formulas (`value32`/`gradient32` call NeDO's own
+  float32 `Energy`; tests check the two agree). `body_hessian_blocks` assembles J_aᵀ H J_b = (u_a u_bᵀ) ⊗ H.
 
 Topology is fixed per scene: every iteration rebuilds world vertices x = p + A x̄ into the same buffer
 (this answers HANDOFF §11's question: NeDO's detector/energy/DAT accept that unchanged).
@@ -28,11 +29,11 @@ if str(_NEDO) not in sys.path:
 from nedo.collision import DAT, Detector  # noqa: E402
 from nedo.config import Material, PhysicsConfig, SolverConfig  # noqa: E402
 from nedo.energy import Energy  # noqa: E402
-from nedo.energy.kernels import _resolve_cloth_pair  # noqa: E402
 from nedo.model import ModelBuilder  # noqa: E402
 from nedo.state import BodyContact, ContactPairs, ContactSnapshot  # noqa: E402
 
 from ..abd.bodies import AffineBodies  # noqa: E402
+from .pair_geometry import closest_point_edge_edge, closest_point_triangle  # noqa: E402
 
 UP = 1
 CONTACT_TERMS = ("body_contact", "body_friction", "cloth_contact", "cloth_friction")
@@ -49,6 +50,7 @@ class ContactParams:
     dat_gamma: float = 0.85
     ground_y: float | None = 0.0     # None: no ground
     edge_eps: float = 1e-5
+    ee_mollifier: float = 1e-3       # IPC edge–edge mollifier ε× (relative to |e1|²|e2|²); 0 = off (NeDO)
 
 
 def _same_body_filters(faces: np.ndarray, edges: np.ndarray, vertex_body: np.ndarray):
@@ -67,44 +69,43 @@ def _same_body_filters(faces: np.ndarray, edges: np.ndarray, vertex_body: np.nda
     return np.unique(np.concatenate(vt)), np.unique(np.concatenate(ee))
 
 
-@wp.kernel(enable_backward=False)
-def _pair_hessian_kernel(
-    x: wp.array[wp.vec3], current: wp.array[wp.vec3],
-    faces: wp.array2d[wp.int32], edges: wp.array2d[wp.int32],
-    vertices: wp.array[wp.int32], face_ids: wp.array[wp.int32],
-    first_edges: wp.array[wp.int32], second_edges: wp.array[wp.int32],
-    radius: float, stiffness: float, friction: float, epsilon: float, edge_epsilon: float,
-    out_ids: wp.array[wp.vec4i], out_w: wp.array[wp.vec4], out_n: wp.array[wp.vec3],
-    out_cn: wp.array[float], out_ct: wp.array[float],
-):
-    pair = wp.tid()
-    vcount = vertices.shape[0]
-    out_cn[pair] = 0.0
-    out_ct[pair] = 0.0
-    hit, separation, ids, weights = _resolve_cloth_pair(
-        pair, vcount, x, faces, edges, vertices, face_ids, first_edges, second_edges, radius, edge_epsilon)
-    out_ids[pair] = ids
-    out_w[pair] = weights
-    if not hit:
-        return
-    d = wp.length(separation)
-    if d >= radius or d <= 0.0 or not wp.isfinite(d):
-        return
-    n = separation / d
-    pen = radius - d
-    load = stiffness * pen * pen / radius
-    out_n[pair] = n
-    out_cn[pair] = 2.0 * stiffness * pen / radius          # d²E/dd²  (Gauss–Newton along n)
-    rel = wp.vec3(0.0)
-    for c in range(4):
-        rel += weights[c] * (x[ids[c]] - current[ids[c]])
-    ut = rel - wp.dot(rel, n) * n
-    s = wp.length(ut)
-    lam = friction * load
-    if s < epsilon:
-        out_ct[pair] = lam * (2.0 - s / epsilon) / epsilon  # f1(s)/s for NeDO's smoothed friction
-    else:
-        out_ct[pair] = lam / s
+@dataclass
+class PairState:
+    """Active (penetrating) cross-body pairs at a configuration, all float64."""
+    ids: torch.Tensor      # (P, 4) vertex ids: VT = (v, t0, t1, t2), EE = (a0, a1, b0, b1)
+    w: torch.Tensor        # (P, 4) weights: separation = Σ_c w_c x_c
+    n: torch.Tensor        # (P, 3) unit normal
+    pen: torch.Tensor      # (P,) r − d > 0
+    load: torch.Tensor     # (P,) m · k pen² / r  (normal force magnitude; m = edge–edge mollifier, 1 for VT)
+    energy: torch.Tensor   # (P,) m · k pen³ / (3r)
+    cn: torch.Tensor       # (P,) m · 2k pen / r  (Gauss–Newton normal stiffness)
+    extra: torch.Tensor    # (P, 4, 3) energy_unmollified · ∂m/∂x_c  (zero for VT pairs)
+
+
+@dataclass
+class FrictionLag:
+    """Frozen friction data (IPC-style lagging): contact points, normals and μ·load."""
+    ids: torch.Tensor      # (P, 4)
+    w: torch.Tensor        # (P, 4)
+    n: torch.Tensor        # (P, 3)
+    lam: torch.Tensor      # (P,) μ · load
+    ground_lam: torch.Tensor | None   # (N,) μ · ground load per vertex
+
+
+def _friction(lam, ut, eps):
+    """NeDO's smoothed friction work for tangential slip vectors `ut`.
+
+    Returns (work, force = ∂work/∂ut, H = ∂²work/∂ut², as (P,3,3) acting in the tangent plane given
+    by the caller's projector: H = (f1/s)(I − t tᵀ) + f1' t tᵀ with the I applied by the caller).
+    """
+    slip = ut.norm(dim=1)
+    ratio = (slip / eps).clamp(max=1.0)
+    inside = slip < eps
+    value = torch.where(inside, lam * slip * ratio * (1 - ratio / 3), lam * (slip - eps / 3))
+    over = torch.where(inside, lam * (2 - ratio) / eps, lam / slip.clamp_min(1e-300))     # f1 / s
+    curv = torch.where(inside, lam * (2 - 2 * ratio) / eps, torch.zeros_like(lam))        # f1'
+    t = ut / slip.clamp_min(1e-300)[:, None]
+    return value, over[:, None] * ut, over, curv, t
 
 
 class ContactBridge:
@@ -139,6 +140,9 @@ class ContactBridge:
         self.faces_i32 = self.model.faces.int().contiguous()
         self.edges_i32 = self.model.edges.int().contiguous()
         self.edge_body = bodies.vertex_body[self.model.edges[:, 0]]
+        e = self.model.edges.long()
+        rest64 = bodies.positions(q0).double()
+        self.edge_len2 = ((rest64[e[:, 1]] - rest64[e[:, 0]]) ** 2).sum(1)
         n = len(rest)
         if params.ground_y is not None:
             pts = torch.zeros((n, 1, 3), device=device)
@@ -159,122 +163,195 @@ class ContactBridge:
         pairs = self.detector.detect(x, self.params.query_radius, capture=False)
         return ContactSnapshot(x.clone(), pairs)
 
-    # ---------------------------------------------------------------- energy / gradient (vertex level)
+    # ---------------------------------------------------------------- NeDO's own float32 evaluation
 
     @torch.no_grad()
-    def value(self, x, x_start, snapshot: ContactSnapshot) -> float:
+    def value32(self, x, x_start, snapshot: ContactSnapshot) -> float:
+        """Contact + friction energy from NeDO's `Energy` (float32). Cross-check only."""
         x = x.float().contiguous()
         _, terms = self.energy.evaluate(x, x, x_start.float().contiguous(), self.ground,
                                         cloth_pairs=snapshot.contacts)
         return float(sum(terms[k] for k in CONTACT_TERMS))
 
     @torch.no_grad()
-    def gradient(self, x, x_start, snapshot: ContactSnapshot) -> torch.Tensor:
+    def gradient32(self, x, x_start, snapshot: ContactSnapshot) -> torch.Tensor:
         x = x.float().contiguous()
         return self.energy.gradient(x, x, x_start.float().contiguous(), self.ground,
                                     cloth_pairs=snapshot.contacts)
 
-    # ---------------------------------------------------------------- Gauss–Newton Hessian data
+    # ---------------------------------------------------------------- float64 evaluation (same formulas)
 
-    @torch.no_grad()
-    def pair_hessian(self, x, x_start, snapshot: ContactSnapshot):
-        """Per active pair: vertex ids (P,4), weights (P,4), normal (P,3), c_n, c_t (P,)."""
-        x = x.float().contiguous()
-        pairs = snapshot.contacts
-        count = pairs.vertex_ids.numel() + pairs.edge_a.numel()
-        dev = x.device
-        ids = torch.zeros((count, 4), dtype=torch.int32, device=dev)
-        w = torch.zeros((count, 4), device=dev)
-        n = torch.zeros((count, 3), device=dev)
-        cn = torch.zeros(count, device=dev)
-        ct = torch.zeros(count, device=dev)
-        if count:
-            p = self.params
-            wp.launch(_pair_hessian_kernel, dim=count, inputs=[
-                wp.from_torch(x, dtype=wp.vec3), wp.from_torch(x_start.float().contiguous(), dtype=wp.vec3),
-                wp.from_torch(self.faces_i32), wp.from_torch(self.edges_i32),
-                wp.from_torch(pairs.vertex_ids), wp.from_torch(pairs.face_ids),
-                wp.from_torch(pairs.edge_a), wp.from_torch(pairs.edge_b),
-                p.radius, p.stiffness, p.friction, p.friction_eps * self.dt, p.edge_eps,
-                wp.from_torch(ids, dtype=wp.vec4i), wp.from_torch(w, dtype=wp.vec4), wp.from_torch(n, dtype=wp.vec3),
-                wp.from_torch(cn), wp.from_torch(ct)], device=str(dev))
-        active = (cn > 0) | (ct > 0)
-        return ids[active].long(), w[active], n[active], cn[active], ct[active]
-
-    @torch.no_grad()
-    def ground_hessian(self, x, x_start):
-        """Per vertex Gauss–Newton data for the ground plane: (c_n, c_t) with normal = up."""
+    @property
+    def _k_ground(self) -> float:
         p = self.params
-        if p.ground_y is None:
-            z = x.new_zeros(len(x))
-            return z, z
-        k = p.ground_stiffness if p.ground_stiffness is not None else p.stiffness
-        gap = x[:, UP] - p.ground_y
-        pen = (p.radius - gap).clamp_min(0)
-        cn = 2 * k * pen / p.radius
-        load = k * pen * pen / p.radius
-        rel = x - x_start
-        ut = rel.clone()
-        ut[:, UP] = 0
-        s = ut.norm(dim=1)
-        eps = p.friction_eps * self.dt
-        lam = p.friction * load
-        ct = torch.where(s < eps, lam * (2 - s / eps) / eps, lam / s.clamp_min(1e-30))
-        return cn, torch.where(pen > 0, ct, torch.zeros_like(ct))
+        return p.ground_stiffness if p.ground_stiffness is not None else p.stiffness
+
+    @torch.no_grad()
+    def pair_state(self, x, snapshot: ContactSnapshot) -> PairState:
+        x = x.double()
+        c = snapshot.contacts
+        faces, edges = self.model.faces.long(), self.model.edges.long()
+        ids_vt = torch.cat([c.vertex_ids.long()[:, None], faces[c.face_ids.long()]], 1)
+        ids_ee = torch.cat([edges[c.edge_a.long()], edges[c.edge_b.long()]], 1)
+        pv = x[ids_vt]
+        bary = closest_point_triangle(pv[:, 0], pv[:, 1], pv[:, 2], pv[:, 3])
+        w_vt = torch.cat([torch.ones_like(bary[:, :1]), -bary], 1)
+        pe = x[ids_ee]
+        s, t = closest_point_edge_edge(pe[:, 0], pe[:, 1], pe[:, 2], pe[:, 3])
+        w_ee = torch.stack([1 - s, s, t - 1, -t], 1)
+        ids, w = torch.cat([ids_vt, ids_ee]), torch.cat([w_vt, w_ee])
+        sep = (w[:, :, None] * x[ids]).sum(1)
+        d = sep.norm(dim=1)
+        r = self.params.radius
+        # IPC mollifier for edge–edge pairs: the distance between parallel edges has a kink under relative
+        # rotation (non-unique closest points), so m(c) → 0 smoothly as c = |e1 × e2|² → 0; in such
+        # configurations the vertex–triangle pairs carry the contact.
+        m = torch.ones(len(ids), dtype=torch.float64, device=x.device)
+        dm = torch.zeros((len(ids), 4, 3), dtype=torch.float64, device=x.device)
+        if self.params.ee_mollifier > 0 and len(ids_ee):
+            e1, e2 = pe[:, 1] - pe[:, 0], pe[:, 3] - pe[:, 2]
+            cr = torch.linalg.cross(e1, e2)
+            cc = (cr * cr).sum(1)
+            lim = self.params.ee_mollifier * self.edge_len2[c.edge_a.long()] * self.edge_len2[c.edge_b.long()]
+            z = (cc / lim).clamp(max=1.0)
+            m[len(ids_vt):] = z * (2 - z)
+            dz = torch.where(cc < lim, (2 - 2 * z) / lim, torch.zeros_like(z))[:, None]
+            d1 = 2 * torch.linalg.cross(e2, cr) * dz           # ∂m/∂e1
+            d2 = 2 * torch.linalg.cross(cr, e1) * dz           # ∂m/∂e2
+            dm[len(ids_vt):] = torch.stack([-d1, d1, -d2, d2], 1)
+        act = (d < r) & (d > 0)
+        ids, w, sep, d, m, dm = ids[act], w[act], sep[act], d[act], m[act], dm[act]
+        pen = r - d
+        k = self.params.stiffness
+        raw = k * pen ** 3 / (3 * r)
+        return PairState(ids, w, sep / d[:, None], pen, m * k * pen * pen / r, m * raw,
+                         m * 2 * k * pen / r, raw[:, None, None] * dm)
+
+    def _ground_state(self, x):
+        p = self.params
+        pen = (p.radius - (x[:, UP] - p.ground_y)).clamp_min(0)
+        return pen, self._k_ground * pen * pen / p.radius
+
+    @torch.no_grad()
+    def friction_lag(self, x, snapshot: ContactSnapshot, state: PairState | None = None) -> FrictionLag:
+        """Freeze friction data at x. Called once per time step for lagged friction, or per evaluation
+        (lag=None in value/gradient) to reproduce NeDO's current-load friction."""
+        st = state if state is not None else self.pair_state(x, snapshot)
+        mu = self.params.friction
+        ground = mu * self._ground_state(x.double())[1] if self.params.ground_y is not None else None
+        return FrictionLag(st.ids, st.w, st.n, mu * st.load, ground)
+
+    def _friction_eval(self, lag: FrictionLag, x, x_start):
+        """(pair slip terms, ground slip terms), each the tuple returned by `_friction`."""
+        eps = self.params.friction_eps * self.dt
+        rel = (lag.w[:, :, None] * (x[lag.ids] - x_start[lag.ids])).sum(1)
+        ut = rel - (rel * lag.n).sum(1, keepdim=True) * lag.n
+        pair = _friction(lag.lam, ut, eps)
+        ground = None
+        if lag.ground_lam is not None:
+            ug = x - x_start
+            ug[:, UP] = 0
+            ground = _friction(lag.ground_lam, ug, eps)
+        return pair, ground
+
+    @torch.no_grad()
+    def value(self, x, x_start, snapshot: ContactSnapshot, lag: FrictionLag | None = None) -> float:
+        x, xs = x.double(), x_start.double()
+        st = self.pair_state(x, snapshot)
+        lag = lag if lag is not None else self.friction_lag(x, snapshot, st)
+        pair, ground = self._friction_eval(lag, x, xs)
+        total = st.energy.sum() + pair[0].sum()
+        if self.params.ground_y is not None:
+            pen, load = self._ground_state(x)
+            total = total + (load * pen / 3).sum() + ground[0].sum()
+        return float(total)
+
+    @torch.no_grad()
+    def gradient(self, x, x_start, snapshot: ContactSnapshot, lag: FrictionLag | None = None) -> torch.Tensor:
+        """(N, 3) float64 vertex gradient: −load·n per pair plus friction at the lagged (or, with
+        lag=None, current-but-held-fixed, as NeDO) load."""
+        x, xs = x.double(), x_start.double()
+        st = self.pair_state(x, snapshot)
+        lag = lag if lag is not None else self.friction_lag(x, snapshot, st)
+        pair, ground = self._friction_eval(lag, x, xs)
+        g = torch.zeros((len(x), 3), dtype=torch.float64, device=x.device)
+        g.index_add_(0, st.ids.reshape(-1),
+                     (-(st.w * st.load[:, None])[:, :, None] * st.n[:, None, :] + st.extra).reshape(-1, 3))
+        g.index_add_(0, lag.ids.reshape(-1), (lag.w[:, :, None] * pair[1][:, None, :]).reshape(-1, 3))
+        if self.params.ground_y is not None:
+            g = g + ground[1]
+            g[:, UP] -= self._ground_state(x)[1]
+        return g
+
+    # ---------------------------------------------------------------- Hessian data
+
+    @torch.no_grad()
+    def hessian_terms(self, x, x_start, snapshot: ContactSnapshot, lag: FrictionLag | None = None):
+        """Pair terms (ids (P,4), w (P,4), H3 (P,3,3)) and per-vertex ground H3 (N,3,3) or None.
+
+        Normal part: Gauss–Newton, c_n n nᵀ with c_n = 2k·pen/r (drops the curvature of the distance
+        function, PSD). Friction part: exact Hessian of the lagged friction work, PSD.
+        """
+        x, xs = x.double(), x_start.double()
+        p = self.params
+        eye = torch.eye(3, dtype=torch.float64, device=x.device)
+        st = self.pair_state(x, snapshot)
+        lag = lag if lag is not None else self.friction_lag(x, snapshot, st)
+        pair, ground = self._friction_eval(lag, x, xs)
+
+        def friction_h3(terms, n):
+            _, _, over, curv, t = terms
+            proj = eye - n[..., :, None] * n[..., None, :]
+            tt = t[:, :, None] * t[:, None, :]
+            return over[:, None, None] * (proj - tt) + curv[:, None, None] * tt
+
+        h_n = st.cn[:, None, None] * (st.n[:, :, None] * st.n[:, None, :])
+        ids = torch.cat([st.ids, lag.ids])
+        w = torch.cat([st.w, lag.w])
+        h3 = torch.cat([h_n, friction_h3(pair, lag.n)])
+        vertex_h3 = None
+        if p.ground_y is not None:
+            up = torch.zeros(3, dtype=torch.float64, device=x.device)
+            up[UP] = 1.0
+            pen, _ = self._ground_state(x)
+            vertex_h3 = (2 * self._k_ground * pen / p.radius)[:, None, None] * torch.outer(up, up) \
+                + friction_h3(ground, up.expand(len(x), 3))
+        return ids, w, h3, vertex_h3
 
 
-def body_hessian_blocks(bodies: AffineBodies, x, x_start, bridge: ContactBridge, snapshot, *, dtype=None):
-    """Gauss–Newton contact+friction Hessian reduced to bodies.
+def body_hessian_blocks(bodies: AffineBodies, x, x_start, bridge: ContactBridge, snapshot, lag=None, *, dtype=None):
+    """Contact + friction Hessian reduced to bodies: J_aᵀ H3 J_b = (u_a u_bᵀ) ⊗ H3.
 
     Returns (diag (B,12,12), off_index (K,2) body pairs a<b, off_blocks (K,12,12) for H[a,b]).
     """
     dtype = dtype or bodies.u.dtype
     B = bodies.num_bodies
     dev = x.device
-    eye = torch.eye(3, dtype=dtype, device=dev)
     diag = torch.zeros((B, 4, 3, 4, 3), dtype=dtype, device=dev)
+    ids, w, h3, vertex_h3 = bridge.hessian_terms(x, x_start, snapshot, lag)
 
-    # ground: per vertex, H3 = c_n n nᵀ + c_t P_t, block (u uᵀ) ⊗ H3 on its body
-    cn, ct = bridge.ground_hessian(x.to(dtype), x_start.to(dtype))
-    up = torch.zeros(3, dtype=dtype, device=dev)
-    up[UP] = 1
-    nn_ = torch.outer(up, up)
-    act = (cn > 0) | (ct > 0)
-    if act.any():
-        h3 = cn[act, None, None] * nn_ + ct[act, None, None] * (eye - nn_)
-        u = bodies.u[act].to(dtype)
-        blk = torch.einsum("vk,vl,vcd->vkcld", u, u, h3)
-        diag.index_add_(0, bodies.vertex_body[act], blk)
+    if vertex_h3 is not None:
+        act = vertex_h3.abs().amax(dim=(1, 2)) > 0
+        if act.any():
+            u = bodies.u[act].to(dtype)
+            diag.index_add_(0, bodies.vertex_body[act], torch.einsum("vk,vl,vcd->vkcld", u, u, vertex_h3[act].to(dtype)))
 
-    ids, w, n, cn, ct = bridge.pair_hessian(x, x_start, snapshot)
     off_index = torch.empty((0, 2), dtype=torch.long, device=dev)
     off_blocks = torch.empty((0, 12, 12), dtype=dtype, device=dev)
     if len(ids):
-        w, n, cn, ct = w.to(dtype), n.to(dtype), cn.to(dtype), ct.to(dtype)
-        nnT = n[:, :, None] * n[:, None, :]
-        h3 = cn[:, None, None] * nnT + ct[:, None, None] * (eye - nnT)          # (P,3,3)
-        u = bodies.u[ids].to(dtype)                                             # (P,4,4) corner, k
-        bid = bodies.vertex_body[ids]                                           # (P,4)
-        # contributions for every ordered corner pair (a, b): w_a w_b (u_a u_bᵀ) ⊗ h3
-        wa = w[:, :, None] * w[:, None, :]                                      # (P,4,4)
-        blocks = torch.einsum("pab,pak,pbl,pcd->pabkcld", wa, u, u, h3)         # (P,4,4,4,3,4,3)
+        u = bodies.u[ids].to(dtype)                                             # (P, corner, 4)
+        bid = bodies.vertex_body[ids]                                           # (P, corner)
+        wa = (w[:, :, None] * w[:, None, :]).to(dtype)
+        blocks = torch.einsum("pab,pak,pbl,pcd->pabkcld", wa, u, u, h3.to(dtype)).reshape(-1, 4, 3, 4, 3)
         ba = bid[:, :, None].expand(-1, 4, 4).reshape(-1)
         bb = bid[:, None, :].expand(-1, 4, 4).reshape(-1)
-        blocks = blocks.reshape(-1, 4, 3, 4, 3)
         same = ba == bb
         diag.index_add_(0, ba[same], blocks[same])
-        lo = ba < bb
-        key = ba[lo] * B + bb[lo]
-        uniq, inv = torch.unique(key, return_inverse=True)
-        off_blocks = torch.zeros((len(uniq), 4, 3, 4, 3), dtype=dtype, device=dev)
-        off_blocks.index_add_(0, inv, blocks[lo])
-        # H[b,a] = H[a,b]ᵀ: fold the (a>b) contributions in transposed
-        hi = ba > bb
-        key_t = bb[hi] * B + ba[hi]
-        uniq_all, inv_all = torch.unique(torch.cat([key, key_t]), return_inverse=True)
-        off_blocks = torch.zeros((len(uniq_all), 4, 3, 4, 3), dtype=dtype, device=dev)
-        off_blocks.index_add_(0, inv_all[: len(key)], blocks[lo])
-        off_blocks.index_add_(0, inv_all[len(key):], blocks[hi].permute(0, 3, 4, 1, 2))
-        off_blocks = 0.5 * off_blocks.reshape(-1, 12, 12)  # each unordered pair was counted from both sides
-        off_index = torch.stack([uniq_all // B, uniq_all % B], 1)
+        lo = ba < bb                                                            # H[a, b] for a < b
+        if lo.any():
+            uniq, inv = torch.unique(ba[lo] * B + bb[lo], return_inverse=True)
+            off = torch.zeros((len(uniq), 4, 3, 4, 3), dtype=dtype, device=dev)
+            off.index_add_(0, inv, blocks[lo])
+            off_blocks = off.reshape(-1, 12, 12)
+            off_index = torch.stack([uniq // B, uniq % B], 1)
     return diag.reshape(B, 12, 12), off_index, off_blocks
