@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+third_party/nedo-examples/
+outputs/
+results/*/
+!results/*/metrics.json
+!results/*/summary.md
+!results/*/*.png
+*.mp4
+*.npz
+!tests/data/*.npz
+.vscode/
