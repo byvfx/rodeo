@@ -312,10 +312,13 @@ NeDORigid with the packaged default (`scale_by="world"`); residual is the median
   run, 1–50 bodies, 384–18874 tris. `phase1_nedo_rigid.py` now passes through any `shape` key, collision
   `pipeline` options, solver `options` and `newton_up`.
 - **Why the previous entry's AVBD was erratic:** Newton's builder defaults to a 10 cm contact detection gap. With
-  it, two identical runs disagree (stack5, 30 iterations: one stands, one falls 211 mm). At 5 mm the stack runs
-  repeat to the printed digit. With contact matching `sticky` plus `rigid_contact_history` (multipliers kept
-  across steps) the 5-stack stands at 10 and 30 iterations, the boxes still twisting 3–6° about the vertical;
-  `latest` matching drops it; a 256-entry contact buffer changes nothing.
+  it, two identical runs disagree (stack5, 30 iterations: one stands, one falls 211 mm). At 5 mm the stack5 runs
+  repeat to the printed digit. Runs that collapse still differ between repeats at 5 mm (stack20, 10 iterations:
+  top drift 429 and 146 mm, with sticky matching 839 and 469 mm; the wall likewise), so the smaller gap settles
+  whether a 5-stack stands, not how a collapse plays out. With contact matching `sticky` plus
+  `rigid_contact_history` (multipliers kept across steps) the 5-stack stands at 10 and 30 iterations, the boxes
+  still twisting 3–6° about the vertical; `latest` matching drops it; a 256-entry contact buffer changes nothing
+  on the stacks.
 - **Sweep** (5 mm gap, sticky + history): ke 3e4–3e7 × kd 0/100 × dt 1/120, 1/300 × 10/30 iterations on stack20
   and the wall, 64 runs. stack20 collapses in all 32. The wall holds only at ke 3e4, dt 1/300.
 - **Not the up axis.** Stage `axis` builds the same scenes z-up: the same collapses. A z-up stack with every box
@@ -328,21 +331,24 @@ NeDORigid with the packaged default (`scale_by="world"`); residual is the median
   20-stack stays upright but the top slides 12–72 mm at 0.19–0.32 m/s (ke 1e5: 18–41 mm at 0.10–0.14 m/s).
   Collapses do not repeat in detail (852 and 1108 mm in two runs); the resting and creeping cases do.
 
-Final configuration (5 mm gap, sticky + history, 256-entry buffer, ke 3e4, kd 0, μ 0.6, margin 2.5 mm):
+Final configuration (5 mm gap, sticky + history, 256-entry buffer, ke 3e4, kd 0, μ 0.6, margin 2.5 mm). Two runs
+per cell; a range is given where they differ, and collapses differ in detail between runs:
 
 | scene | bodies | dt 1/120, 10 / 30 iterations | dt 1/300, 10 / 30 iterations | ms/step |
 |---|---:|---|---|---|
 | stack5 | 5 | holds, creep 8 / 4 mm/s, twist 6° / 3° | holds, creep 18 / 6 mm/s | 0.5–1.5 |
 | nn_stack5 | 5 | falls | holds, creep 3.9 / 3.7 cm/s | 0.5–1.5 |
-| wall | 39 | collapses | holds, top drift 11.6 mm, creep 2.5 / 2.8 cm/s | 0.4–1.0 |
+| wall | 39 | collapses | holds, top drift 11.6–11.7 mm, creep 2.5–3.0 cm/s | 0.4–1.0 |
 | stack20, stack20y | 20 | collapse | collapse | 0.3–2.0 |
 | pile50 | 50 | overlaps 25 mm | overlaps 0.6 / 3.6 mm, fastest piece 0.33 / 0.49 m/s | 0.8–1.2 |
 | hulls50 | 50 | overlaps 8 / 18 mm | no overlap, fastest piece 1.3 / 4.2 cm/s | 0.4–1.1 |
 
-- **NeDORigid again with the 5 mm gap** (dt 1/120, 10 / 30 iterations), since its runs had used the 10 cm default
-  too: same picture as the previous entry. stack5, nn_stack5 and the wall hold (creep 0.2–13 mm/s). stack20 is
-  thrown apart at 10 iterations and at 30 stays upright with the top sliding 48 mm at 0.27 m/s. stack20y falls,
-  then drifts 88 mm. pile50 overlaps 2.9 / 8.9 mm, hulls50 0 / 1.6 mm. The gap did not drive those results.
+- **NeDORigid again with the 5 mm gap** (dt 1/120, 10 / 30 iterations, two runs each), since its runs had used
+  the 10 cm default too: same picture as the previous entry, and still not repeatable where it does not settle.
+  stack5, nn_stack5 and the wall hold in both runs (creep 0.2–24 mm/s). stack20 is thrown apart at 10
+  iterations; at 30 the top slides 48 mm in one run and 185 mm in the other (0.27 and 0.33 m/s), the second
+  leaning 7°. stack20y falls, then drifts 88 and 113 mm. pile50 overlaps 2.5–2.9 / 8.9–16.7 mm, hulls50
+  0 / 1.6–9.6 mm. The gap did not drive those results.
 - Cost per simulated second, all launch-bound at these sizes: AVBD at dt 1/300 and 10 iterations 0.10–0.23 s;
   NeDORigid at dt 1/120, 0.14–0.30 s at 10 iterations and 0.31–0.42 s at 30.
 - **Conclusion.** This replaces "says nothing about AVBD" in the previous entry. The fair AVBD baseline in this
