@@ -11,3 +11,11 @@
   fp32, smaller batches.
 - Reading: https://github.com/AbdelStark/awesome-jepa (lightweight energy-based JEPA library,
   time-series variants).
+
+## Rename the project to RODEO (decided 2026-12-11, do at a phase boundary)
+
+Owner wants the repo renamed **rodeo**, preferred expansion: *Rigid-body Optimizer for Destruction,
+Extending NeDO*. Touches: Python package `rbdnedo/`, `pyproject.toml`, `/mnt/c/rbd-nedo` paths in
+`tools/wsl/*.sh` and `CLAUDE.md`, the repo folder itself, result folder names stay as they are.
+Unchecked: whether `rodeo` is free on PyPI/GitHub (an older Python IDE used the name), so a published
+package may need `rbd-rodeo` or similar.
