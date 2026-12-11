@@ -46,7 +46,9 @@ for prim in geo.prims():
     # rest position of the pivot whatever the `pivot` intrinsic is.
     pivot = np.array(point.position())
     P = p_all[b] + A @ (pivot - com[b])
-    prim.setTransform(hou.Matrix3(A.T.tolist()))   # row-vector convention: M = A^T
+    # Row-vector convention: M = A^T, written row by row. (PackedPrim.setTransform takes a Matrix4 and
+    # is not used here; the intrinsic is the 3x3 itself.)
+    prim.setIntrinsicValue("transform", [float(v) for v in A.T.ravel()])
     point.setPosition(hou.Vector3(*map(float, P)))
 if missing:
     raise hou.NodeWarning("%d packed primitives have no matching name in %s" % (missing, path))
