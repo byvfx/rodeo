@@ -392,7 +392,8 @@ per cell; a range is given where they differ, and collapses differ in detail bet
 - Videos: 35 Houdini (viewport), 83 Blender (EEVEE), 83 Godot, 22 side-by-side (`compare/`: per scene
   Newton | block descent | NeDO zero-shot, Newton | tuned AVBD | NeDO authors' checkpoint, and the Newton
   rollout in Houdini | Blender | Godot; one grid of all
-  scenes). All videos of a scene share the camera fitted to its Newton reference. 29 unit tests pass.
+  scenes). The Blender and Godot videos of a scene share the camera fitted to its Newton reference; Houdini
+  frames each rollout on itself. 29 unit tests pass.
 - **Phase 1 exit criteria, all met:** converged reference sims (Phase 1.4–1.6 entry: 35 rollouts complete,
   Newton median residual ≤ 2.2e-7); residual-vs-time plots for Newton, block descent and pseudo-node NeDO
   (`results/2026-12-11_phase1_reference/<scene>/residual.png`); gradient tests passing; a scene correct in
