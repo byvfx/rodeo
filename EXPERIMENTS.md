@@ -202,3 +202,25 @@ Key numbers (base settings unless noted; ms/step excludes JIT; effective FPS ≈
   vertex and stalled the first step). Stopping rule: ‖∇E‖ ≤ tol · max(‖∇E(q₀)‖, g‖m‖₂).
 - Smoke (RTX 4000 Ada, dt 1/120, 240 steps, Newton): stack20 (7680 tris) 3.3 iters/step; wall of 39 bricks
   (15936 tris) 3.2; pile50 (18874 tris) 11.5 mean, capped at 30 during impact. Penetration 0.000 mm everywhere.
+
+## 2026-12-11 · Phase 1.4–1.6 · Reference benchmark, export, zero-shot pseudo-node NeDO
+- `experiments/phase1_reference.py` + `configs/phase1_reference.yaml` → `results/2026-12-11_phase1_reference/`
+  (`summary.md`, per scene `metrics.json`, `residual.png`, `<solver>.mp4/.npz`). RTX 4000 Ada Laptop 12 GB,
+  dt 1/120, 240 steps, k = 1e5, μ = 0.6, κ = 1e8, seeds in config. 7 scenes (1–50 bodies, 384–18874 tris)
+  × 5 solvers; all 35 rollouts complete, max penetration 0.000 mm, orth error ≤ 5.5e-3.
+- Projected Newton (rel_tol 1e-6): 0.2–4.2 iters/step on drop/stacks/wall (17–255 ms/step), 12–15 on the
+  two 50-body rubble scenes (405–478 ms). Residual traces reach 1e-10–1e-11 in 5–8 iterations at rest.
+- Block descent (VBD-style, 50-iteration cap): converges on drop/stack5 and the rubble scenes (29 iters) but
+  hits the cap every step on stack20/stack20y/wall (median rel. residual 8.5e-3 / 7.3e-4 / 1.6e-4,
+  1.6–3.0 s/step): information travels one body per sweep. This is the baseline's weak spot for Phase 2.
+- Zero-shot pseudo-node NeDO (pretrained cloth weights, 30 iterations, body-level truncation): never
+  converges. Median rel. residual after 30 iterations: frame points ~1.0 (no progress), raw q rows
+  2e-3–2e-1, balanced frame points 9e-3–1e-1. First iterations *raise* the residual by 2–3 decades
+  (orthogonality stiffness κ is far outside the cloth training distribution), then it decays slowly.
+  Rollouts stay intersection-free only because of the truncation; rubble still moving at 2 s
+  (creep up to 1.1 m/s). Expected; it is the Phase 2 motivation, not a usable solver.
+- Caveats: NeDO timings use the plain PyTorch network (no fused/CUDA-graph path) and all solvers carry
+  Python overhead, so ms/step is indicative only; iterations are the fair axis for now. Dense (12B)²
+  Cholesky in Newton will not scale past a few hundred bodies. `tools/houdini/` scripts are unit-tested
+  for the transform convention but not yet run inside Houdini (Phase 1 exit item still open).
+  `.gitignore` fixed: `results/*/` had been hiding metrics/plots from git since Phase 0.
