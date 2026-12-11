@@ -9,17 +9,17 @@ Runs in the newton-neural env, on the scene builder and metrics of phase1_nedo_r
 
 Each stage of configs/phase1_avbd_tune.yaml is a grid: scenes x variants x fps x iterations x repeats. One row
 per run goes to results/<date>_phase1_avbd_tune/<stage>/metrics.json, and a table to <stage>/summary.md.
-A stage resumes from its metrics.json: saved rows are kept, missing timings and videos are added, and saved rows
-with other settings than the config, or from another GPU or other Newton/Warp/Torch versions, stop the run.
+A stage always runs from scratch into an empty folder and stops if the folder already holds a run, so every row
+and video in a folder comes from one configuration and one environment. There is no resume.
 """
 from __future__ import annotations
 
 import argparse
 import copy
-import hashlib
 import json
 import sys
 import time
+import traceback
 from datetime import date
 from pathlib import Path
 
@@ -44,11 +44,6 @@ def scene_cfg(base: dict, variant: dict) -> dict:
     cfg = copy.deepcopy(base)
     cfg["shape"].update(variant.get("shape", {}))
     return cfg
-
-
-def fingerprint(settings: dict) -> str:
-    """Identifies everything but (fps, iterations, repeat) that a saved row depends on, to guard resumed runs."""
-    return hashlib.sha1(json.dumps(settings, sort_keys=True, default=str).encode()).hexdigest()[:16]
 
 
 def build(base: dict, scene: str, cfg: dict):
@@ -110,22 +105,15 @@ def main():
     for stage in stages:
         grid = tune["stages"][stage]
         out = root / stage
+        if out.exists() and any(out.iterdir()):
+            raise SystemExit(f"{out} already holds a run of this stage. A stage always runs from scratch, so that "
+                             "every row and video in a folder comes from one configuration and one environment: "
+                             "pass --out for a new directory, or delete that folder.")
         out.mkdir(parents=True, exist_ok=True)
         mpath = out / "metrics.json"
-        record = json.loads(mpath.read_text()) if mpath.exists() else {"rows": []}
-        env = {"gpu": torch.cuda.get_device_name(0), "newton": newton.__version__, "warp": wp.__version__,
-               "torch": torch.__version__}
-        run = {"seed": base["seed"], "density": base["density"], "seconds": tune["seconds"]}
-        other = {k: record.get(k) for k, v in env.items() if record["rows"] and record.get(k) != v}
-        if other:  # saved rows keep their numbers, so they must not be relabelled with this machine or these versions
-            raise SystemExit(f"{mpath}: the saved rows come from another environment ({other}). Pass --out for a "
-                             "new directory.")
-        # rows written before the settings fingerprint existed are accepted if everything they did record matches
-        legacy_run = {k: record.get(k) for k in run}
-        legacy_up = record.get("grid", {}).get("newton_up", "y")
-        migrated = False
-        record.update({"stage": stage, "grid": grid, **env, **run})
-        saved = {(r["scene"], r["variant"], r["fps"], r["iterations"], r["repeat"]): r for r in record["rows"]}
+        record = {"rows": [], "stage": stage, "grid": grid, "gpu": torch.cuda.get_device_name(0),
+                  "seed": base["seed"], "density": base["density"], "seconds": tune["seconds"],
+                  "newton": newton.__version__, "warp": wp.__version__, "torch": torch.__version__}
         for scene in grid["scenes"]:
             for vname, variant in grid["variants"].items():
                 variant = variant or {}
@@ -134,70 +122,49 @@ def main():
                 meshes, meta, kind = build(base, scene, cfg)
                 spec = {**variant.get("solver", {"kind": "vbd"}), "pipeline": variant.get("pipeline", {}),
                         "options": variant.get("options", {})}
-                settings = fingerprint({"scene": base["scenes"][scene], "seed": base["seed"],
-                                        "density": base["density"], "seconds": tune["seconds"],
-                                        "newton_up": cfg["newton_up"], "shape": cfg["shape"], "solver": spec})
                 for fps in variant.get("fps", grid["fps"]):
                     dt, steps = 1.0 / fps, round(tune["seconds"] * fps)
                     for it in variant.get("iterations", grid["iterations"]):
                         for rep in range(grid.get("repeats", 1)):
-                            key = (scene, vname, fps, it, rep)
-                            row = saved.get(key)
-                            if row is not None and "settings" not in row and legacy_run == run and all((
-                                    row.get("shape") == cfg["shape"], row.get("pipeline") == spec["pipeline"],
-                                    row.get("options") == spec["options"], row.get("solver", "vbd") == spec["kind"],
-                                    row.get("newton_up", legacy_up) == cfg["newton_up"])):
-                                row["settings"], migrated = settings, True
-                            if row is not None and row.get("settings") != settings:
-                                raise SystemExit(
-                                    f"{mpath}: the saved row {key} was run with other settings (or by a version of "
-                                    "this script that did not record them). Pass --out for a new directory, or "
-                                    "delete this stage's metrics.json to run it again.")
-                            npz = out / f"{scene}_{vname}_fps{fps}_it{it}.npz"
-                            fresh = row is None
-                            want_timing = args.timing and rep == 0 and (fresh or row.get("ms_per_step") is None)
-                            want_video = args.videos and rep == 0 and not npz.with_suffix(".mp4").exists()
-                            if not (fresh or want_timing or want_video):
-                                continue
-                            if fresh:
-                                row = {"scene": scene, "variant": vname, "fps": fps, "iterations": it, "repeat": rep,
-                                       "solver": spec["kind"], "newton_up": cfg["newton_up"], "settings": settings,
-                                       "shape": cfg["shape"], "pipeline": spec["pipeline"],
-                                       "options": spec["options"]}
+                            row = {"scene": scene, "variant": vname, "fps": fps, "iterations": it, "repeat": rep,
+                                   "solver": spec["kind"], "newton_up": cfg["newton_up"],
+                                   "shape": cfg["shape"], "pipeline": spec["pipeline"], "options": spec["options"]}
+                            P = None
                             try:
-                                if fresh or want_video:
-                                    model, geo = E.build_model(meshes, kind, cfg)
-                                    t0 = time.perf_counter()
-                                    q, _, status = E.rollout(E.make_solver(spec, model, it, probe=True), model, dt, steps)
-                                    m, P, A = E.rollout_metrics(q, None, status, geo, meta, model, dt, cfg)
-                                if fresh:
-                                    row.update({"bodies": int(model.body_count), "triangles": len(geo["faces"])})
-                                    row.update({k: m[k] for k in KEEP if k in m})
-                                    row["wall_seconds"] = time.perf_counter() - t0
-                                if want_timing:
+                                model, geo = E.build_model(meshes, kind, cfg)
+                                row.update({"bodies": int(model.body_count), "triangles": len(geo["faces"])})
+                                t0 = time.perf_counter()
+                                q, _, status = E.rollout(E.make_solver(spec, model, it, probe=True), model, dt, steps)
+                                m, P, A = E.rollout_metrics(q, None, status, geo, meta, model, dt, cfg)
+                                row.update({k: m[k] for k in KEEP if k in m})
+                                row["wall_seconds"] = time.perf_counter() - t0
+                            except Exception as exc:  # noqa: BLE001  a crashed run is a result
+                                traceback.print_exc()
+                                row["status"] = f"exception: {type(exc).__name__}: {exc}"[:200]
+                            # timing and video are extras: a failure there must not hide the rollout's own status
+                            if args.timing and rep == 0 and P is not None:
+                                try:
                                     row["ms_per_step"], row["timing"] = E.time_stock(
                                         spec, E.build_model(meshes, kind, cfg)[0], it, dt, steps)
-                                if want_video:
+                                except Exception as exc:  # noqa: BLE001
+                                    traceback.print_exc()
+                                    row["timing_error"] = f"{type(exc).__name__}: {exc}"[:200]
+                            if args.videos and rep == 0 and P is not None:
+                                try:
+                                    npz = out / f"{scene}_{vname}_fps{fps}_it{it}.npz"
                                     E.save_npz(npz, P, A, geo, dt, max(1, round(fps / 60)), {"scene": scene, "run": vname})
                                     from rodeo.io.render import render_npz
                                     render_npz(npz, title=f"{scene} / {vname}, dt 1/{fps}, {it} iterations ({status})")
-                                    if not fresh:  # unsettled runs do not repeat exactly: the video is a second
-                                        row["video_from_rerun"] = True  # rollout, the saved metrics stay as they were
-                            except Exception as exc:  # noqa: BLE001  a crashed run is a result
-                                import traceback
-                                traceback.print_exc()
-                                row["status" if fresh else "rerun_error"] = f"exception: {type(exc).__name__}: {exc}"[:200]
-                            if fresh:
-                                record["rows"].append(row)
-                                saved[key] = row
+                                except Exception as exc:  # noqa: BLE001
+                                    traceback.print_exc()
+                                    row["video_error"] = f"{type(exc).__name__}: {exc}"[:200]
+                            record["rows"].append(row)
                             mpath.write_text(json.dumps(record, indent=1))
                             g = lambda k, s: "–" if row.get(k) is None else format(row[k], s)  # noqa: E731
                             print(f"{scene:9s} {vname:22s} 1/{fps:<4d} it{it:<3d} r{rep} {row['status']:22s} "
                                   f"stand={row.get('standing')} pen={g('penetration_mm_max', '.2f')} "
                                   f"creep={g('creep_speed_max_last_0.5s', '.4f')} drift={g('top_drift_xz_mm', '.1f')} "
                                   f"rot={g('max_rotation_deg', '.1f')} ms={g('ms_per_step', '.2f')}", flush=True)
-        if migrated:
-            mpath.write_text(json.dumps(record, indent=1))
         summarize(out)
 
 
