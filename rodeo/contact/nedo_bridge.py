@@ -66,7 +66,17 @@ def _same_body_filters(faces: np.ndarray, edges: np.ndarray, vertex_body: np.nda
         vt.append((verts[:, None] * nf + fids[None, :]).ravel())
         e = (eids[:, None] * ne + eids[None, :])
         ee.append(e[~np.eye(len(eids), dtype=bool)].ravel())
-    return np.unique(np.concatenate(vt)), np.unique(np.concatenate(ee))
+    return _sorted_keys(vt), _sorted_keys(ee)
+
+
+def _sorted_keys(blocks: list[np.ndarray]) -> np.ndarray:
+    """Concatenate per-body key blocks into one ascending array.
+
+    Bodies own disjoint vertices, faces and edges, so the keys are distinct by construction and only the
+    order between blocks can be off (np.unique here was ~95% of the scene build time).
+    """
+    keys = np.concatenate(blocks)
+    return keys if (keys[1:] > keys[:-1]).all() else np.sort(keys)
 
 
 @dataclass
