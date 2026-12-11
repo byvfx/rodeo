@@ -9,11 +9,14 @@ Runs in the newton-neural env, on the scene builder and metrics of phase1_nedo_r
 
 Each stage of configs/phase1_avbd_tune.yaml is a grid: scenes x variants x fps x iterations x repeats. One row
 per run goes to results/<date>_phase1_avbd_tune/<stage>/metrics.json, and a table to <stage>/summary.md.
+A stage resumes from its metrics.json: saved rows are kept, missing timings and videos are added, and a saved row
+whose settings differ from the config stops the run.
 """
 from __future__ import annotations
 
 import argparse
 import copy
+import hashlib
 import json
 import sys
 import time
@@ -43,6 +46,11 @@ def scene_cfg(base: dict, variant: dict) -> dict:
     return cfg
 
 
+def fingerprint(settings: dict) -> str:
+    """Identifies everything but (fps, iterations, repeat) that a saved row depends on, to guard resumed runs."""
+    return hashlib.sha1(json.dumps(settings, sort_keys=True, default=str).encode()).hexdigest()[:16]
+
+
 def build(base: dict, scene: str, cfg: dict):
     spec = dict(base["scenes"][scene])
     kind = spec.pop("kind")
@@ -70,9 +78,10 @@ def summarize(out: Path):
         lines.append(
             f"| {r['scene']} | {r['variant']} | 1/{r['fps']} | {r['iterations']} | {r['repeat']} | {r['status']} | "
             f"{'–' if r.get('standing') is None else ('yes' if r['standing'] else 'NO')} | "
-            f"{r['penetration_mm_max']:.3f} | {r['creep_speed_max_last_0.5s']:.4f} / "
-            f"{r['creep_speed_mean_last_0.5s']:.4f} | {f(r.get('top_drift_xz_mm'), '.2f')} | "
-            f"{f(r.get('top_drop_mm'), '.2f')} | {r['max_rotation_deg']:.1f} | {r['max_displacement_mm']:.1f} | "
+            f"{f(r.get('penetration_mm_max'), '.3f')} | {f(r.get('creep_speed_max_last_0.5s'), '.4f')} / "
+            f"{f(r.get('creep_speed_mean_last_0.5s'), '.4f')} | {f(r.get('top_drift_xz_mm'), '.2f')} | "
+            f"{f(r.get('top_drop_mm'), '.2f')} | {f(r.get('max_rotation_deg'), '.1f')} | "
+            f"{f(r.get('max_displacement_mm'), '.1f')} | "
             f"{f(r.get('ms_per_step'), '.2f')} |")
     (out / "summary.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
@@ -107,7 +116,7 @@ def main():
         record.update({"stage": stage, "grid": grid, "gpu": torch.cuda.get_device_name(0), "seed": base["seed"],
                        "density": base["density"], "seconds": tune["seconds"], "newton": newton.__version__,
                        "warp": wp.__version__, "torch": torch.__version__})
-        done = {(r["scene"], r["variant"], r["fps"], r["iterations"], r["repeat"]) for r in record["rows"]}
+        saved = {(r["scene"], r["variant"], r["fps"], r["iterations"], r["repeat"]): r for r in record["rows"]}
         for scene in grid["scenes"]:
             for vname, variant in grid["variants"].items():
                 variant = variant or {}
@@ -116,44 +125,63 @@ def main():
                 meshes, meta, kind = build(base, scene, cfg)
                 spec = {**variant.get("solver", {"kind": "vbd"}), "pipeline": variant.get("pipeline", {}),
                         "options": variant.get("options", {})}
+                settings = fingerprint({"scene": base["scenes"][scene], "seed": base["seed"],
+                                        "density": base["density"], "seconds": tune["seconds"],
+                                        "newton_up": cfg["newton_up"], "shape": cfg["shape"], "solver": spec})
                 for fps in variant.get("fps", grid["fps"]):
                     dt, steps = 1.0 / fps, round(tune["seconds"] * fps)
                     for it in variant.get("iterations", grid["iterations"]):
                         for rep in range(grid.get("repeats", 1)):
                             key = (scene, vname, fps, it, rep)
-                            if key in done:
+                            row = saved.get(key)
+                            if row is not None and row.get("settings") != settings:
+                                raise SystemExit(
+                                    f"{mpath}: the saved row {key} was run with other settings (or by a version of "
+                                    "this script that did not record them). Pass --out for a new directory, or "
+                                    "delete this stage's metrics.json to run it again.")
+                            npz = out / f"{scene}_{vname}_fps{fps}_it{it}.npz"
+                            fresh = row is None
+                            want_timing = args.timing and rep == 0 and (fresh or row.get("ms_per_step") is None)
+                            want_video = args.videos and rep == 0 and not npz.with_suffix(".mp4").exists()
+                            if not (fresh or want_timing or want_video):
                                 continue
-                            row = {"scene": scene, "variant": vname, "fps": fps, "iterations": it, "repeat": rep,
-                                   "solver": spec["kind"], "newton_up": cfg["newton_up"],
-                                   "shape": cfg["shape"], "pipeline": spec["pipeline"], "options": spec["options"]}
+                            if fresh:
+                                row = {"scene": scene, "variant": vname, "fps": fps, "iterations": it, "repeat": rep,
+                                       "solver": spec["kind"], "newton_up": cfg["newton_up"], "settings": settings,
+                                       "shape": cfg["shape"], "pipeline": spec["pipeline"],
+                                       "options": spec["options"]}
                             try:
-                                model, geo = E.build_model(meshes, kind, cfg)
-                                row.update({"bodies": int(model.body_count), "triangles": len(geo["faces"])})
-                                t0 = time.perf_counter()
-                                q, _, status = E.rollout(E.make_solver(spec, model, it, probe=True), model, dt, steps)
-                                m, P, A = E.rollout_metrics(q, None, status, geo, meta, model, dt, cfg)
-                                row.update({k: m[k] for k in KEEP if k in m})
-                                row["wall_seconds"] = time.perf_counter() - t0
-                                if args.timing and rep == 0:
+                                if fresh or want_video:
+                                    model, geo = E.build_model(meshes, kind, cfg)
+                                    t0 = time.perf_counter()
+                                    q, _, status = E.rollout(E.make_solver(spec, model, it, probe=True), model, dt, steps)
+                                    m, P, A = E.rollout_metrics(q, None, status, geo, meta, model, dt, cfg)
+                                if fresh:
+                                    row.update({"bodies": int(model.body_count), "triangles": len(geo["faces"])})
+                                    row.update({k: m[k] for k in KEEP if k in m})
+                                    row["wall_seconds"] = time.perf_counter() - t0
+                                if want_timing:
                                     row["ms_per_step"], row["timing"] = E.time_stock(
                                         spec, E.build_model(meshes, kind, cfg)[0], it, dt, steps)
-                                if args.videos and rep == 0:
-                                    npz = out / f"{scene}_{vname}_fps{fps}_it{it}.npz"
+                                if want_video:
                                     E.save_npz(npz, P, A, geo, dt, max(1, round(fps / 60)), {"scene": scene, "run": vname})
                                     from rodeo.io.render import render_npz
                                     render_npz(npz, title=f"{scene} / {vname}, dt 1/{fps}, {it} iterations ({status})")
+                                    if not fresh:  # unsettled runs do not repeat exactly: the video is a second
+                                        row["video_from_rerun"] = True  # rollout, the saved metrics stay as they were
                             except Exception as exc:  # noqa: BLE001  a crashed run is a result
                                 import traceback
                                 traceback.print_exc()
-                                row["status"] = f"exception: {type(exc).__name__}: {exc}"[:200]
-                            record["rows"].append(row)
+                                row["status" if fresh else "rerun_error"] = f"exception: {type(exc).__name__}: {exc}"[:200]
+                            if fresh:
+                                record["rows"].append(row)
+                                saved[key] = row
                             mpath.write_text(json.dumps(record, indent=1))
+                            g = lambda k, s: "–" if row.get(k) is None else format(row[k], s)  # noqa: E731
                             print(f"{scene:9s} {vname:22s} 1/{fps:<4d} it{it:<3d} r{rep} {row['status']:22s} "
-                                  f"stand={row.get('standing')} pen={row.get('penetration_mm_max', float('nan')):.2f} "
-                                  f"creep={row.get('creep_speed_max_last_0.5s', float('nan')):.4f} "
-                                  f"drift={row.get('top_drift_xz_mm', float('nan')):.1f} "
-                                  f"rot={row.get('max_rotation_deg', float('nan')):.1f} "
-                                  f"ms={row.get('ms_per_step', float('nan')):.2f}", flush=True)
+                                  f"stand={row.get('standing')} pen={g('penetration_mm_max', '.2f')} "
+                                  f"creep={g('creep_speed_max_last_0.5s', '.4f')} drift={g('top_drift_xz_mm', '.1f')} "
+                                  f"rot={g('max_rotation_deg', '.1f')} ms={g('ms_per_step', '.2f')}", flush=True)
         summarize(out)
 
 

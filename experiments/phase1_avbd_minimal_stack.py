@@ -4,7 +4,7 @@
 
 Cases come from `minimal` in configs/phase1_avbd_tune.yaml. Z-up, ground plane, `count` boxes of 10 cm and 1 kg, each
 starting 2 x margin + 0.5 mm above the one below. Writes results/<date>_phase1_avbd_tune/minimal/{metrics.json,
-summary.md, drift.png}.
+summary.md, drift.png}; with --cases, to minimal_subset/ instead.
 """
 from __future__ import annotations
 
@@ -86,7 +86,8 @@ def main():
     base = yaml.safe_load((REPO / cfg["base"]).read_text())
     spec = cfg["minimal"]
     names = args.cases.split(",") if args.cases else list(spec["cases"])
-    out = REPO / "results" / f"{date.today().isoformat()}_{cfg['name']}" / "minimal"
+    # a filtered run gets its own folder, so it cannot overwrite the full run's tables and plot
+    out = REPO / "results" / f"{date.today().isoformat()}_{cfg['name']}" / ("minimal_subset" if args.cases else "minimal")
     out.mkdir(parents=True, exist_ok=True)
     wp.config.quiet = True
     rows, curves = [], {}
