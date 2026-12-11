@@ -363,3 +363,40 @@ per cell; a range is given where they differ, and collapses differ in detail bet
 - Caveats: one Newton version (the one pinned by the newton-neural branch), not the AVBD paper's own code, and
   penalty contact on box primitives. The stack failure reproduces without any of our code, so
   `phase1_avbd_minimal_stack.py` can serve as a report upstream. Residuals were not measured for AVBD.
+
+## 2026-12-11 · Phase 1 exit · Rollouts checked inside Houdini, Blender and Godot
+- Tooling, nothing simulated, so no config: `tools/houdini/verify_rollout.py`, `tools/blender/rodeo_import.py`,
+  `tools/godot/` (viewer project), `rodeo/io/gltf.py`, batch scripts in `tools/dcc/` (see its README). Output
+  `results/2026-12-11_phase1_dcc/` (`metrics.json`, `summary.md`; scenes, glTFs and videos are not tracked).
+  Houdini 21.0.671, Blender 5.2.0 LTS, Godot 4.2.2, RTX 4000 Ada Laptop 12 GB. Input: the 35 rollouts of the
+  reference benchmark (7 scenes × 5 solvers) and the 48 `final` rollouts of the AVBD entry (8 scenes × tuned AVBD
+  and the NeDO authors' checkpoint), all 121 frames at 60 fps, 1–50 bodies, 60–18874 tris. Each application's
+  check compares what it shows with the file at 5 frames per rollout (Godot: up to 10).
+- **Houdini (the open Phase 1 exit item).** The README network (Python SOP rest geometry → Pack by name →
+  Python SOP apply) built from the two loader scripts unchanged, unpacked and compared point by point: largest
+  difference 0.59 µm over the 35 reference rollouts (float32 storage; tolerance 100 µm), all polygons facing
+  outward. The first run found that the loader had never worked: `rodeo_apply.py` passed a 3×3 matrix to
+  `PackedPrim.setTransform`, which Houdini rejects. It now writes the `transform` intrinsic. The unit test of
+  the algebra could not have caught that.
+- **Blender.** One object per piece, keyed every frame, rotation = nearest rotation of `A` (objects cannot hold
+  the affine stretch). 83 rollouts: 0.07 µm against the rotation-only positions; dropping the stretch moves a
+  vertex by at most 2.2 µm (reference rollouts; the Newton-engine rollouts are exact rotations).
+- **glTF and Godot, two findings.** (1) Blender's glTF exporter drops rotation channels whose quaternion
+  components all stay within 1e-4: 11 of the 39 bricks of the resting wall, about 0.01° each. The glTF is now
+  written by `rodeo/io/gltf.py` (numpy only, `tests/test_gltf.py`). (2) With every key correct in the track,
+  Godot's AnimationPlayer shows rotations up to 0.2° off (matrix entries up to 3.8e-3) for pieces within a
+  fraction of a degree of a 90° pitch: 5 of 83 rollouts, all collapsing AVBD stacks or walls. The viewer
+  samples the tracks itself and sets quaternions: 83 rollouts, positions equal at float32, rotation-matrix
+  entries within 3.7e-7. Godot also resamples glTF animation to 30 fps and drops near-constant tracks unless
+  told not to; the viewer turns both off.
+- Videos: 35 Houdini (viewport), 83 Blender (EEVEE), 83 Godot, 15 side-by-side (`compare/`: per scene
+  Newton | block descent | NeDO zero-shot, and Newton | tuned AVBD | NeDO authors' checkpoint; one grid of all
+  scenes). All videos of a scene share the camera fitted to its Newton reference. 29 unit tests pass.
+- **Phase 1 exit criteria, all met:** converged reference sims (Phase 1.4–1.6 entry: 35 rollouts complete,
+  Newton median residual ≤ 2.2e-7); residual-vs-time plots for Newton, block descent and pseudo-node NeDO
+  (`results/2026-12-11_phase1_reference/<scene>/residual.png`); gradient tests passing; a scene correct in
+  Houdini (this entry: all seven, every solver).
+- Caveats: the Houdini videos are viewport renders without ground shadows (the `.hip` files are there for
+  Karma). The 48 Newton-engine rollouts were not run through Houdini. Unreal was not tried. Still open from
+  earlier entries: AVBD's residual in our energy is not measured, and our own block descent is VBD-style
+  without the augmented-Lagrangian contact the handoff lists (Newton's AVBD stands in for it as the baseline).

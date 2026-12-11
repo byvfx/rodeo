@@ -26,8 +26,8 @@ $count = { param($pattern) @(Get-ChildItem $pattern -ErrorAction SilentlyContinu
 $rollouts = @()
 $lines = @("# Phase 1 rollouts in Houdini, Blender and Godot", "",
            "Largest difference between what each application shows and the simulation file, in micrometres,",
-           "over five frames per rollout. `stretch dropped` is how far a vertex moves when the affine matrix is",
-           "replaced by its nearest rotation (Blender and Godot only hold rotations). – means not run.", "")
+           "over five frames per rollout (Godot: up to ten). `stretch dropped` is how far a vertex moves when the affine",
+           "matrix is replaced by its nearest rotation (Blender and Godot only hold rotations). Godot rotation is the", "largest difference in a rotation-matrix entry. – means not run.", "")
 foreach ($set in $sets.Keys) {
     $blender = $sets[$set].blender; $godot = $sets[$set].godot
     if ($blender.Count -eq 0) { continue }
