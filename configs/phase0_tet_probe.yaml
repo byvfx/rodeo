@@ -29,6 +29,13 @@ base:
   ground_side: 3.0
   ground_thickness: 0.5
 
+# Side-sweeps that change one of *our* settings (not NeDO code), run with --variant <name>.
+variants:
+  qr20:        # NeDO's config.yaml default query radius: raises the DAT per-iteration step cap 2.1 -> 8.5 mm
+    solver: {query_radius: 0.02}
+  k1e4:        # 10x stiffer ground/self contact penalty
+    physics: {body_contact_stiffness: 10000.0, cloth_contact_stiffness: 10000.0}
+
 scenes:
   cube:
     params: {kind: cube, size: 0.1, cells: 3, drop_height: 0.3}
@@ -42,7 +49,17 @@ scenes:
     params: {kind: stack, count: 20, size: 0.1, cells: 3, gap: 0.004}
     duration: 10.0
     render: {center: [0.0, 1.05, 0.0], parallel_scale: 1.15, direction: [2.0, 0.4, 3.0]}
+  # Same stacks with each box yawed by U(-3°, 3°): breaks the perfectly aligned (degenerate) face contact.
+  stack5y:
+    params: {kind: stack, count: 5, size: 0.1, cells: 3, gap: 0.004, yaw_jitter_deg: 3.0, seed: 0}
+    duration: 10.0
+    render: {center: [0.0, 0.27, 0.0], parallel_scale: 0.35, direction: [2.0, 0.6, 3.0]}
+  stack20y:
+    params: {kind: stack, count: 20, size: 0.1, cells: 3, gap: 0.004, yaw_jitter_deg: 3.0, seed: 0}
+    duration: 10.0
+    render: {center: [0.0, 1.05, 0.0], parallel_scale: 1.15, direction: [2.0, 0.4, 3.0]}
   pile50:
     params: {kind: pile, count: 50, extents: [0.4, 0.4, 0.4], seed: 0, tets_per_chunk: 40}
     duration: 6.0
+    ground_side: 40.0   # 3 m let flung chunks slide off the edge and fall forever (first run, superseded)
     render: {center: [0.0, 0.3, 0.0], parallel_scale: 0.9, direction: [2.0, 1.4, 3.0]}

@@ -7,6 +7,8 @@ outputs/
 results/*/
 !results/*/metrics.json
 !results/*/summary.md
+!results/*/summary.csv
+!results/*/summary.json
 !results/*/*.png
 *.mp4
 *.npz

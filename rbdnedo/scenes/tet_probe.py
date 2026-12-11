@@ -57,11 +57,12 @@ def single_cube(size=0.1, cells=3, drop_height=0.3, tilt_degrees=(20.0, 0.0, 35.
     return _assemble([(v, t)], {"top_body": 0, "rest_top_height": size / 2})
 
 
-def cube_stack(count=5, size=0.1, cells=3, gap=0.004, **_) -> TetScene:
+def cube_stack(count=5, size=0.1, cells=3, gap=0.004, yaw_jitter_deg=0.0, seed=0, **_) -> TetScene:
     v0, t = cuboid_tets(cells, size)
+    rng = np.random.default_rng(seed)
     parts = []
     for i in range(count):
-        v = v0.copy()
+        v = v0 @ _rot_xyz((0.0, rng.uniform(-1, 1) * yaw_jitter_deg, 0.0)).T if yaw_jitter_deg else v0.copy()
         v[:, 1] += gap + size / 2 + i * (size + gap)
         parts.append((v, t))
     # Expected centroid height of the top cube once settled (gaps closed).

@@ -66,3 +66,75 @@ Checkpoint: `checkpoints/2026-12-05.pt` (the repo also ships `2026-12-08.pt`, un
 - Newton ships `SolverVBD` with rigid-body support (README). No `SolverAVBD` or ABD solver class in Newton
   itself (Style3D's solver mentions affine bodies). An AVBD baseline will have to be built or adapted
   from `SolverVBD` in Phase 1.
+
+## 2026-12-10 · Phase 0.3 · Stiff-tet rigid probe (NeDO unchanged, checkpoint 2026-12-05)
+
+- Config `configs/phase0_tet_probe.yaml`, script `experiments/phase0_tet_probe.py` (driver
+  `tools/wsl/phase0_probe.sh`), output `results/2026-12-10_phase0_tet_probe/` (per-case `metrics.json`,
+  `summary.csv/json`, `table_*.md`, mp4s for 4 cases). 112 runs, dt = 1/300, 60 Hz saved frames.
+- Scenes: 0.1 m boxes (Kuhn 3×3×3 cells, 64 verts / 162 tets each, no tool needed); 50 Voronoi chunks of a
+  0.4 m cube tetrahedralized with **TetGen** (`pip install tetgen` 0.8.4; ~40 tets per chunk, 3,817 verts
+  total). Density 1000, ν = 0.3, friction 0.6, contact/DAT settings copied from NeDO's `squishy-ball`.
+  Grid: E ∈ {1e5…1e9} × iterations ∈ {5, 10, 20, 30}. Side runs: `stack5y/stack20y` (each box yawed
+  U(±3°)), `qr20` (query radius 20 mm instead of 5 mm), `k1e4` (10× contact stiffness).
+- Metrics (`rbdnedo/metrics.py`): rigidity = max_b ‖AᵀA − I‖_F of the best-fit affine map per chunk;
+  intersections = triangle pairs between different bodies (Warp BVH + `intersect_tri_tri`, unit-tested,
+  0 at frame 0 in every run); energy ratio = max_t E(t)/E(0), E = gravity + kinetic; creep = mean
+  centroid speed over the last 2 s. Labels (first failing check wins): collapse (top box sank > half a box)
+  → explosion → energy_gain (> 1.05) → deformed → intersecting → creeping (> 1 cm/s) → drifting (> 1 cm).
+
+| scene | settings | runs | ok | creeping | drifting | intersecting | deformed | energy gain | collapse | explosion |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| cube | base | 20 | 0 | 14 | 0 | 0 | 0 | 6 | 0 | 0 |
+| stack5 | base | 20 | 0 | 0 | 1 | 11 | 0 | 2 | 6 | 0 |
+| stack20 | base | 20 | 0 | 0 | 0 | 2 | 2 | 0 | 16 | 0 |
+| pile50 | base | 20 | 0 | 0 | 0 | 17 | 0 | 0 | 0 | 3 |
+| stack5y / stack20y | base, yaw ±3° | 4 / 4 | 0 / 0 | – | – | 4 / 1 | – | – | 0 / 3 | – |
+| cube / stack5 / stack20 | qr20 | 4 each | 0 / 0 / 0 | 3 / – / – | – | – / 4 / 2 | – | 1 / – / – | – / – / 2 | – |
+| cube / stack5 / stack20 | k1e4 | 4 each | 0 / **1** / 0 | 4 / – / – | – | – | – | – | – / 3 / 4 | – |
+
+Key numbers (base settings unless noted; ms/step excludes JIT; effective FPS ≈ 200 / ms-per-step):
+- **Speed**: cube 0.6–2.3 ms/step, 5-stack 0.5–2.8, 20-stack 0.6–5.7, pile 0.9–4.1 (5→30 iterations),
+  i.e. 20-stack at 30 iterations ≈ 3–6 ms ≈ 35–70 effective FPS. At these sizes it is launch-bound.
+- **Rigidity**: orth drift 0.23–0.25 at E=1e5, ~0.04 at 1e6, 0.004–0.02 at 1e7, 0.002–0.01 at ≥1e8.
+- **Single cube never comes to rest in 3 s** (creep 0.01–1.8 m/s). On impact it sinks 7–102 mm into the
+  ground (penalty contact, no DAT against colliders; worse with E) and at E ≥ 1e8 it *gains* energy:
+  ×1.3–7.7 at 5–10 iterations, still ×3–3.8 at E=1e9 with 20–30 iterations (rebounds above drop height).
+- **5-stack**: stands for E ∈ {1e6…1e8} (drift 1–6 cm, creep ≤ 4 cm/s) but bodies interpenetrate:
+  7–432 intersecting pairs, 2–4 mm overlaps. The only fully clean run of all 112 is
+  `stack5_E1e7_it30_k1e4` (drift 7 mm, creep 1 mm/s, 0 intersections, 2.2 ms/step).
+- **20-stack**: never holds cleanly. Collapses at E ∈ {1e5, 1e6} (bends like a soft column) and at most
+  1e9 settings; stays up only at E=1e7 it10, E=1e8 it10/20 and the qr20/yaw variants at 1e8 it30
+  (sink 15–50 mm, drift 1–12 cm) with 1,200–2,100 intersecting pairs and 2–22 mm overlaps.
+- **Pile**: settles at ≥ 10 iterations but 42–241 intersecting pairs in every run; real blow-ups at 5
+  iterations (E = 1e5/1e7/1e8: energy ×12–49, chunk distortion > 10⁴). Stiff chunks (≥ 1e8) keep sliding
+  (creep 0.3–0.6 m/s).
+- No NaNs, no crashes; collision buffers never overflowed (0 dropped vt/ee candidates), so the
+  interpenetration is not a capacity problem. Perfect alignment is not the cause either: yawed stacks
+  intersect just as much.
+- Corrections during the run: the first pile sweep used a 3 m ground and chunks slid off its edge (moved to
+  `superseded_pile_ground3m/`, re-run on 40 m); toppled 20-stacks also fall off the 3 m ground and were
+  first mislabelled "explosion", now "collapse".
+
+## 2026-12-10 · Phase 0.4 · Answers
+
+- **How stiff before diverging?** It never NaNs; it fails by under-convergence. Above E ≈ 1e7 the
+  learned steps cannot resolve impacts: deep ground penetration, energy gain and endless bouncing at
+  E ≥ 1e8 even with 30 iterations. E = 1e7 is the practical ceiling, still ~0.4–2% affine strain.
+- **Does the 20-stack hold?** No. 0 of 32 runs hold with zero intersections; the best ones stay standing
+  but sink 15–50 mm with > 1,000 intersecting triangle pairs.
+- **Is "tets as rigid" viable as-is?** No (as expected). It is wobbly at E ≤ 1e6, bouncy and energy-gaining
+  at E ≥ 1e8, and inter-body intersections appear in essentially every multi-body run even with DAT on.
+  This is the baseline to beat.
+- **Implications for Phase 1**:
+  (1) *Interpenetration with DAT on* is the most important surprise: §3.3 assumes NeDO's DAT keeps bodies
+  apart. Before building body-level truncation on it, find out why it leaks here (suspects: the
+  `rest_exclusion_radius` / `filter_rings` filtering, penalty contact pushing through between DAT
+  refreshes with `reuse_contacts`, or surface-only tet contact).
+  (2) Ground/collider contact is penalty-only, with no truncation, so impacts sink in. The ABD path needs
+  colliders inside DAT, or a hard plane.
+  (3) The DAT step cap (0.5·γ·query_radius per iteration) limits how fast heavy bodies can be stopped. Raising
+  the query radius (qr20) did not fix stacks. 10× contact stiffness gave the only clean 5-stack but
+  collapsed every 20-stack.
+  (4) Per-iteration residual was not measured (NeDO runs inside a CUDA graph). Phase 1 needs its own loop
+  with a residual hook.

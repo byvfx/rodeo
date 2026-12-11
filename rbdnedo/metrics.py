@@ -73,6 +73,28 @@ def creep(positions: np.ndarray, vertex_body: np.ndarray, frame_dt: float, windo
     return float(v.mean())
 
 
+def vertex_masses(rest: np.ndarray, tets: np.ndarray, density: float) -> np.ndarray:
+    """Lumped vertex masses (density · tet volume / 4), same lumping as NeDO's TetModelBuilder."""
+    vol = np.linalg.det(rest[tets[:, 1:]] - rest[tets[:, :1]]) / 6
+    m = np.zeros(len(rest))
+    for k in range(4):
+        np.add.at(m, tets[:, k], density * vol / 4)
+    return m
+
+
+def mechanical_energy(positions: np.ndarray, masses: np.ndarray, frame_dt: float, g: float = 9.81,
+                      up_axis: int = 1) -> np.ndarray:
+    """Per frame: Σ m (g·y + ½|v|²), v by central differences of the saved frames (ground at y = 0).
+
+    Elastic energy is ignored, so this underestimates the true total; a rise above E(0) is therefore
+    a lower bound on the energy the solver injected.
+    """
+    v = np.gradient(positions, frame_dt, axis=0)
+    pe = g * (positions[..., up_axis] * masses).sum(-1)
+    ke = 0.5 * ((v ** 2).sum(-1) * masses).sum(-1)
+    return pe + ke
+
+
 def effective_fps(ms_per_step: float, dt: float, render_hz: float = 60.0) -> float:
     """Rendered frames per wall-clock second at `render_hz` (substeps = 1/(dt·render_hz))."""
     sim_seconds_per_wall_second = dt / (ms_per_step * 1e-3)
