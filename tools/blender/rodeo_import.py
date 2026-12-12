@@ -327,7 +327,9 @@ def main(argv):
     objects = build_pieces(data, rotations)
 
     fit = data if args.fit is None else load(args.fit.resolve())
-    points = np.concatenate([file_points(fit, f) for f in range(0, len(fit["p"]), 5)])
+    # Every stored frame, not a sample: a piece thrown through the edge of the picture between two samples
+    # would be cropped there. (A rollout framed on another one with --fit can still leave the picture.)
+    points = np.concatenate([file_points(fit, f) for f in range(len(fit["p"]))])
     build_stage(points, size)
 
     frames = sorted(set(np.linspace(0, count - 1, 5).round().astype(int).tolist()))

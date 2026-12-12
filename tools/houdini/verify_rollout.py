@@ -134,7 +134,9 @@ def check_winding(apply):
 
 
 def render(geo, data, out_dir, name, size):
-    pts = np.concatenate([expected_points(data, f) for f in range(0, len(data["p"]), 10)])
+    # Every stored frame, not a sample: a piece thrown through the edge of the picture between two samples
+    # would be cropped there.
+    pts = np.concatenate([expected_points(data, f) for f in range(len(data["p"]))])
     lo, hi = pts.min(0), pts.max(0)
     centre, span = (lo + hi) / 2, float((hi - lo).max())
     ground = hou.node("/obj").createNode("geo", "ground")
