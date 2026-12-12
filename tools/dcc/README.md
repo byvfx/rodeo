@@ -14,7 +14,7 @@ compares what the application shows with the file:
     pwsh tools/dcc/godot_all.ps1 -Set reference -Movies "*_newton"
     pwsh tools/dcc/compare.ps1                           # side-by-side videos per scene
     pwsh tools/dcc/summarize.ps1                         # metrics.json + summary.md from the check files
-    pwsh tools/dcc/visual_record.ps1                     # contact sheet + grid video of the Godot movies (tracked)
+    pwsh tools/dcc/visual_record.ps1 -App godot          # contact sheet + grid video (tracked); also -App houdini
 
 Outputs go to `results/2026-12-11_phase1_dcc/<application>/`. Videos, scenes and glTFs are not tracked
 by git (see `.gitignore`); `metrics.json` and `summary.md` are.
