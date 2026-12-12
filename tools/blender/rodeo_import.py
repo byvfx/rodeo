@@ -233,8 +233,17 @@ def render(out_path, size, samples, fps, title, still=None):
         text = "".join(ch for ch in title if ch.isalnum() or ch in " .,-_/()+=")
         command += ["-vf", "drawtext=fontfile='C\\:/Windows/Fonts/segoeui.ttf':text='%s':x=28:y=22:"
                            "fontsize=%d:fontcolor=black@0.85" % (text, round(size[1] / 26))]
-    command += ["-pix_fmt", "yuv420p", "-crf", "18", str(out_path)]
-    subprocess.run(command, check=True)
+    # Encode to a side file and move it into place on success: a failed encode must neither leave a partial
+    # video under the final name nor destroy the one from an earlier run.
+    partial = out_path.with_name(out_path.stem + ".partial" + out_path.suffix)
+    command += ["-pix_fmt", "yuv420p", "-crf", "18", str(partial)]
+    try:
+        subprocess.run(command, check=True)
+    except BaseException:
+        if partial.is_file():
+            partial.unlink()
+        raise
+    partial.replace(out_path)
     shutil.rmtree(frames_dir)
     return out_path
 

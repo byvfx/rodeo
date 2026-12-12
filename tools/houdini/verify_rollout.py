@@ -202,9 +202,18 @@ def encode(frames_dir, out_path, fps):
     ffmpeg = shutil.which("ffmpeg")
     if ffmpeg is None:
         return None
-    subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-framerate", str(fps), "-start_number", "1",
-                    "-i", str(frames_dir / "f.%04d.png"), "-pix_fmt", "yuv420p", "-crf", "18", str(out_path)],
-                   check=True)
+    # Encode to a side file and move it into place on success: a failed encode must neither leave a partial
+    # video under the final name nor destroy the one from an earlier run.
+    partial = out_path.with_name(out_path.stem + ".partial" + out_path.suffix)
+    try:
+        subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-framerate", str(fps), "-start_number", "1",
+                        "-i", str(frames_dir / "f.%04d.png"), "-pix_fmt", "yuv420p", "-crf", "18", str(partial)],
+                       check=True)
+    except BaseException:
+        if partial.is_file():
+            partial.unlink()
+        raise
+    partial.replace(out_path)
     return out_path
 
 

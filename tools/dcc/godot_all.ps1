@@ -16,13 +16,24 @@ $dir = "$repo/$Out/$Set"
 New-Item -ItemType Directory -Force $dir | Out-Null
 $failed = @()
 foreach ($glb in Get-ChildItem "$repo/$Source/$Set/*.glb") {
+    # The viewer writes its report next to the glb. Remove any earlier result first: if the viewer dies
+    # before writing (a glb that no longer loads), an old passing report must not stand in for this run.
+    $written = $glb.FullName -replace '\.glb$', '.godot_check.json'
+    $report = "$dir/$($glb.BaseName)_godot_check.json"
+    Remove-Item $written, $report -ErrorAction SilentlyContinue
     $lines = & $godot --headless --path "$repo/tools/godot" -- --glb $glb.FullName --check --no-play 2>&1
-    $matches_file = $LASTEXITCODE -eq 0
+    $code = $LASTEXITCODE
+    if (Test-Path $written) {
+        Move-Item -Force $written $report
+        "$($lines | Select-String 'godot check' | Select-Object -First 1)"
+    } else {
+        [ordered]@{ passed = $false; error = "the viewer wrote no report (exit code $code)"
+                    output = @($lines | Select-Object -Last 5 | ForEach-Object { "$_" }) } |
+            ConvertTo-Json | Set-Content $report -Encoding utf8
+        "godot check $($glb.Name): no report, exit code $code"
+    }
+    $matches_file = $code -eq 0 -and (Get-Content $report -Raw | ConvertFrom-Json).passed -eq $true
     if (-not $matches_file) { $failed += "$($glb.BaseName) (check)" }
-    $line = $lines |
-        Select-String "godot check" | Select-Object -First 1
-    "$line"
-    Move-Item -Force ($glb.FullName -replace '\.glb$', '.godot_check.json') "$dir/$($glb.BaseName)_godot_check.json" -ErrorAction SilentlyContinue
     $mp4 = "$dir/$($glb.BaseName).mp4"
     if ($matches_file -and $Movies -and $glb.BaseName -like $Movies -and ($Force -or -not (Test-Path $mp4))) {
         $avi = "$dir/$($glb.BaseName).avi"
@@ -34,8 +45,14 @@ foreach ($glb in Get-ChildItem "$repo/$Source/$Set/*.glb") {
         }
         # Encode next to the target and move it into place only when ffmpeg succeeded, so a failed encode
         # leaves neither a partial mp4 (which a later run would take for done) nor a deleted recording.
+        # The recording holds one stored frame per movie frame at the capture rate (60). The rollout's own
+        # rate is in the sidecar: stamp the frames with it, so a 120 fps rollout does not play at half speed.
+        $fps = 60.0
+        $sidecar = $glb.FullName -replace '\.glb$', '.expected.json'
+        if (Test-Path $sidecar) { $fps = [double](Get-Content $sidecar -Raw | ConvertFrom-Json).fps }
+        $rate = $fps.ToString("R", [cultureinfo]::InvariantCulture)
         $partial = "$dir/$($glb.BaseName).partial.mp4"
-        ffmpeg -y -loglevel error -i $avi -an -pix_fmt yuv420p -crf 18 $partial
+        ffmpeg -y -loglevel error -r $rate -i $avi -an -pix_fmt yuv420p -crf 18 $partial
         if ($LASTEXITCODE -ne 0) {
             $failed += "$($glb.BaseName) (encoding; recording kept: $avi)"
             Remove-Item $partial -ErrorAction SilentlyContinue
