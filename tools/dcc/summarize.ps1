@@ -3,10 +3,17 @@ param([string]$Root = "results/2026-12-11_phase1_dcc")
 $repo = (Resolve-Path "$PSScriptRoot/../..").Path
 $base = "$repo/$Root"
 
+$valid = 0   # reports that could be read and say whether the check passed
 function Read-Checks([string]$Dir, [string]$Suffix) {
     $rows = @{}
     foreach ($file in Get-ChildItem "$Dir/*$Suffix" -ErrorAction SilentlyContinue) {
-        $rows[$file.Name.Substring(0, $file.Name.Length - $Suffix.Length)] = Get-Content $file.FullName -Raw | ConvertFrom-Json
+        # An empty, truncated or half-written report is a failed check, not a missing one: it must show up
+        # as failed instead of as a row of blanks that counts for nothing.
+        $report = $null
+        try { $report = Get-Content $file.FullName -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop } catch { }
+        if ($report -is [pscustomobject] -and $report.passed -is [bool]) { $script:valid++ }
+        else { $report = [pscustomobject]@{ passed = $false; error = "empty or unreadable report: $($file.Name)" } }
+        $rows[$file.Name.Substring(0, $file.Name.Length - $Suffix.Length)] = $report
     }
     return $rows
 }
@@ -57,6 +64,8 @@ foreach ($set in $sets.Keys) {
     }
     $lines += ""
 }
+# Nothing readable to summarize: leave the tracked metrics.json and summary.md as they are.
+if ($valid -eq 0) { "FAILED: no readable check report under $Root; metrics.json and summary.md were not touched"; exit 1 }
 $failed = @($rollouts | Where-Object { $_.houdini_passed -eq $false -or $_.blender_passed -eq $false -or $_.godot_passed -eq $false })
 $metrics = [ordered]@{
     date = "2026-12-11"
@@ -82,6 +91,5 @@ $metrics | ConvertTo-Json -Depth 6 | Set-Content "$base/metrics.json" -Encoding 
 $lines | Set-Content "$base/summary.md" -Encoding utf8
 "houdini $($metrics.checked.houdini), blender $($metrics.checked.blender), godot $($metrics.checked.godot) checked; failed: $($failed.Count)"
 "videos: " + (($metrics.videos.GetEnumerator() | ForEach-Object { "$($_.Key) $($_.Value)" }) -join ", ")
-# The files above are written either way; the exit code says whether they describe a clean pass.
-if (@($rollouts).Count -eq 0) { "FAILED: no check reports under $Root; nothing to summarize"; exit 1 }
+# The files above are written even when a check failed; the exit code says whether they describe a clean pass.
 if ($failed.Count) { "FAILED: " + (($failed | ForEach-Object { $_.rollout }) -join ", "); exit 1 }
