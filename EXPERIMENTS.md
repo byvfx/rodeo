@@ -638,3 +638,23 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   hybrid on stack20 and pile500, tie on pile50. Stack and pile at rest within 20 iterations: fail; the
   20-stack creeps with any network iterations, and pile500 is not at rest after 2 s in any solver, Newton
   included, so it cannot be judged there. Open lead: why the network disturbs a body that is already at rest.
+
+## 2026-12-12 · Phase 2 · The network does not disturb bodies at rest; the 20-stack is under-converged
+- `configs/phase2_rest.yaml`, `experiments/phase2_rest.py`, output `results/2026-12-12_phase2_rest/`
+  (`metrics.json`; rollouts not tracked). Base weights, island scale, 20 iterations, stack5 / stack20 /
+  pile50 (5 / 20 / 50 bodies, 1,920 / 7,680 / 18,874 triangles), seed 0, dt 1/120, 240 steps, three runs of
+  each variant, RTX 4000 Ada Laptop. Per-iteration residuals of the last 120 steps of the network's own
+  rollouts; variant `best` returns the lowest-residual iterate of a step (`keep_best`, new solver option).
+- **My suspicion from the hybrid entry was wrong.** In its own rollouts the network lowers the residual in
+  every at-rest step (the last iterate is above the start in 0 % of steps, 3 % in one pile50 run). Median
+  at rest, start → after 20: stack5 1.8e-4 → 5.8e-6, stack20 3.6e-3 → 2.6e-4, pile50 1.7e-3..5.4e-3 →
+  5e-5..1e-4. The rise seen earlier (1e-3 → 0.2–0.4) happens only when the network is restarted with its
+  default step length on Newton's states, which is not what a rollout does: the step length carries over.
+- `keep_best` changes nothing (stack20 creep 15–18 mm/s and drift 11–14 mm against 16–19 and 5–13), as it
+  must when the last iterate is the best one. Kept as an option; not a remedy.
+- What is left: stack5 reaches 6e-6 and does not creep (0.1 mm/s, 0.24 mm, identical in three runs);
+  stack20 is still falling at iteration 20 (about 13 % per iteration over the last ten) and creeps. The
+  20-stack's creep is unfinished convergence, not overshoot. Hypothesis, not tested: with 2 aggregation
+  steps per iteration, information crosses a 20-high chain slowly; the handoff's depth ablation tests it.
+- pile50 across six runs: creep 2–5 mm/s in five, 43 in one.
+- Next: stack20 at 60 and 100 iterations (does the creep go when the residual does?), then run `depth4`.

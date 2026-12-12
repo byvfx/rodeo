@@ -192,7 +192,9 @@ class BodyGNNSolver:
     # ---------------------------------------------------------------- one time step (inference)
 
     @torch.no_grad()
-    def solve_step(self, problem: AbdProblem, q, *, max_iters=20, rel_tol=0.0, abs_tol=0.0):
+    def solve_step(self, problem: AbdProblem, q, *, max_iters=20, rel_tol=0.0, abs_tol=0.0, keep_best=False):
+        """`keep_best`: return the iterate with the lowest residual instead of the last one (the optimizer
+        history still follows the last one)."""
         assert problem is self.problem
         log = SolveLog()
         log.status = "fixed_iters"
@@ -200,6 +202,7 @@ class BodyGNNSolver:
         q = self.start_step(q)
         g = problem.gradient(q)
         log.record(problem.residual(g), t0)
+        best, best_residual = q, log.residual[0]
         target = max(rel_tol * max(log.residual[0], problem.force_scale), abs_tol)
         for _ in range(max_iters):
             if log.residual[-1] <= target:
@@ -213,4 +216,9 @@ class BodyGNNSolver:
             if not math.isfinite(log.residual[-1]):
                 log.status = "nan"
                 break
+            if log.residual[-1] < best_residual:
+                best, best_residual = q, log.residual[-1]
+        if keep_best and best is not q:
+            log.record(best_residual, t0)
+            return best, log
         return q, log
