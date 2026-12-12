@@ -509,3 +509,61 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   Blender and Godot transform checks pass on all three); the built-in renderer was skipped at this triangle
   count. They were recorded with `tools/dcc/godot_all.ps1` of the `phase1-dcc` branch: this branch's older
   copy wrote a 260-frame movie stuck on the first frame for one of the three.
+
+## 2026-12-11 · Phase 2 · Why the network fails on the 500-piece pile: start move and step scale
+- `configs/phase2_start_scale.yaml`, `experiments/phase2_start_scale.py`, output
+  `results/2026-12-11_phase2_start_scale/` (`<scene>/metrics.json`, `<scene>/breakdown.json`,
+  `<scene>/residual.png`, `summary.md`; rollouts and videos not tracked). No retraining: `base/weights.pt`
+  in four variants, start move on / off × one step scale per world / per contact island. Scenes stack20,
+  pile50, pile500 (20 / 50 / 500 bodies, 7,680 / 18,874 / 199,320 triangles), seed 0, dt 1/120, 240 steps,
+  20 iterations, RTX 4000 Ada Laptop. Traces and the breakdown restart every variant from states of the
+  earlier Newton rollouts (the scenes' `reference:` folders). 44 tests pass.
+- **Step scale: confirmed as the cause on pile500.** With one scale for the world the network's step length
+  runs up to its cap (4.25 mm) and sits there for every active body at all four probed steps. With one scale
+  per island (93–117 islands, the largest 4 → 62 bodies as the bed forms) the median is 0.02–0.35 mm and at
+  most 5 % of bodies are at the cap. Residual from identical Newton states, start → 20 → 60 iterations:
+
+| step | world scale | island scale | Newton, 60 | block descent, 60 |
+|---:|---|---|---:|---:|
+| 120 | 69 → 42 → 55 | 69 → 0.85 → 4.8 | 2.6e-10 | 0.23 |
+| 160 | 39 → 5.2 → 19 | 39 → 1.0 → 3.3e-2 | 7.5e-12 | 5.6e-4 |
+| 200 | 7.8 → 12 → 9.6 | 7.8 → 9.2e-2 → 2.6e-3 | 7.6e-12 | 9.6e-7 |
+
+  In the network's own rollout the median step-end residual goes from 3.9 to 0.36, at 0.43 s per step
+  against 0.39 (the island search runs on the CPU). The residual is carried by few bodies: 90 % of its
+  square sits in 2–22 of the 500 after 20 iterations, which is what one scale and one gradient
+  normalization for the whole world cannot serve.
+- **Start move: not the cause.** On pile500 it does raise the starting residual (step 200: 0.40 → 7.8), but
+  with island scale the residual after 20 iterations is the same with and without it (9.2e-2 / 8.9e-2), and
+  without it the rollouts are no better on any scene and worse on the stack (median residual 2.3e-2 against
+  4.2e-4, top drift 15.9 mm against 2.2). It stays.
+- **Small scenes** (median residual · fastest piece in the last 0.5 s):
+
+| scene | world | world, no start | island | island, no start |
+|---|---|---|---|---|
+| stack20 | 4.2e-4 · 21 mm/s | 2.3e-2 · 34 mm/s | 4.0e-4 · 12 mm/s | 6.4e-3 · 10 mm/s |
+| pile50 | 5.0e-2 · 351 mm/s | 4.9e-2 · 10 mm/s | 6.8e-3 · 2.1 mm/s | 4.8e-2 · 4.7 mm/s |
+| pile500 | 3.9 · 0.71 m/s | 4.9 · 2.09 m/s | 0.36 · 1.32 m/s | 0.58 · 0.88 m/s |
+
+  pile50 has 40–42 islands of at most 4 bodies; island scale brings its creep from hundreds of mm/s to
+  2 mm/s. The Newton reference of pile50 is itself at 259 mm/s, so calmer than the reference is not shown to
+  be more correct; it may be more damped.
+- **Rollouts are not reproducible run to run**, seeds notwithstanding (not investigated; GPU scatter sums are
+  the suspect). Two repeats of two variants: pile50 world 5.0e-2 / 1.6e-2 / 1.7e-2 with creep 351 / 376 /
+  218 mm/s (the first evaluation had 1.2e-2 and 81); pile50 island 6.8e-3 / 6.4e-3 / 6.1e-3 with creep 2.1 /
+  2.2 / 2.0. stack20 is one island, so its world and island runs are the same computation six times:
+  residual 3.8e-4–5.7e-4, creep 12–23 mm/s, top drift 2.2–7.8 mm (11.1 in the first evaluation). So on
+  stack20 the creep and drift columns above are noise between world and island, and single-run creep and
+  drift figures in the previous entries carry this spread.
+- **Still far from the gate.** Island scale at 20 iterations leaves pile500 at 0.36 (Newton 1.6e-6), and no
+  variant does anything for the landing phase (steps 20–80: 0.4–10 after 60 iterations, as for Newton and
+  block descent). The stretch part of the residual is of the size of the force part throughout, not the
+  dominant one, so the analytic stretch step is not singled out. On stack20, from Newton states, the start
+  move leaves a residual of 1e-3–4e-3 and the network's first 20 iterations raise it to 0.2–0.4 before
+  bringing it to 3e-3–2e-2 by 60; not investigated.
+- What this says for the next step: the handoff's world-versus-island ablation is decided in direction for
+  evaluation, but these weights were trained with one scale per world of 4–30 pieces; the fair test is a
+  run trained with island scale, and with larger piles among the training scenes.
+- Video: `pile500_scale.mp4`, Godot recordings of Newton, world scale and island scale on one camera
+  (Blender and Godot transform checks pass). Both network beds end tighter than Newton's, which spreads
+  further; not measured.

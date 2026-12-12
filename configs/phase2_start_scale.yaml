@@ -1,0 +1,37 @@
+# Phase 2 diagnostics on the trained body network (no retraining): does it fail on the 500-piece pile
+# because of (1) its move to the inertial target at the start of a step, (2) one step scale for the world?
+# Four variants of the same weights on three scenes: rollouts, residual traces from the states of earlier
+# Newton rollouts (`reference:`), and a breakdown of where the residual sits.
+# Run: python experiments/phase2_start_scale.py [--scenes a,b] [--solvers x,y] [--breakdown]
+name: phase2_start_scale
+seed: 0
+fps: 120                 # dt = 1/fps
+steps: 240               # 2 s
+density: 1000.0
+gravity: 9.81
+kappa: 1.0e8             # orthogonality stiffness [Pa]
+contact:
+  radius: 0.002
+  stiffness: 1.0e5
+  friction: 0.6
+  query_radius: 0.01
+  dat_gamma: 0.85
+  ee_mollifier: 1.0e-3
+lagged_friction: true
+save_stride: 2           # stored frames at 60 fps
+trace:
+  steps: [0, 20, 40, 60, 80, 120, 160, 200]
+  iterations: 60
+breakdown:
+  steps: [60, 120, 160, 200]
+  iterations: [0, 20, 60]
+solvers:
+  gnn:                {kind: gnn, weights: &w results/2026-12-11_phase2_body_gnn/base/weights.pt, max_iters: 20}
+  gnn_nostart:        {kind: gnn, weights: *w, max_iters: 20, inertial_start: false}
+  gnn_island:         {kind: gnn, weights: *w, max_iters: 20, scale_by: island}
+  gnn_island_nostart: {kind: gnn, weights: *w, max_iters: 20, scale_by: island, inertial_start: false}
+scenes:
+  stack20: {kind: stack, count: 20, reference: results/2026-12-11_phase1_reference/stack20}
+  pile50:  {kind: voronoi_pile, count: 50, reference: results/2026-12-11_phase1_reference/pile50}
+  pile500: {kind: voronoi_pile, count: 500, extents: [0.86, 0.86, 0.86], layers: 8,
+            reference: results/2026-12-11_phase2_pile500/pile500}

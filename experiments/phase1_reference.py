@@ -36,6 +36,7 @@ SCENE_KINDS = {"drop": stack.box_drop, "stack": stack.box_stack, "wall": wall.br
 
 def build_scene(spec: dict, seed: int):
     spec = dict(spec)
+    spec.pop("reference", None)
     kind = spec.pop("kind")
     if kind != "drop":
         spec.setdefault("seed", seed)
@@ -60,7 +61,8 @@ def make_solver(spec: dict, problem: AbdProblem, cfg: dict):
         from rodeo.nn.body_gnn import load_weights
         from rodeo.solvers.body_gnn import BodyGNNSolver
         network = load_weights(REPO / spec.pop("weights"))
-        solver = BodyGNNSolver(problem, network, scale_by=spec.pop("scale_by", "world"))
+        solver = BodyGNNSolver(problem, network, scale_by=spec.pop("scale_by", "world"),
+                               inertial_start=spec.pop("inertial_start", True))
         return solver.solve_step, spec, solver.reset
     raise ValueError(kind)
 
@@ -180,10 +182,17 @@ def main(argv=None, default_config="configs/phase1_reference.yaml"):
             mpath.write_text(json.dumps(record, indent=1))
 
         # ---- residual-vs-time traces from identical states of the Newton rollout
-        states = sdir / "newton_states.pt"
+        # (this run's, an earlier run's in this folder, or the scene's `reference:` folder of another experiment)
+        states, complete = sdir / "newton_states.pt", str(record["rollouts"].get("newton", {}).get("status")) == "complete"
+        borrowed = cfg["scenes"][scene].get("reference")
+        if reference_q is None and not states.exists() and borrowed:
+            states = REPO / borrowed / "newton_states.pt"
+            complete = str(json.loads((REPO / borrowed / "metrics.json").read_text())["rollouts"]["newton"]["status"]) == "complete"
+            record["reference"] = borrowed
         if reference_q is None and states.exists():
             reference_q = torch.load(states).cuda()
-        if reference_q is not None and str(record["rollouts"].get("newton", {}).get("status")) == "complete":
+            assert reference_q.shape[1:] == q0.shape, f"{states}: states of another scene"
+        if reference_q is not None and complete:
             for name in solvers:
                 problem = AbdProblem(bodies, q0, params)
                 solve, kw, reset = make_solver(cfg["solvers"][name], problem, cfg)

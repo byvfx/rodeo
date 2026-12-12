@@ -11,9 +11,12 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 COLORS = {"newton": "#1f77b4", "block": "#ff7f0e", "nedo_points": "#2ca02c", "nedo_raw": "#d62728",
-          "nedo_balanced": "#9467bd"}
+          "nedo_balanced": "#9467bd", "gnn": "#8c564b", "gnn_nostart": "#e377c2", "gnn_island": "#17becf",
+          "gnn_island_nostart": "#bcbd22"}
 LABELS = {"newton": "Projected Newton", "block": "Block descent", "nedo_points": "NeDO zero-shot (frame points)",
-          "nedo_raw": "NeDO zero-shot (raw q rows)", "nedo_balanced": "NeDO zero-shot (balanced frame points)"}
+          "nedo_raw": "NeDO zero-shot (raw q rows)", "nedo_balanced": "NeDO zero-shot (balanced frame points)", "gnn": "Body network",
+          "gnn_nostart": "Body network, no start move", "gnn_island": "Body network, island scale",
+          "gnn_island_nostart": "Body network, island scale, no start move"}
 
 
 def _fmt(v, spec):
