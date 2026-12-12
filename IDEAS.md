@@ -38,3 +38,22 @@ Owner's suggestion while Phase 2 was training: besides breakable glue, support s
   edge type and retraining with jointed scenes.
 - Not scheduled. Decide when Phase 3 starts: it widens Phase 3's scope beyond the handoff (glue with an
   optional angular term).
+
+## State switching for constraints and bodies (Phase 3/4) · noted 2026-12-11
+
+Owner's question: how constraints and pieces change state (glue → spring or cone, animated → simulated).
+
+- Rule: every state change happens between time steps, never during a solve (the handoff's rule for
+  breaking glue, applied to everything), so the energy is fixed while a step iterates.
+- Constraints: a type and parameters per constraint; a rule evaluated after each step (strain, estimated
+  impulse, a trigger) sets the next type. On a switch the new constraint takes its rest configuration from
+  the current pose, so the energy does not jump.
+- Bodies: static, animated (pose prescribed per step, a moving obstacle) or simulated. An animated body
+  that is released keeps the velocity of its animation. `bodies.static` exists; animated does not yet.
+- Houdini: `active` / `animated` point attributes and the constraint network's type attribute carry the
+  same information, so the Phase 4 SOP can read and write them.
+- Possible addition of our own: a damage value per glue bond that lowers its stiffness as strain
+  accumulates (updated between steps) instead of a single break, for progressive cracking.
+- Network: the state enters as body flags and edge types; bodies whose state changed get their optimizer
+  history reset (`BodyGNNSolver.reset(bodies)` exists).
+- Not scheduled; decide with the spring and cone joints when Phase 3 starts.
