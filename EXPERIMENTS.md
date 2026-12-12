@@ -567,3 +567,38 @@ per cell; a range is given where they differ, and collapses differ in detail bet
 - Video: `pile500_scale.mp4`, Godot recordings of Newton, world scale and island scale on one camera
   (Blender and Godot transform checks pass). Both network beds end tighter than Newton's, which spreads
   further; not measured.
+
+## 2026-12-11 · Phase 2 · Retrained with one step scale per island: no gain
+- Run `island` of `configs/phase2_body_gnn.yaml` (`train.scale_by: island`, all else as `base`), output
+  `results/2026-12-11_phase2_body_gnn/island/` (`metrics.json`, `training.png`; weights not tracked);
+  compared in `results/2026-12-11_phase2_start_scale/` as solver `gnn_island_trained`. 100,000 iterations
+  in 4,196 s (42 ms per iteration), 0 bad states in 500 log intervals, mean alpha 0.984; median training
+  residual over the last 10,000 iterations 2.2 (base 1.8). RTX 4000 Ada Laptop, seed 0, dt 1/120.
+- **Result: the retrained network is not better, and on pile500 it is worse than the base weights with
+  island scale switched on at evaluation.** Median step-end residual, 20 iterations, 240 steps:
+
+| scene | base weights, island scale | trained with island scale |
+|---|---:|---:|
+| pile500 (two runs each) | 0.36, 0.21 | 2.1, 1.7 |
+| pile50 (three runs each) | 6.8e-3, 6.4e-3, 6.1e-3 | 2.9e-3, 1.7e-3, 1.7e-3 |
+| stack20 | 4.0e-4 | 2.0e-3, 1.0e-3 |
+
+  The other benchmark scenes at 20 iterations (island-trained · base, first evaluation): drop 1.1e-7 ·
+  4.3e-7, stack5 8.9e-6 · 8.2e-6, wall 6.3e-6 · 4.8e-6, hulls50 5.6e-4 · 7.5e-4: the same within what
+  repeats have shown. Zero penetration everywhere.
+- From identical Newton states on pile500 (start → 20 → 60 iterations): step 120 69 → 6.4 → 0.43, step 160
+  39 → 0.72 → 3.4e-2, step 200 7.8 → 9.3 → 13 (base weights with island scale: 7.8 → 9.2e-2 → 2.6e-3). At
+  step 200 after 20 iterations 90 % of the squared residual is in 2 bodies.
+- One run of stack20y fell over (top box 1.6 m away); two repeats stood (drift 4.9 and 5.1 mm, residual
+  4.3e-4 and 4.0e-4). One collapse in three is recorded, not explained. pile50 has one piece at 0.677 m/s in
+  the last 0.5 s in all three runs (base weights with island scale: 2 mm/s).
+- A lead from the breakdown: right after the start move the residual is almost all stretch (pile500 step
+  200: force 2.1, torque 0.66, stretch 70). The move adds h·v to all of q, the rotation rows included, so
+  it deforms the bodies; a rigid start move would not. One iteration's stretch step removes it, so it is
+  untidy, not shown to be harmful.
+- Reading: the scale per island matters at evaluation (previous entry) but training with it on scenes of
+  4–30 pieces does not teach the network large piles. The handoff's world-versus-island ablation is done:
+  island at evaluation helps, island in training does not on these training scenes. Not tried: larger
+  piles in training.
+- Next: the handoff's fallback, a hybrid of network iterations followed by a few block-descent iterations,
+  since the residual the network leaves sits in a handful of bodies and block descent solves bodies exactly.

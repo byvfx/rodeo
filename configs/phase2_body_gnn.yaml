@@ -57,3 +57,6 @@ runs:                    # named overrides of the sections above
   smoke:
     train: {iterations: 3000, batches: 1, worlds: 8, horizon_unlock: 300, save_every: 1500, log_every: 100}
   base: {}
+  island: {train: {scale_by: island}}      # handoff ablation: one step scale per contact island
+  smoke_island:
+    train: {iterations: 3000, batches: 1, worlds: 8, horizon_unlock: 300, save_every: 1500, log_every: 100, scale_by: island}
