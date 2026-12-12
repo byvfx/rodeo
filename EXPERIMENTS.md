@@ -713,3 +713,29 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   against 3–5; Newton's own pile50 run has 259, so this is a different rollout, not a failure). The gain is
   with world scale on piles and hulls (5 to 10 times lower residual), which island scale already gave.
 - Gate: unchanged. Next: run `fresh4` (as `big4`, one training batch replaced every 5,000 iterations).
+
+## 2026-12-12 · Phase 2 · Fresh training scenes (run `fresh4`)
+- Run `fresh4` of `configs/phase2_body_gnn.yaml`: as `big4`, with one of the two training batches replaced
+  by newly drawn scenes every 5,000 iterations (19 replacements, 267–736 bodies per batch). Output
+  `results/2026-12-12_phase2_body_gnn/fresh4/` (`metrics.json`, `training.png`); with island scale it is
+  solver `gnn_fresh4_island` in `results/2026-12-11_phase2_start_scale/`. 100,000 iterations in 5,048 s,
+  0 bad states. RTX 4000 Ada Laptop, seed 0, 20 iterations at evaluation, 240 steps, dt 1/120.
+- Median residual · creep (mm/s), island scale, three runs each:
+
+| scene | depth4 | big4 | fresh4 |
+|---|---|---|---|
+| stack20 | 1.3e-4, 2.2e-4, 1.4e-4 · 12, 21, 15 | 1.8e-4, 4.1e-4, 2.5e-4 · 8, 18, 10 | 1.6e-4, 8.6e-5, 1.3e-4 · 7.3, 4.1, 7.0 |
+| pile50 | 3.1e-3, 2.7e-3, 3.3e-3 · 2.7, 3.1, 4.6 | 3.0e-3, 2.9e-3, 2.6e-3 · 204, 46, 204 | 3.3e-3, 1.5e-3, 2.0e-3 · 34, 32, 109 |
+| pile500 (one run) | 0.23 | 0.32 | 0.26 |
+
+  stack20 top drift with fresh4: 6.3, 1.8, 5.2 mm. With world scale (the run's own evaluation, one run):
+  stack20 1.4e-4 · 4.8 with 3.6 mm drift, stack20y 6.8e-5 · 4.0 with 1.2 mm, stack5 4.6e-6, wall 4.4e-6
+  (drift 0.96 mm; big4 24.5 mm), drop 2.6e-7, pile50 2.7e-3, hulls50 3.0e-3 (big4 7.1e-5). Zero penetration
+  in every run.
+- Reading: fresh scenes give the lowest stack creep so far at 20 iterations (4–7 mm/s in four runs, against
+  8–21 for the two runs before it), with residuals at the low end of the earlier range. It is a gain of
+  about 2 times, from three or four noisy runs; Newton's stack has 1.6 mm/s and 0.61 mm drift, and the base
+  weights reach 3.3 mm/s only at 60 iterations. pile50 and pile500 are unchanged; hulls50 with world scale
+  is worse than big4.
+- Gate: unchanged. Training-set changes (island scale, larger scenes, fresh scenes) and depth 4 together
+  moved the 20-stack residual about 3 times and the creep about 3 times; the gate needs about 20 times.
