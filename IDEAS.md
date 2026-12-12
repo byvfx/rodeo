@@ -36,8 +36,7 @@ Owner's suggestion while Phase 2 was training: besides breakable glue, support s
   concrete), plus hinged or hanging props.
 - Cost: the reference solvers take new energies directly; the body network would need joints as a second
   edge type and retraining with jointed scenes.
-- Not scheduled. Decide when Phase 3 starts: it widens Phase 3's scope beyond the handoff (glue with an
-  optional angular term).
+- Decided 2026-12-11: in scope, with the rest of the Bullet constraint set; see HANDOFF Phase 3.
 
 ## State switching for constraints and bodies (Phase 3/4) · noted 2026-12-11
 
@@ -56,4 +55,4 @@ Owner's question: how constraints and pieces change state (glue → spring or co
   accumulates (updated between steps) instead of a single break, for progressive cracking.
 - Network: the state enters as body flags and edge types; bodies whose state changed get their optimizer
   history reset (`BodyGNNSolver.reset(bodies)` exists).
-- Not scheduled; decide with the spring and cone joints when Phase 3 starts.
+- Decided 2026-12-11: in scope (HANDOFF Phase 3). The damage model stays optional.

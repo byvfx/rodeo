@@ -272,6 +272,38 @@ rodeo/                      # checkout folder (was rbd-nedo/)
 
 **Exit:** plausible breaks with zero intersections. Retrain or fine-tune with glue in the scene distribution if needed.
 
+**Owner decision, 2026-12-11: cover the Bullet constraint set, to publication standard.** Phase 3 is not glue
+alone. Lists checked on 2026-12-11 against the SideFX constraint-network pages (Houdini 22.0 docs) and the
+Bullet source tree (`src/BulletDynamics/ConstraintSolver`).
+
+- *Tier 1, what Houdini's Bullet solver takes from a constraint network* (needed for the Phase 4 A/B):
+  Glue (strength, half-life, propagation), Hard, Spring (strength, rest length, damping), Bullet Soft
+  (stiffness as a frequency, damping ratio, angular stiffness and damping, plasticity), Cone Twist (twist
+  and two swing limits, soft limits, motor to a target pose), Slider (slide range, max rotation). Each with
+  `constraint_type` `position` / `rotation` / `all`.
+- *Tier 2, Bullet library joints beyond that*: point-to-point, hinge (limit, motor), generic 6-DOF with
+  per-axis limits, the two 6-DOF spring variants, fixed, universal, hinge2, gear. Plan: one 6-DOF joint
+  energy (each of 3 linear and 3 angular axes free, locked, limited or sprung, with an optional target)
+  of which the named joints are presets; that universal and hinge2 reduce to it is my reading, not yet
+  checked in their headers. Gear couples two angular velocities and has no obvious energy form: last, and
+  possibly out, to be said plainly if so.
+- *Attributes to read and write* (names as in the SideFX docs): `constraint_name`, `constraint_type`,
+  `next_constraint_name`, `next_constraint_type` (the switch when a constraint breaks), the `broken`
+  primitive group, anchor attributes (`name`, `P`, `condof`, `condir`, `orient`, …), and the feedback
+  attributes `force`, `distance`, `torque`, `angle`, `impact`.
+- *Switching*: between time steps only (§3.5); in Houdini only glue is broken by the solver itself, other
+  breaks are rules on the feedback attributes. A released animated body keeps its animation's velocity.
+- *Known mismatch to state in any write-up*: Bullet's constraints are velocity-level impulses tuned by
+  ERP, CFM, softness and bias; ours are energies with stiffness and damping. Those parameters have no
+  one-to-one counterpart and will be mapped, not copied.
+- *Standard*: every energy gets gradient and Hessian finite-difference checks and unit tests before use; one
+  validation scene per constraint type, run here and in Houdini's Bullet solver on the same input; several
+  seeds; the run-to-run non-reproducibility found in Phase 2 (EXPERIMENTS.md, 2026-12-11) fixed or
+  quantified before any published number.
+- Order: glue and spring first, then hard and soft, then cone twist and slider, then Tier 2. The body
+  network needs constraint edges as input and retraining; the reference solvers take the energies as they
+  are. Details of each energy are still to be designed (`IDEAS.md` has the first notes).
+
 ### Phase 4: Houdini solver SOP
 
 - A Python SOP, or a Solver SOP wrapper, running the Warp solver in Houdini's Python on Windows.
