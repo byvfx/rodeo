@@ -32,6 +32,8 @@ solvers:
   gnn_island_nostart: {kind: gnn, weights: *w, max_iters: 20, scale_by: island, inertial_start: false}
   # the same network trained with island scale (run `island` of configs/phase2_body_gnn.yaml)
   gnn_island_trained: {kind: gnn, weights: results/2026-12-11_phase2_body_gnn/island/weights.pt, max_iters: 20, scale_by: island}
+  # four aggregation steps (run `depth4`), island scale at evaluation
+  gnn_depth4_island: {kind: gnn, weights: results/2026-12-12_phase2_body_gnn/depth4/weights.pt, max_iters: 20, scale_by: island}
 scenes:
   stack20: {kind: stack, count: 20, reference: results/2026-12-11_phase1_reference/stack20}
   pile50:  {kind: voronoi_pile, count: 50, reference: results/2026-12-11_phase1_reference/pile50}

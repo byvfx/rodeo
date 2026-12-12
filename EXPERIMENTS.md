@@ -658,3 +658,32 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   steps per iteration, information crosses a 20-high chain slowly; the handoff's depth ablation tests it.
 - pile50 across six runs: creep 2–5 mm/s in five, 43 in one.
 - Next: stack20 at 60 and 100 iterations (does the creep go when the residual does?), then run `depth4`.
+
+## 2026-12-12 · Phase 2 · Longer budgets on the 20-stack, and four aggregation steps (run `depth4`)
+- Budgets: base weights, island scale, stack20 (20 bodies, 7,680 triangles), 240 steps, dt 1/120, one run
+  each: 60 iterations 1.7e-5 median residual, creep 3.3 mm/s, top drift 2.7 mm; 100 iterations 1.7e-5,
+  2.6 mm/s, 1.3 mm (20 iterations, many runs: 3.8e-4–5.7e-4, 12–23 mm/s, 2–13 mm; Newton 4.1e-8, 1.6 mm/s,
+  0.61 mm). The creep goes with the residual: confirmed as unfinished convergence. No output folder kept.
+- Run `depth4` of `configs/phase2_body_gnn.yaml` (`network.depth: 4`, all else as `base`, world scale in
+  training), output `results/2026-12-12_phase2_body_gnn/depth4/` (`metrics.json`, `training.png`); with
+  island scale it is solver `gnn_depth4_island` in `results/2026-12-11_phase2_start_scale/`. 100,000
+  iterations in 4,516 s, 0 bad states. RTX 4000 Ada Laptop, seed 0, 20 iterations at evaluation.
+- Median residual · creep (mm/s), island scale, three runs of depth4 against the base weights' runs:
+
+| scene | base, island scale | depth4, island scale |
+|---|---|---|
+| stack20 | 3.8e-4–5.7e-4 · 12–23 | 1.3e-4, 2.2e-4, 1.4e-4 · 12, 21, 15 |
+| pile50 | 6.1e-3–6.8e-3 · 2.0–2.2 | 3.1e-3, 2.7e-3, 3.3e-3 · 2.7, 3.1, 4.6 |
+| pile500 (one run) | 0.36, 0.21 · not at rest | 0.23 · not at rest |
+
+  With world scale (the run's own evaluation, one run): stack20 1.0e-4 · 6.8 with 0.80 mm top drift,
+  stack20y 7.4e-5 · 6.8 with 1.42 mm, stack5 4.5e-6, wall 7.9e-6, drop 3.7e-7, hulls50 7.1e-4, pile50
+  1.6e-2. Zero penetration in every run.
+- Reading: four aggregation steps lower the residual about 3 times on the 20-stack and 2 times on pile50,
+  repeatably, and do nothing for pile500 (traces from Newton states at step 200: 7.8 → 0.11 → 3.8e-3, as
+  for the base weights). The stack's creep is not repeatably better: 6.8 mm/s in one run, 12–21 in three.
+  A 3-fold lower residual at 20 iterations is not the 20-fold that 60 iterations give.
+- Per-step times of this run's evaluations (205–320 ms) are lower than the base network's earlier ones
+  although the network is deeper; timings between sessions are not comparable (seen before), not chased.
+- Gate: unchanged. No intersections; faster than block descent as a hybrid on two scenes of three; a
+  20-stack at rest in 20 iterations is not reached (needs about 60 with these weights).
