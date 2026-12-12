@@ -446,7 +446,7 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   monotone (one piece moving at 0.36 m/s at the end of the 30-iteration run, 3 mm/s at 20).
 - **Cost.** 16–19 ms per iteration whatever the scene (the one-body drop costs as much as the 50-piece pile):
   launch overhead, not arithmetic. With a fixed budget of 20 that is 285–381 ms per step, slower than the
-  Newton reference on five of the seven scenes. The solver has no stopping test yet, so easy steps pay for 20.
+  Newton reference on five of the seven scenes. The evaluation ran the full budget on every step (the solver's tolerance test was not used), so easy steps pay for 20.
 - **Against the gate** (20-stack and 500-piece pile at rest in ≤ 20 iterations, no intersections, lower
   residual per ms than block descent): intersections pass. Rest fails on the 20-stack and the 50-piece pile.
   Against block descent the network is ahead on the two 20-stacks and the wall (lower residual in a quarter to a
@@ -461,3 +461,51 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   Blender and Houdini rendered on the same GPU for a few minutes of the evaluation, hence medians.
   The trust ball limits any solver here to 4.25 mm of vertex motion per iteration, about 10 m/s at 20
   iterations; none of these scenes reaches it.
+
+## 2026-12-11 · Phase 2 · 500-piece pile: Newton, block descent, body network
+- `configs/phase2_pile500.yaml`, `experiments/phase2_pile500.py` (the Phase 1 benchmark loop; the network is
+  now a solver kind there), output `results/2026-12-11_phase2_pile500/` (`pile500/metrics.json`,
+  `pile500/residual.png`, `summary.md`; rollouts and videos not tracked). RTX 4000 Ada Laptop 12 GB, seed 0,
+  dt 1/120, 240 steps (2 s), contact and κ as in Phase 1. Scene: a 0.86 m box in 500 Voronoi cells (pieces
+  the size of pile50's), dropped from 8 layers of 8 × 8: 500 bodies, 100,660 vertices, 199,320 triangles.
+  Network: `base/weights.pt` of the previous entry, fixed 20 iterations. GPU memory 9.8 GB of 12.3 GB.
+- Rollouts. Every one completes with zero penetration.
+
+| solver | s per step | iterations per step | median residual | max residual | fastest piece in the last 0.5 s |
+|---|---:|---:|---:|---:|---:|
+| projected Newton (≤ 50, tol 1e-6) | 6.81 | 30.7 | 1.6e-6 | 2.9e2 | 0.86 m/s |
+| block descent (≤ 50, tol 1e-6) | 2.08 | 45.2 | 1.1e1 | 6.0e1 | 0.93 m/s |
+| body network (20) | 0.47 | 20 | 3.9e0 | 7.2e1 | 0.95 m/s |
+
+- **Cost.** This is where the small scenes' picture turns: Newton is 14 times dearer per step than at 50
+  pieces (222 ms per iteration), the network 1.3 times (24 ms per iteration). The network's step is 14 times
+  cheaper than Newton's and 4.4 times cheaper than block descent's.
+- **Convergence.** The network does not converge on this scene. Its median step-end residual is 3.9, six
+  orders above Newton's, and in the traces from identical states of the Newton rollout it stops reducing the
+  residual once the pile is forming: at steps 120 / 160 / 200 it sits at 43 / 8.0 / 8.5 after 20 iterations
+  and 33 / 34 / 9.7 after 60, where Newton reaches 2.6e-10 / 7.5e-12 / 7.6e-12 and block descent
+  0.23 / 5.6e-4 / 9.6e-7 in 60. More iterations do not help it. Block descent's own rollout is not
+  converged either (median 11): its states drift from Newton's, and it does better from Newton's states.
+- **Two things the traces point at, neither confirmed.** (1) The network's step start. At step 200 Newton
+  starts from a residual of 0.40; the network, after its move of every contacting body towards the inertial
+  target, starts from 7.8 and never gets back below that. That start is one of my design choices in the
+  previous entry. (2) Scale. Training piles had 4–30 pieces in 1–3 layers; this is 500 in 8, in one world
+  with a single step scale, while parts of the pile rest and others are still landing. The handoff's
+  per-island scale ablation is the test of that.
+- **The landing phase is hard for every solver.** In the traces at steps 20–80 none of the three gets the
+  residual below 0.4–8 in 60 iterations, Newton included (it stalls), and at step 20 all three stop at the
+  same 0.43. Not investigated; the Newton rollout's median stays small because most steps are not like that.
+- **The scene is not at rest after 2 s** in any rollout, the reference included (pieces still at 0.86 m/s; they
+  are dropped from 8 layers). So "settles" cannot be judged from this run; a longer one costs Newton
+  about 28 minutes per 2 s.
+- **Against the gate.** No intersections: passes. Rest within 20 iterations: fails, more clearly than on the
+  small scenes. Residual per ms against block descent: the network's rollout has the lower median residual
+  (3.9 against 11) at a quarter of the cost, but from identical states block descent reaches far lower
+  residuals given 60 iterations and the network does not, so this is not a win. The pure network as trained
+  remains a no-go; the result does say a solver with the network's per-step cost would matter at this size.
+- Caveats: one scene, one seed, one set of weights; 2 s only. The pieces come down as a bed two or three
+  deep over about 2 m, not a heap, so this is a wide shallow pile; a heaped one would need walls or a
+  narrower drop. Videos are Godot recordings of the three rollouts on one camera (`pile500_solvers.mp4`,
+  Blender and Godot transform checks pass on all three); the built-in renderer was skipped at this triangle
+  count. They were recorded with `tools/dcc/godot_all.ps1` of the `phase1-dcc` branch: this branch's older
+  copy wrote a 260-frame movie stuck on the first frame for one of the three.

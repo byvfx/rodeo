@@ -56,6 +56,12 @@ def make_solver(spec: dict, problem: AbdProblem, cfg: dict):
         opts = {k: spec.pop(k) for k in ("mode", "contact_edges", "length", "length_scale", "cap_scale") if k in spec}
         solver = PseudoNodeSolver(problem, net, **opts)
         return solver.solve_step, spec, solver.reset
+    if kind == "gnn":
+        from rodeo.nn.body_gnn import load_weights
+        from rodeo.solvers.body_gnn import BodyGNNSolver
+        network = load_weights(REPO / spec.pop("weights"))
+        solver = BodyGNNSolver(problem, network, scale_by=spec.pop("scale_by", "world"))
+        return solver.solve_step, spec, solver.reset
     raise ValueError(kind)
 
 
@@ -93,16 +99,19 @@ def rollout_metrics(bodies, out, dt, meta, problem):
     return m
 
 
-def main():
+def main(argv=None, default_config="configs/phase1_reference.yaml"):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--config", default=str(REPO / "configs/phase1_reference.yaml"))
+    ap.add_argument("--config", default=str(REPO / default_config))
     ap.add_argument("--scenes", default=None)
     ap.add_argument("--solvers", default=None)
     ap.add_argument("--out", default=None)
     ap.add_argument("--no-video", action="store_true")
     ap.add_argument("--summarize", action="store_true")
-    args = ap.parse_args()
+    ap.add_argument("--steps", type=int, default=None, help="override the config's step count (short probes)")
+    args = ap.parse_args(argv)
     cfg = yaml.safe_load(Path(args.config).read_text())
+    if args.steps is not None:
+        cfg["steps"] = args.steps
     out_root = Path(args.out) if args.out else REPO / "results" / f"{date.today().isoformat()}_{cfg['name']}"
     out_root.mkdir(parents=True, exist_ok=True)
     if args.summarize:
