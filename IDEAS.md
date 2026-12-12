@@ -19,3 +19,22 @@ Extending NeDO*. Touches: Python package `rbdnedo/`, `pyproject.toml`, `/mnt/c/r
 `tools/wsl/*.sh` and `CLAUDE.md`, the repo folder itself, result folder names stay as they are.
 Unchecked: whether `rodeo` is free on PyPI/GitHub (an older Python IDE used the name), so a published
 package may need `rbd-rodeo` or similar.
+
+## Spring and cone joints alongside glue (Phase 3 extension) · noted 2026-12-11
+
+Owner's suggestion while Phase 2 was training: besides breakable glue, support spring joints and cone
+(cone-twist) joints.
+
+- Spring: the glue energy with a rest length, optional damping and no break rule; nearly free once glue
+  exists (glue is a zero-rest-length spring that can break).
+- Cone: a stiff pin at the anchor plus a one-sided penalty on the angle between the two bodies' joint axes
+  beyond the cone angle, optionally a twist limit. Body axes are rows of A in ABD, so the angle is cheap.
+  A new energy: gradient, Hessian, finite-difference checks and unit tests first, as for every energy.
+- Why it fits: Houdini's Bullet constraint networks use the same types (glue, soft, cone twist), so the
+  Phase 4 SOP could read them from one constraint network and the A/B against Bullet covers them. The
+  usual destruction use is glue that turns into a soft or cone constraint when it breaks (rebar holding
+  concrete), plus hinged or hanging props.
+- Cost: the reference solvers take new energies directly; the body network would need joints as a second
+  edge type and retraining with jointed scenes.
+- Not scheduled. Decide when Phase 3 starts: it widens Phase 3's scope beyond the handoff (glue with an
+  optional angular term).
