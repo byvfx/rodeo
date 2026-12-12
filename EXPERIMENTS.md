@@ -739,3 +739,35 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   is worse than big4.
 - Gate: unchanged. Training-set changes (island scale, larger scenes, fresh scenes) and depth 4 together
   moved the 20-stack residual about 3 times and the creep about 3 times; the gate needs about 20 times.
+
+## 2026-12-12 · Phase 2 gate · Closing run: hybrid with the `fresh4` weights; owner accepts the hybrid
+- `configs/phase2_gate.yaml`, `experiments/phase2_gate.py`, output `results/2026-12-12_phase2_gate/`
+  (`summary.md`, per scene `metrics.json`, `residual.png`, one mp4 per solver; `<scene>_gate.mp4` shows block
+  descent 50, network 20 and hybrid 20+10 side by side). Weights
+  `results/2026-12-12_phase2_body_gnn/fresh4/weights.pt`, step scale per island. 240 steps, dt 1/120, seed 0,
+  one run each, RTX 4000 Ada Laptop. stack20 20 bodies / 7,680 triangles, pile50 50 / 18,874, pile500
+  500 / 199,320.
+- Mean ms per step · mean iterations · median residual · creep (mm/s); top drift (mm) for the stack:
+
+| solver | stack20 | pile50 | pile500 |
+|---|---|---|---|
+| block descent, cap 50 | 3583 · 49.8 · 4.1e-3 · 0.3; 0.26 | 694 · 24.8 · 9.3e-7 · 223 | 2335 · 45.1 · 2.2e-2 · 1035 |
+| block descent, cap 20 | 3974 · 19.9 · 8.4e-3 · 0.1; 0.01 | 480 · 18.0 · 9.8e-6 · 138 | 993 · 18.7 · 7.1 · 1372 |
+| network, 20 | 226 · 20 · 1.6e-4 · 7.2; 5.60 | 245 · 20 · 8.5e-4 · 19 | 691 · 20 · 1.9e-1 · 869 |
+| hybrid, 20 + up to 5 | 549 · 25.0 · 5.9e-5 · 11.4; 1.97 | 345 · 23.8 · 9.6e-7 · 8.9 | 918 · 24.6 · 4.2e-2 · 867 |
+| hybrid, 20 + up to 10 | 860 · 30.0 · 2.4e-5 · 5.3; 3.61 | 386 · 25.4 · 7.8e-7 · 4.7 | 1147 · 29.0 · 1.7e-2 · 1464 |
+
+  Zero penetration in every run.
+- Gate criteria: (1) zero intersections: met. (2) Lower residual per ms than block descent: met by the
+  hybrid on all three scenes (stack20 70 to 170 times lower residual in 4 to 7 times less time than block
+  descent at cap 50; pile50 the same residual in half the time; pile500 the same residual in half the
+  time). (3) A 20-stack and a 500-pile at rest with no creep in 20 iterations: not met. The stack creeps
+  5–11 mm/s with 2–4 mm top drift in the hybrid (Newton 1.6 mm/s, 0.61 mm; block descent alone holds it
+  at 0.1–0.3 mm/s but at a 100 times higher residual and 4 to 7 times the cost); pile500 is not at rest in
+  2 s with any solver, Newton included.
+- Block descent's stack20 time (3.6–4.0 s per step, cap 20 slower than cap 50) is out of line with the
+  earlier session (block10 2.4 s); timings are single runs and not comparable between sessions.
+- Owner decision, 2026-12-12: the network alone is a no-go at 20 iterations; the hybrid is accepted as the
+  Phase 2 result (HANDOFF's fallback), `fresh4` weights as default, fresh training scenes kept for later
+  retraining. Phase 2 closed; Phase 3 next. Carried forward: stack creep in the hybrid, run-to-run
+  non-reproducibility, the start move's stretch artifact, a longer pile500 run to judge rest.

@@ -263,6 +263,11 @@ rodeo/                      # checkout folder (was rbd-nedo/)
 
 **If no-go:** ship a **hybrid** where the GNN provides warm-start iterations and a few block-descent iterations finish each step. Measure whether it is still faster than block descent alone.
 
+**Gate outcome, 2026-12-12 (owner decision): no-go for the network alone, hybrid accepted.** Zero intersections and
+residual per ms are met by the hybrid (20 network iterations, then up to 5–10 block-descent iterations, step
+scale per contact island, weights of run `fresh4`); the 20-stack still creeps 5–11 mm/s at this budget.
+Numbers and videos: `results/2026-12-12_phase2_gate/`, EXPERIMENTS.md of the same date.
+
 ### Phase 3: glue fracture
 
 - Voronoi pre-fracture.
