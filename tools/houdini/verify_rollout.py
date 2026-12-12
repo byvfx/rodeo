@@ -175,6 +175,9 @@ def render(geo, data, out_dir, name, size):
     fill.parm("light_intensity").set(0.55)
     hou.node("/obj").layoutChildren()
     frames_dir = out_dir / f"{name}_frames"
+    # A run that failed while encoding leaves its frames behind; a shorter rollout rendered over them would
+    # get the old tail appended. Start from an empty folder.
+    shutil.rmtree(frames_dir, ignore_errors=True)
     frames_dir.mkdir(parents=True, exist_ok=True)
     rop = hou.node("/out").createNode("opengl", "viewport_video")
     rop.parm("camera").set(cam.path())

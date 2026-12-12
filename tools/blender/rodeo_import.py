@@ -25,6 +25,7 @@ import argparse
 import colorsys
 import importlib.util
 import json
+import math
 import shutil
 import subprocess
 import sys
@@ -201,6 +202,12 @@ def build_stage(points, size):
     return ground
 
 
+def scene_rate(fps):
+    """Blender's (fps, fps_base) for a rate that need not be whole: the scene plays at fps / fps_base."""
+    whole = max(1, math.ceil(fps - 1e-9))
+    return whole, whole / fps
+
+
 def render(out_path, size, samples, fps, title, still=None):
     scene = bpy.context.scene
     for engine in ("BLENDER_EEVEE", "BLENDER_EEVEE_NEXT"):
@@ -220,6 +227,9 @@ def render(out_path, size, samples, fps, title, still=None):
         bpy.ops.render.render(write_still=True)
         return out_path.with_suffix(".png")
     frames_dir = out_path.with_name(out_path.stem + "_frames")
+    # A run that failed while encoding leaves its frames behind; a shorter rollout rendered over them would
+    # get the old tail appended. Start from an empty folder.
+    shutil.rmtree(frames_dir, ignore_errors=True)
     frames_dir.mkdir(parents=True, exist_ok=True)
     scene.render.filepath = str(frames_dir / "f_")
     bpy.ops.render.render(animation=True)
@@ -310,7 +320,7 @@ def main(argv):
     data = load(npz)
     count = len(data["p"])
     scene = bpy.context.scene
-    scene.render.fps, scene.render.fps_base = int(round(float(data["fps"]))), 1.0
+    scene.render.fps, scene.render.fps_base = scene_rate(float(data["fps"]))
     scene.frame_start, scene.frame_end = 1, count
     scene.render.resolution_x, scene.render.resolution_y = size
     rotations = nearest_rotation(data["A"])
