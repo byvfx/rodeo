@@ -5,6 +5,7 @@
 #   all_scenes_newton.mp4  the seven reference scenes in one grid
 param([string]$Root = "results/2026-12-11_phase1_dcc")
 $repo = (Resolve-Path "$PSScriptRoot/../..").Path
+if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { "FAILED: ffmpeg not found on PATH; it writes the videos"; exit 1 }
 $ref = "$repo/$Root/blender/reference"
 $avbd = "$repo/$Root/blender/avbd"
 $out = "$repo/$Root/compare"

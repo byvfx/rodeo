@@ -12,6 +12,7 @@ param(
 $repo = (Resolve-Path "$PSScriptRoot/../..").Path
 $godot = (Get-Command godot_console -ErrorAction SilentlyContinue).Source
 if (-not $godot) { throw "godot_console not found on PATH" }
+if ($Movies -and -not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { "FAILED: ffmpeg not found on PATH; it encodes the movies (or leave out -Movies)"; exit 1 }
 $dir = "$repo/$Out/$Set"
 New-Item -ItemType Directory -Force $dir | Out-Null
 $failed = @()

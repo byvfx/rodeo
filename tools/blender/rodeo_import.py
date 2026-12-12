@@ -208,6 +208,14 @@ def scene_rate(fps):
     return whole, whole / fps
 
 
+def find_ffmpeg():
+    """Path of ffmpeg, which turns the rendered frames into the video; without it --render cannot deliver."""
+    ffmpeg = shutil.which("ffmpeg")
+    if ffmpeg is None:
+        raise RuntimeError("ffmpeg was not found on PATH: --render needs it to write the video")
+    return ffmpeg
+
+
 def render(out_path, size, samples, fps, title, still=None):
     scene = bpy.context.scene
     for engine in ("BLENDER_EEVEE", "BLENDER_EEVEE_NEXT"):
@@ -233,9 +241,7 @@ def render(out_path, size, samples, fps, title, still=None):
     frames_dir.mkdir(parents=True, exist_ok=True)
     scene.render.filepath = str(frames_dir / "f_")
     bpy.ops.render.render(animation=True)
-    ffmpeg = shutil.which("ffmpeg")
-    if ffmpeg is None:
-        return None
+    ffmpeg = find_ffmpeg()
     command = [ffmpeg, "-y", "-loglevel", "error", "-framerate", str(fps), "-start_number", "1",
                "-i", str(frames_dir / "f_%04d.png")]
     font = Path("C:/Windows/Fonts/segoeui.ttf")
@@ -316,6 +322,9 @@ def main(argv):
     name = args.name or f"{npz.parent.name}_{npz.stem}"
     size = tuple(int(v) for v in args.size.split("x"))
 
+    if args.render and args.still is None:
+        find_ffmpeg()   # fail now, not after the whole render
+
     bpy.ops.wm.read_factory_settings(use_empty=True)
     data = load(npz)
     count = len(data["p"])
@@ -351,7 +360,7 @@ def main(argv):
     if args.render or args.still is not None:
         picture = render(out_dir / f"{name}.mp4", size, args.samples, float(data["fps"]), args.title,
                          still=args.still)
-        report["still" if args.still is not None else "video"] = None if picture is None else picture.name
+        report["still" if args.still is not None else "video"] = picture.name
     (out_dir / f"{name}_blender_check.json").write_text(json.dumps(report, indent=2))
     print(json.dumps(report, indent=2))
     return 0 if report["passed"] else 1

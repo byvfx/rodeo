@@ -203,10 +203,16 @@ def _look_at(eye, target):
                         (eye[0], eye[1], eye[2], 1)))
 
 
-def encode(frames_dir, out_path, fps):
+def find_ffmpeg():
+    """Path of ffmpeg, which turns the rendered frames into the video; without it --render cannot deliver."""
     ffmpeg = shutil.which("ffmpeg")
     if ffmpeg is None:
-        return None
+        raise RuntimeError("ffmpeg was not found on PATH: --render needs it to write the video")
+    return ffmpeg
+
+
+def encode(frames_dir, out_path, fps):
+    ffmpeg = find_ffmpeg()
     # Encode to a side file and move it into place on success: a failed encode must neither leave a partial
     # video under the final name nor destroy the one from an earlier run.
     partial = out_path.with_name(out_path.stem + ".partial" + out_path.suffix)
@@ -233,6 +239,8 @@ def main():
     args = ap.parse_args()
     npz = args.npz.resolve()
     data = {k: v for k, v in np.load(npz, allow_pickle=False).items()}
+    if args.render:
+        find_ffmpeg()   # fail now, not after the whole render
     name = args.name or f"{npz.parent.name}_{npz.stem}"
     args.out_dir.mkdir(parents=True, exist_ok=True)
     count = len(data["p"])
@@ -255,9 +263,8 @@ def main():
         size = tuple(int(v) for v in args.size.split("x"))
         frames_dir = render(geo, data, args.out_dir, name, size)
         video = encode(frames_dir, args.out_dir / f"{name}.mp4", float(data["fps"]))
-        report["video"] = None if video is None else video.name
-        if video is not None:
-            shutil.rmtree(frames_dir)
+        report["video"] = video.name
+        shutil.rmtree(frames_dir)
     hou.hipFile.save(str(args.out_dir / f"{name}.hip").replace("\\", "/"))
     (args.out_dir / f"{name}_houdini_check.json").write_text(json.dumps(report, indent=2))
     print(json.dumps(report, indent=2))

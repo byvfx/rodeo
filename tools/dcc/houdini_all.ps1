@@ -11,6 +11,7 @@ $Solvers = $Solvers | ForEach-Object { $_ -split "," }   # `pwsh -File` passes a
 $hython = Get-ChildItem "C:/Program Files/Side Effects Software/Houdini */bin/hython.exe" |
     Sort-Object FullName | Select-Object -Last 1
 if (-not $hython) { throw "hython.exe not found" }
+if (-not $NoRender -and -not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { "FAILED: ffmpeg not found on PATH; it writes the videos (or pass -NoRender)"; exit 1 }
 $failed = @()
 $checked = 0
 foreach ($scene in Get-ChildItem "$repo/$Source" -Directory) {
@@ -35,7 +36,10 @@ foreach ($scene in Get-ChildItem "$repo/$Source" -Directory) {
         }
         $passed = $false
         try { $passed = (Get-Content $report -Raw | ConvertFrom-Json).passed -eq $true } catch { }
-        if ($code -ne 0 -or -not $passed) { $failed += "$($scene.Name)/$solver"; $lines | Select-Object -Last 8 }
+        # A pass also needs the video the run was asked for to be on disk.
+        $noVideo = -not $NoRender -and -not (Test-Path "$repo/$Out/$($scene.Name)_$solver.mp4")
+        if ($noVideo) { "  missing: $($scene.Name)_$solver.mp4" }
+        if ($code -ne 0 -or -not $passed -or $noVideo) { $failed += "$($scene.Name)/$solver"; $lines | Select-Object -Last 8 }
     }
 }
 if ($checked -eq 0) { "FAILED: no rollouts found for solvers '$($Solvers -join ',')' under $Source; nothing was checked"; exit 1 }

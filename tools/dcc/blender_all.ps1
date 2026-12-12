@@ -13,6 +13,7 @@ $repo = (Resolve-Path "$PSScriptRoot/../..").Path
 $blender = Get-ChildItem "C:/Program Files/Blender Foundation/Blender */blender.exe" |
     Sort-Object { [version]($_.Directory.Name -replace '[^0-9.]') } | Select-Object -Last 1
 if (-not $blender) { throw "blender.exe not found" }
+if (-not $NoRender -and -not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { "FAILED: ffmpeg not found on PATH; it writes the videos (or pass -NoRender)"; exit 1 }
 $reference = "$repo/results/2026-12-11_phase1_reference"
 $labels = @{
     newton = "projected Newton (reference)"; block = "block descent (VBD-style, 50 it cap)"
@@ -83,7 +84,10 @@ foreach ($job in $jobs) {
     }
     $passed = $false
     try { $passed = (Get-Content $report -Raw | ConvertFrom-Json).passed -eq $true } catch { }
-    if ($code -ne 0 -or -not $passed) { $failed += $job.Name; $lines | Select-Object -Last 8 }
+    # A pass also needs everything the run was asked for (the video above all) to be on disk.
+    $missing = @($needed | Where-Object { -not (Test-Path $_) } | Split-Path -Leaf)
+    if ($missing) { "  missing: $($missing -join ', ')" }
+    if ($code -ne 0 -or -not $passed -or $missing) { $failed += $job.Name; $lines | Select-Object -Last 8 }
 }
 if ($failed) { "FAILED: $($failed -join ', ')"; exit 1 }
 "all passed: $($jobs.Count - $cachedCount) checked now, $cachedCount already done"
