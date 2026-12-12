@@ -18,9 +18,9 @@ EDGE_FRACTION = 0.35      # triangle edge â‰¤ this fraction of a piece's size (â
 MIN_GAP = 0.0022          # start gaps just outside the 2 mm contact radius
 
 
-def random_stack(rng: np.random.Generator, count: int | None = None) -> tuple[list[Mesh], dict]:
+def random_stack(rng: np.random.Generator, count: int | None = None, max_count: int = 20) -> tuple[list[Mesh], dict]:
     """Boxes of varying size stacked on the ground, with random yaw and small sideways offsets."""
-    count = int(rng.integers(2, 21)) if count is None else count
+    count = int(rng.integers(2, max_count + 1)) if count is None else count
     size = rng.uniform(0.06, 0.2)
     gap = rng.uniform(MIN_GAP, 0.004)
     yaw_max = rng.choice([0.0, 3.0, 15.0])
@@ -43,10 +43,10 @@ def random_wall(rng: np.random.Generator) -> tuple[list[Mesh], dict]:
     return meshes, {"kind": "wall", "rows": rows, "cols": cols}
 
 
-def random_pile(rng: np.random.Generator) -> tuple[list[Mesh], dict]:
+def random_pile(rng: np.random.Generator, max_count: int = 30, max_layers: int = 3) -> tuple[list[Mesh], dict]:
     """Convex rubble (random hulls or Voronoi cells of a box) dropped from a low grid."""
-    count = int(rng.integers(4, 31))
-    layers = int(rng.integers(1, 4))
+    count = int(rng.integers(4, max_count + 1))
+    layers = int(rng.integers(1, max_layers + 1))
     if rng.random() < 0.6:
         radius = rng.uniform(0.04, 0.09)
         pieces = [random_convex(rng, radius, max_edge=0.6 * radius) for _ in range(count)]
@@ -81,9 +81,16 @@ GENERATORS = (("stack", 0.4, random_stack), ("wall", 0.15, random_wall), ("pile"
               ("drop", 0.15, random_drop))
 
 
-def random_world(rng: np.random.Generator) -> tuple[list[Mesh], dict]:
+def random_world(rng: np.random.Generator, *, stack_max: int = 20, pile_max: int = 30,
+                 pile_layers_max: int = 3) -> tuple[list[Mesh], dict]:
+    """One random scene. The size limits default to the first training runs' (same random stream)."""
     weights = np.array([w for _, w, _ in GENERATORS])
-    return GENERATORS[int(rng.choice(len(GENERATORS), p=weights / weights.sum()))][2](rng)
+    name, _, make = GENERATORS[int(rng.choice(len(GENERATORS), p=weights / weights.sum()))]
+    if name == "stack":
+        return make(rng, max_count=stack_max)
+    if name == "pile":
+        return make(rng, max_count=pile_max, max_layers=pile_layers_max)
+    return make(rng)
 
 
 def pack_worlds(worlds: list[tuple[list[Mesh], dict]], spacing: float = 2.0) -> tuple[list[Mesh], np.ndarray, list[dict]]:

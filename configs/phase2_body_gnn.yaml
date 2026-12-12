@@ -59,5 +59,17 @@ runs:                    # named overrides of the sections above
   base: {}
   island: {train: {scale_by: island}}      # handoff ablation: one step scale per contact island
   depth4: {network: {depth: 4}}             # handoff ablation: aggregation steps 2 -> 4
+  # larger training scenes on top of depth4: stacks to 40 boxes, piles to 120 pieces in up to 6 layers
+  big4: {network: {depth: 4}, train: {stack_max: 40, pile_max: 120, pile_layers_max: 6, spacing: 3.0}}
+  # big4 with fresh scenes: one of the two batches is replaced every 5,000 iterations (22 batches in all)
+  fresh4: {network: {depth: 4}, train: {stack_max: 40, pile_max: 120, pile_layers_max: 6, spacing: 3.0, refresh_every: 5000}}
+  smoke_fresh4:
+    network: {depth: 4}
+    train: {iterations: 1500, batches: 2, worlds: 16, horizon_unlock: 150, save_every: 1500, log_every: 100,
+            stack_max: 40, pile_max: 120, pile_layers_max: 6, spacing: 3.0, refresh_every: 300}
+  smoke_big4:
+    network: {depth: 4}
+    train: {iterations: 1500, batches: 1, worlds: 16, horizon_unlock: 150, save_every: 1500, log_every: 100,
+            stack_max: 40, pile_max: 120, pile_layers_max: 6, spacing: 3.0}
   smoke_island:
     train: {iterations: 3000, batches: 1, worlds: 8, horizon_unlock: 300, save_every: 1500, log_every: 100, scale_by: island}

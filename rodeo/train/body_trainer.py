@@ -37,6 +37,10 @@ class TrainConfig:
     batches: int = 2                        # packed problems, visited round-robin
     worlds: int = 16                        # scenes per batch
     spacing: float = 2.0                    # grid pitch between worlds [m]
+    stack_max: int = 20                     # largest random stack [boxes]
+    pile_max: int = 30                      # largest random pile [pieces]
+    pile_layers_max: int = 3                # most drop layers of a random pile
+    refresh_every: int = 0                  # iterations between replacing one batch by fresh scenes (0: never)
     density: tuple[float, float] = (300.0, 3000.0)     # per world, log-uniform [kg/m³]
     budgets: tuple[int, ...] = (10, 20, 30)
     horizons: tuple[int, ...] = (1, 2, 4, 8, 16, 32, 64, 128)
@@ -98,7 +102,8 @@ class WorldBatch:
         self.cfg = cfg
         self.rng = np.random.default_rng(seed)
         self.generator = torch.Generator(device=device).manual_seed(seed)
-        worlds = [random_world(self.rng) for _ in range(cfg.worlds)]
+        worlds = [random_world(self.rng, stack_max=cfg.stack_max, pile_max=cfg.pile_max,
+                               pile_layers_max=cfg.pile_layers_max) for _ in range(cfg.worlds)]
         meshes, world, self.metas = pack_worlds(worlds, cfg.spacing)
         low, high = cfg.density
         density_world = np.exp(self.rng.uniform(math.log(low), math.log(high), cfg.worlds))
@@ -217,6 +222,15 @@ def train(network: BodyGNN, params: AbdParams, cfg: TrainConfig, out_dir, *, on_
         for optimizer in optimizers:
             for group in optimizer.param_groups:
                 group["lr"] = rate
+        if cfg.refresh_every and step % cfg.refresh_every == 0 and step < cfg.iterations:
+            count = step // cfg.refresh_every
+            index = count % len(batches)
+            batches[index] = None       # release the old problem before building the new one
+            torch.cuda.empty_cache()
+            batches[index] = WorldBatch(network, params, cfg, cfg.seed * 1000 + len(batches) + count - 1)
+            b = batches[index]
+            log(json.dumps({"event": "refresh", "step": step, "batch": index, "bodies": b.bodies.num_bodies,
+                            "triangles": len(b.bodies.faces), "kinds": [m["kind"] for m in b.metas]}))
         contributing = batches[step % len(batches)].train_iteration(step, tally)
         grads = [p.grad for p in parameters if p.grad is not None]
         if contributing and all(bool(torch.isfinite(g).all()) for g in grads):

@@ -12,13 +12,14 @@ import numpy as np  # noqa: E402
 
 COLORS = {"newton": "#1f77b4", "block": "#ff7f0e", "nedo_points": "#2ca02c", "nedo_raw": "#d62728",
           "nedo_balanced": "#9467bd", "gnn": "#8c564b", "gnn_nostart": "#e377c2", "gnn_island": "#17becf",
-          "gnn_island_nostart": "#bcbd22", "gnn_island_trained": "#2ca02c", "gnn_depth4_island": "#d62728"}
+          "gnn_island_nostart": "#bcbd22", "gnn_island_trained": "#2ca02c", "gnn_depth4_island": "#d62728", "gnn_big4_island": "#7f7f7f"}
 LABELS = {"newton": "Projected Newton", "block": "Block descent", "nedo_points": "NeDO zero-shot (frame points)",
           "nedo_raw": "NeDO zero-shot (raw q rows)", "nedo_balanced": "NeDO zero-shot (balanced frame points)", "gnn": "Body network",
           "gnn_nostart": "Body network, no start move", "gnn_island": "Body network, island scale",
           "gnn_island_nostart": "Body network, island scale, no start move",
           "gnn_island_trained": "Body network trained with island scale",
-          "gnn_depth4_island": "Body network, 4 aggregation steps, island scale"}
+          "gnn_depth4_island": "Body network, 4 aggregation steps, island scale",
+          "gnn_big4_island": "Body network, 4 steps, larger training scenes, island scale"}
 
 
 def _fmt(v, spec):
