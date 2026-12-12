@@ -1,0 +1,38 @@
+# Phase 3, first step: glue and spring constraints with the reference solvers (no network yet).
+# Scenes: a Voronoi-fractured wall, glued across every gap and pinned at its base, hit by a ball; the same
+# wall with unbreakable glue; a rig of boxes on springs. Run: python experiments/phase3_glue.py
+name: phase3_glue
+seed: 0
+fps: 120                 # dt = 1/fps
+steps: 240               # 2 s
+density: 1000.0
+gravity: 9.81
+kappa: 1.0e8             # orthogonality stiffness [Pa]
+contact:
+  radius: 0.002
+  stiffness: 1.0e5
+  friction: 0.6
+  query_radius: 0.01
+  dat_gamma: 0.85
+  ee_mollifier: 1.0e-3
+lagged_friction: true
+save_stride: 2           # stored frames at 60 fps
+solvers:
+  newton: {kind: newton, max_iters: 50, rel_tol: 1.0e-6}
+  block:  {kind: block, max_iters: 50, rel_tol: 1.0e-6}
+scenes:
+  wall_break:
+    kind: glued_wall
+    args: {count: 60, ball_speed: 6.0}
+    constraints:
+      glue: {stiffness_per_area: 2.0e8, strength_per_area: 2.0e4, pin_strength_factor: 4.0}   # N/m³, Pa
+  wall_hold:
+    kind: glued_wall
+    args: {count: 60, ball_speed: 6.0}
+    constraints:
+      glue: {stiffness_per_area: 2.0e8}                      # no strength: never breaks
+  springs:
+    kind: spring_rig
+    args: {}
+    constraints:
+      spring: {stiffness: 400.0, damping: 2.0}               # N/m, N·s/m

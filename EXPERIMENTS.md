@@ -771,3 +771,40 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   Phase 2 result (HANDOFF's fallback), `fresh4` weights as default, fresh training scenes kept for later
   retraining. Phase 2 closed; Phase 3 next. Carried forward: stack creep in the hybrid, run-to-run
   non-reproducibility, the start move's stretch artifact, a longer pile500 run to judge rest.
+
+## 2026-12-12 · Phase 3 · Glue and spring constraints, reference solvers
+- Branch `phase3-constraints`. Energy `rodeo/constraints/anchor.py` (position term with rest length, damping,
+  rotation term, world anchors; breaking between steps on force or torque; feedback force, distance, torque,
+  angle), added to the step energy in `AbdProblem`. `tests/test_constraints.py`: gradient and Hessian against
+  finite differences, PSD projection, rigid-motion invariance, breaking, and with Newton: static stretch
+  m·g/k, the implicit-Euler period, a glued pair that holds or breaks. 55 tests pass (11 new).
+- `configs/phase3_glue.yaml`, `experiments/phase3_glue.py`, output `results/2026-12-12_phase3_glue/`
+  (`summary.md`, per scene `metrics.json`, `constraints.png`, mp4 and npz per solver). Scenes
+  (`rodeo/scenes/fracture.py`): a 60-piece Voronoi slab 1.2 × 0.8 × 0.12 m with 5 mm gaps, glued across
+  every gap (stiffness 2e8 N/m³ of facing area) and to the ground at its base, hit by a 12.6 kg ball at
+  6 m/s, with glue strength 20 kPa (`wall_break`) or none (`wall_hold`); seven boxes on springs
+  (400 N/m, 2 N·s/m). 240 steps, dt 1/120, seed 0, one run each, RTX 4000 Ada Laptop.
+
+| scene | bodies · triangles · constraints | solver | ms/step | iterations | median residual | broken | largest stretch of an intact bond |
+|---|---|---|---|---|---|---|---|
+| wall_break | 61 · 31,050 · 225 | Newton | 275 | 6.8 | 9.4e-8 | 115 | 0.39 mm |
+| wall_break | | block descent | 1886 | 50.0 | 2.6e-2 | 118 | 0.27 mm |
+| wall_hold | 61 · 31,050 · 225 | Newton | 151 | 4.0 | 2.0e-8 | 0 | 0.72 mm |
+| wall_hold | | block descent | 1651 | 50.0 | 1.8e-2 | 0 | 0.79 mm |
+| springs | 7 · 84 · 7 | Newton | 626 | 13.6 | 4.2e-8 | 0 | (springs: 229 mm) |
+| springs | | block descent | 763 | 16.1 | 4.7e-7 | 0 | (229 mm) |
+
+  Zero penetration in every run.
+- Glue holds and breaks as built, but `wall_break` is not yet a convincing break: half the bonds break at
+  impact (first at step 5) and the loose pieces stay stacked where they were, the ball bounces off.
+- Limit 1, hard impacts: with a 21 kg ball at 12 m/s Newton stalls at impact (line search fails), pairs end
+  at zero distance, the truncation fraction drops to 1e-7 and from step ~85 nothing moves (the wall hangs
+  in the air). Probes over 120 steps (speed · strength → bonds left · stalled steps): 6 m/s · 20 kPa →
+  110 · 2; 8 · 20 → 45 · 11; 5 · 10 → 42 · 3; 8 · 40 → 210 · 2. The penalty contact (stiffness 1e5, radius
+  2 mm) cannot absorb the impact energy; contact is then held by truncation alone. To fix before the
+  impact tests of the handoff (glass drop, slab under a weight).
+- Limit 2, block descent with glue: 50 iterations per step and a residual 1e5 to 1e6 times Newton's on
+  both wall scenes (without glue it converged in 20–45 on piles). Matters for the hybrid, whose last
+  iterations are block descent.
+- Per-step time of the 7-body spring rig (626 ms) is out of line with its size; not looked at.
+- Next: the two limits; then glue edges as network input and retraining; then hard and soft constraints.

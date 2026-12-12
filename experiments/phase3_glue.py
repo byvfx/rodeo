@@ -1,0 +1,170 @@
+"""Phase 3, first step: glue and spring constraints with the reference solvers.
+
+    python experiments/phase3_glue.py [--scenes a,b] [--solvers x,y] [--no-video] [--steps N]
+
+Per scene and solver: the rollout (npz + mp4), the usual rollout metrics, and the constraint record: how many
+constraints broke at which step, and the largest force and anchor distance among the intact ones.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+from datetime import date
+from pathlib import Path
+
+import numpy as np
+import torch
+import yaml
+
+REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from phase1_reference import make_solver, rollout_metrics  # noqa: E402
+from rodeo.abd.bodies import AffineBodies  # noqa: E402
+from rodeo.abd.energy_orth import orth_residual  # noqa: E402
+from rodeo.contact.nedo_bridge import ContactParams  # noqa: E402
+from rodeo.io.export import save_rollout  # noqa: E402
+from rodeo.scenes import fracture  # noqa: E402
+from rodeo.solvers.problem import AbdParams, AbdProblem  # noqa: E402
+from rodeo.solvers.simulate import simulate  # noqa: E402
+
+SCENE_KINDS = {"glued_wall": fracture.glued_wall, "spring_rig": fracture.spring_rig}
+
+
+def plot_constraints(record, path):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    fig, axes = plt.subplots(1, 2, figsize=(11, 3.6))
+    for name, m in record["rollouts"].items():
+        c = m.get("constraints")
+        if not c:
+            continue
+        t = np.arange(1, len(c["active"]) + 1) * record["dt"]
+        axes[0].plot(t, c["active"], label=name)
+        axes[1].plot(t, np.array(c["distance_max_mm"]), label=name)
+    axes[0].set(xlabel="time [s]", ylabel="intact constraints", title=record["scene"])
+    axes[1].set(xlabel="time [s]", ylabel="largest anchor distance, intact [mm]", yscale="log")
+    axes[0].legend()
+    fig.tight_layout()
+    fig.savefig(path, dpi=120)
+    plt.close(fig)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--config", default=str(REPO / "configs/phase3_glue.yaml"))
+    ap.add_argument("--scenes", default=None)
+    ap.add_argument("--solvers", default=None)
+    ap.add_argument("--out", default=None)
+    ap.add_argument("--no-video", action="store_true")
+    ap.add_argument("--steps", type=int, default=None)
+    args = ap.parse_args(argv)
+    cfg = yaml.safe_load(Path(args.config).read_text())
+    if args.steps is not None:
+        cfg["steps"] = args.steps
+    out_root = Path(args.out) if args.out else REPO / "results" / f"{date.today().isoformat()}_{cfg['name']}"
+    out_root.mkdir(parents=True, exist_ok=True)
+    scenes = args.scenes.split(",") if args.scenes else list(cfg["scenes"])
+    solvers = args.solvers.split(",") if args.solvers else list(cfg["solvers"])
+    dt = 1.0 / cfg["fps"]
+    torch.manual_seed(cfg["seed"])
+    np.random.seed(cfg["seed"])
+    gpu = torch.cuda.get_device_name(0)
+    rows = []
+
+    for scene in scenes:
+        spec = cfg["scenes"][scene]
+        meshes, meta = SCENE_KINDS[spec["kind"]](seed=cfg["seed"], **spec.get("args", {}))
+        bodies, q0 = AffineBodies.from_meshes(meshes, density=meta.get("density", float(cfg["density"])),
+                                              device="cuda", dtype=torch.float64)
+        v0 = torch.zeros_like(q0)
+        if "velocity" in meta:
+            v0[:, 0] = torch.as_tensor(meta["velocity"], dtype=q0.dtype, device=q0.device)
+        params = AbdParams(dt=dt, gravity=float(cfg["gravity"]), kappa=float(cfg["kappa"]),
+                           lagged_friction=bool(cfg["lagged_friction"]),
+                           contact=ContactParams(**{k: float(v) for k, v in cfg["contact"].items()}))
+        sdir = out_root / scene
+        sdir.mkdir(exist_ok=True)
+        mpath = sdir / "metrics.json"
+        record = json.loads(mpath.read_text()) if mpath.exists() else {}
+        count = len(fracture.make_constraints(q0, meta, spec["constraints"]))
+        record.update({"scene": scene, "bodies": bodies.num_bodies, "vertices": len(bodies.xbar),
+                       "triangles": len(bodies.faces), "constraints": count, "dt": dt, "steps": cfg["steps"],
+                       "gpu": gpu, "contact": cfg["contact"], "kappa": float(cfg["kappa"]), "seed": cfg["seed"],
+                       "constraint_parameters": spec["constraints"]})
+        record.setdefault("rollouts", {})
+        print(f"=== {scene}: {bodies.num_bodies} bodies, {len(bodies.faces)} tris, {count} constraints", flush=True)
+
+        def stop_if(q):
+            if float(orth_residual(q).max()) > 5.0:
+                return "deformed (orth > 5)"
+            if float(q[:, 0].abs().max()) > 100.0:
+                return "flew away"
+            return None
+
+        for name in solvers:
+            cs = fracture.make_constraints(q0, meta, spec["constraints"])
+            problem = AbdProblem(bodies, q0, params, cs)
+            solve, kw, _ = make_solver(cfg["solvers"][name], problem, cfg)
+            series = {"active": [], "force_max": [], "distance_max_mm": []}
+            active_frames = [cs.active.cpu().numpy().copy()]
+
+            def on_step(step, q, log):
+                # called after the step and its breaks: measure the constraints still intact
+                d, _, _, _ = cs._state(q)
+                r = d.norm(dim=1)
+                on = cs.active
+                force = (cs.stiffness * (r - cs.rest_length).abs())[on]
+                series["active"].append(int(on.sum()))
+                series["force_max"].append(float(force.max()) if len(force) else 0.0)
+                series["distance_max_mm"].append(float((r - cs.rest_length).abs()[on].max()) * 1e3 if len(force) else 0.0)
+                active_frames.append(on.cpu().numpy().copy())
+
+            t0 = time.perf_counter()
+            try:
+                out = simulate(problem, q0, cfg["steps"], solve, v0=v0, keep_logs_every=0, stop_if=stop_if,
+                               on_step=on_step, **kw)
+                m = rollout_metrics(bodies, out, dt, meta, problem)
+            except Exception as exc:
+                import traceback
+                traceback.print_exc()
+                record["rollouts"][name] = {"status": f"exception: {type(exc).__name__}: {exc}"[:300]}
+                mpath.write_text(json.dumps(record, indent=1))
+                continue
+            m["wall_seconds"] = time.perf_counter() - t0
+            m["settings"] = cfg["solvers"][name]
+            m["constraints"] = {**series, "broken_total": count - int(cs.active.sum()),
+                                "first_break_step": next((i for i, a in enumerate(series["active"]) if a < count), None)}
+            record["rollouts"][name] = m
+            npz = save_rollout(sdir / f"{name}.npz", bodies, out.q, dt, stride=cfg["save_stride"],
+                               meta={"scene": scene, "solver": name})
+            np.savez_compressed(sdir / f"{name}_constraints.npz", body_a=cs.body_a.cpu().numpy(),
+                                body_b=cs.body_b.cpu().numpy(), ua=cs.ua.cpu().numpy(), ub=cs.ub.cpu().numpy(),
+                                world=cs.world.cpu().numpy(), active=np.array(active_frames))
+            if not args.no_video:
+                from rodeo.io.render import render_npz
+                render_npz(npz, title=f"{scene} / {name}  ({m['status']})")
+            c = m["constraints"]
+            print(f"  {name:8s} {m['status']:24s} ms/step={m['ms_per_step_mean']:.1f} iters={m['iterations_mean']:.1f} "
+                  f"res={m['residual_rel_median']:.1e} pen={m['penetration_mm_max']:.3f}mm orth={m['orth_max']:.1e} "
+                  f"broken={c['broken_total']}/{count} first={c['first_break_step']} "
+                  f"dist_max={max(c['distance_max_mm'] or [0]):.3f}mm", flush=True)
+            rows.append(f"| {scene} | {bodies.num_bodies} | {len(bodies.faces)} | {count} | {name} | {m['status']} | "
+                        f"{m['ms_per_step_mean']:.1f} | {m['iterations_mean']:.1f} | {m['residual_rel_median']:.1e} | "
+                        f"{m['penetration_mm_max']:.3f} | {m['orth_max']:.1e} | {c['broken_total']} | "
+                        f"{c['first_break_step']} | {max(c['distance_max_mm'] or [0]):.3f} |")
+            mpath.write_text(json.dumps(record, indent=1))
+        plot_constraints(record, sdir / "constraints.png")
+
+    head = ("| scene | bodies | tris | constraints | solver | status | ms/step | iters | residual (median) | pen mm | "
+            "orth max | broken | first break step | max anchor distance mm |\n|---|---:|---:|---:|---|---|---:|---:|---|---:|---:|---:|---:|---:|\n")
+    (out_root / "summary.md").write_text(head + "\n".join(rows) + "\n")
+    print(head + "\n".join(rows))
+
+
+if __name__ == "__main__":
+    main()
