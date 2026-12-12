@@ -36,6 +36,8 @@ solvers:
   gnn_depth4_island: {kind: gnn, weights: results/2026-12-12_phase2_body_gnn/depth4/weights.pt, max_iters: 20, scale_by: island}
   # four aggregation steps and larger training scenes (run `big4`), island scale at evaluation
   gnn_big4_island: {kind: gnn, weights: results/2026-12-12_phase2_body_gnn/big4/weights.pt, max_iters: 20, scale_by: island}
+  # as big4, with fresh training scenes every 5,000 iterations (run `fresh4`)
+  gnn_fresh4_island: {kind: gnn, weights: results/2026-12-12_phase2_body_gnn/fresh4/weights.pt, max_iters: 20, scale_by: island}
 scenes:
   stack20: {kind: stack, count: 20, reference: results/2026-12-11_phase1_reference/stack20}
   pile50:  {kind: voronoi_pile, count: 50, reference: results/2026-12-11_phase1_reference/pile50}

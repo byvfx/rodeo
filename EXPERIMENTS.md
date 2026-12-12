@@ -687,3 +687,29 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   although the network is deeper; timings between sessions are not comparable (seen before), not chased.
 - Gate: unchanged. No intersections; faster than block descent as a hybrid on two scenes of three; a
   20-stack at rest in 20 iterations is not reached (needs about 60 with these weights).
+
+## 2026-12-12 · Phase 2 · Larger training scenes (run `big4`)
+- Run `big4` of `configs/phase2_body_gnn.yaml`: as `depth4`, with training stacks up to 40 bodies and piles
+  up to 120 pieces in up to 6 layers (spacing 3.0), scenes drawn once. Output
+  `results/2026-12-12_phase2_body_gnn/big4/` (`metrics.json`, `training.png`); with island scale it is solver
+  `gnn_big4_island` in `results/2026-12-11_phase2_start_scale/`. 100,000 iterations in 4,228 s (a smoke test
+  shared the GPU for a few minutes), 0 bad states. RTX 4000 Ada Laptop, seed 0, 20 iterations at evaluation,
+  240 steps, dt 1/120.
+- Median residual · creep (mm/s), island scale, three runs each:
+
+| scene | depth4, island scale | big4, island scale |
+|---|---|---|
+| stack20 | 1.3e-4, 2.2e-4, 1.4e-4 · 12, 21, 15 | 1.8e-4, 4.1e-4, 2.5e-4 · 8, 18, 10 |
+| pile50 | 3.1e-3, 2.7e-3, 3.3e-3 · 2.7, 3.1, 4.6 | 3.0e-3, 2.9e-3, 2.6e-3 · 204, 46, 204 |
+| pile500 (one run) | 0.23 · not at rest | 0.32 · not at rest |
+
+  With world scale (the run's own evaluation, one run): stack20 3.2e-4 · 13.9 with 5.1 mm top drift, stack20y
+  1.3e-4 · 6.1 with 3.3 mm, stack5 7.7e-6, wall 8.8e-6, drop 3.5e-7, hulls50 7.1e-5 (depth4 7.1e-4), pile50
+  3.1e-3 (depth4 1.6e-2). Zero penetration in every run.
+- pile500 traces from Newton states (start → 20 → 60 iterations): step 200 7.8 → 8.7e-2 → 1.2e-3 (depth4
+  0.11 → 3.8e-3); step 80, in the landing phase, 110 → 8.0 → 11.
+- Reading: larger training scenes do not help the scenes of the gate. The 20-stack is the same within run
+  to run spread, pile500 is the same, and pile50 keeps its residual but moves more at the end (46–204 mm/s
+  against 3–5; Newton's own pile50 run has 259, so this is a different rollout, not a failure). The gain is
+  with world scale on piles and hulls (5 to 10 times lower residual), which island scale already gave.
+- Gate: unchanged. Next: run `fresh4` (as `big4`, one training batch replaced every 5,000 iterations).
