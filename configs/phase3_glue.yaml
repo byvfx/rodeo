@@ -10,7 +10,7 @@ gravity: 9.81
 kappa: 1.0e8             # orthogonality stiffness [Pa]
 contact:
   radius: 0.002
-  stiffness: 1.0e5
+  stiffness: 1.0e6       # 1e5 (Phases 1–2) cannot stop the ball: force ceiling k·r per contact point
   friction: 0.6
   query_radius: 0.01
   dat_gamma: 0.85
@@ -18,7 +18,7 @@ contact:
 lagged_friction: true
 save_stride: 2           # stored frames at 60 fps
 solvers:
-  newton: {kind: newton, max_iters: 50, rel_tol: 1.0e-6}
+  newton: {kind: newton, max_iters: 300, rel_tol: 1.0e-6}   # impact steps need more than 50 (EXPERIMENTS.md)
   block:  {kind: block, max_iters: 50, rel_tol: 1.0e-6}
 scenes:
   wall_break:

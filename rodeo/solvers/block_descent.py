@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import torch
 
-from .common import SolveLog, globalized_update, now
+from .common import SolveLog, coupled_groups, globalized_update, now
 from .problem import AbdProblem
 
 
@@ -71,7 +71,8 @@ def solve_step(problem: AbdProblem, q, *, max_iters=50, rel_tol=1e-6, abs_tol=0.
             log.status = "converged"
             break
         d, _ = block_direction(problem, q, g, sweeps=sweeps)
-        q, g, alpha, s, ok = globalized_update(problem, q, g, d, line_search=line_search)
+        q, g, alpha, s, ok = globalized_update(problem, q, g, d, line_search=line_search,
+                                               groups=coupled_groups(q.shape[0], problem.coupling))
         log.record(problem.residual(g), t0, alpha, s)
         if not ok or float(alpha.max()) == 0.0:
             log.status = "stalled" if not ok else "truncated"

@@ -53,6 +53,7 @@ class AbdProblem:
         self.x_start = None
         self.snapshot = None
         self.lag = None
+        self.coupling = None
         self.counters = {"gradient": 0, "value": 0, "hessian": 0, "detect": 0}
 
     # ---------------------------------------------------------------- step bookkeeping
@@ -126,6 +127,7 @@ class AbdProblem:
             if len(off_i):
                 keep = ~(static[off_i[:, 0]] | static[off_i[:, 1]])
                 off_i, off_b = off_i[keep], off_b[keep]
+        self.coupling = off_i           # coupled body pairs of the last Hessian (for `coupled_groups`)
         return diag, off_i, off_b
 
     @staticmethod

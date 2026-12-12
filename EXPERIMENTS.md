@@ -808,3 +808,36 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   iterations are block descent.
 - Per-step time of the 7-body spring rig (626 ms) is out of line with its size; not looked at.
 - Next: the two limits; then glue edges as network input and retraining; then hard and soft constraints.
+
+## 2026-12-12 · Phase 3 · The impact limit: two causes, fixed for the reference solver
+- Cause 1, force ceiling: NeDO's contact energy k·pen³/(3r) has a largest force k·r per contact point
+  (1e5 · 2 mm = 200 N). Stopping 21 kg at 12 m/s within a step needs about 30 kN; the truncation alone then
+  holds the ball, gaps shrink towards zero and the truncation fraction ends near 1e-7 for good.
+- Cause 2, line search: body-level truncation cuts coupled bodies back by different fractions, and the cut
+  step can be an ascent direction although the Newton direction descends. Measured on failing steps
+  (contact stiffness 1e7): g·d −717, g·(α∘d) +1.3, energy rising at every step size, while one common
+  fraction descends. The solver then stopped the step as "stalled" (30 of 120 steps at 1e7).
+- Fix: `globalized_update(..., groups=)` in `rodeo/solvers/common.py` retries a failed backtracking with one
+  fraction per group of coupled bodies (connected components of the Hessian's body pairs,
+  `coupled_groups`); used by Newton and block descent. `tests/test_line_search.py` (3 tests); 58 tests pass.
+  For the Phase 3 scenes: contact stiffness 1e6 and up to 300 Newton iterations (`configs/phase3_glue.yaml`).
+- Probes, glued wall, Newton, 120 steps, with the fallback (ball · contact stiffness · iteration cap →
+  stalled · at the cap · bonds left of 225): 12 m/s 21 kg · 1e5 · 50 → 0 · 30 · 6; same · 1e6 · 50 →
+  0 · 54 · 5; same · 1e7 · 50 → 0 · 77 · 0; same · 1e6 · 300 → 0 · 10 · 25; 6 m/s 12.6 kg · 1e5 · 50 →
+  0 · 25 · 5; same · 1e6 · 300 → 0 · 2 · 49. Before the fallback the 6 m/s case had 2 stalled steps and
+  110 bonds left: the number of broken bonds follows the convergence of the impact steps.
+- Rerun of `results/2026-12-12_phase3_glue/` with Newton (240 steps, 6 m/s, 12.6 kg ball, strength 20 kPa;
+  `summary.md` and the mp4s are of this run; the block-descent entries in `metrics.json` are of the
+  earlier settings):
+
+| scene | ms/step | iterations (mean, max) | median residual | broken | largest stretch of an intact bond |
+|---|---|---|---|---|---|
+| wall_break | 1356 | 25.1, 300 | 8.9e-7 | 182 of 225 | 0.34 mm |
+| wall_hold | 346 | 7.3, 300 | 2.0e-8 | 0 | 1.00 mm |
+| springs | 638 | 13.5 | 3.8e-8 | 0 | (springs) |
+
+  Zero penetration. `wall_break` now breaks and falls into a pile (video); the largest step-end residual is
+  33 (relative), on impact steps that reach the cap of 300.
+- Open: a few impact steps still end at the cap; bonds break on states of unconverged steps (a rule
+  "break only after a converged step" is a candidate); stiffness 1e6 is not what the network was trained
+  with; the common fraction of a large glued group is small, which is what costs the iterations.
