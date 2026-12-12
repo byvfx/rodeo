@@ -78,6 +78,13 @@ def build_network(npz, data):
     return geo, apply, unpack
 
 
+def non_finite_frames(data):
+    """Stored frames whose positions or matrices hold a NaN or an infinity (a diverged rollout)."""
+    frames = len(data["p"])
+    bad = ~(np.isfinite(data["p"]).reshape(frames, -1).all(1) & np.isfinite(data["A"]).reshape(frames, -1).all(1))
+    return np.flatnonzero(bad).tolist()
+
+
 def check_frames(data, apply, unpack, frames):
     names = [str(n) for n in data["names"]]
     vb = data["vertex_body"]
@@ -109,6 +116,10 @@ def check_frames(data, apply, unpack, frames):
             if len(have) != len(ref):
                 raise RuntimeError(f"{name}: {len(have)} points in Houdini, {len(ref)} in the file")
             # Nearest-point distance both ways, so the check does not rely on Houdini keeping the point order.
+            # A NaN must not slip through: Python's max(0.0, nan) is 0.0, and a row of NaN distances has no
+            # meaningful nearest point either.
+            if not (np.isfinite(have).all() and np.isfinite(ref).all()):
+                raise RuntimeError(f"{name}: non-finite point positions at stored frame {frame}")
             d = np.linalg.norm(ref[:, None, :] - have[None, :, :], axis=-1)
             worst = max(worst, float(d.min(1).max()), float(d.min(0).max()))
             moved = max(moved, float(np.linalg.norm(ref - data["rest_points"][vb == b], axis=1).max()))
@@ -244,19 +255,28 @@ def main():
     name = args.name or f"{npz.parent.name}_{npz.stem}"
     args.out_dir.mkdir(parents=True, exist_ok=True)
     count = len(data["p"])
+    # A diverged rollout is not something to load: say so in the report, whichever frames would be sampled.
+    bad = non_finite_frames(data)
+    if bad:
+        report = {"houdini": hou.applicationVersionString(), "npz": str(npz), "stored_frames": int(count),
+                  "passed": False, "non_finite_frames": len(bad),
+                  "error": f"non-finite positions or matrices in {len(bad)} of {count} stored frames (first: {bad[0]})"}
+        (args.out_dir / f"{name}_houdini_check.json").write_text(json.dumps(report, indent=2))
+        print(json.dumps(report, indent=2))
+        return 1
     frames = [int(f) for f in args.frames.split(",")] if args.frames else \
         sorted(set(np.linspace(0, count - 1, 5).round().astype(int).tolist()))
 
     geo, apply, unpack = build_network(npz, data)
     rows = check_frames(data, apply, unpack, frames)
     outward = check_winding(apply)
-    worst = max(r["max_error_m"] for r in rows)
+    worst = float(np.max([r["max_error_m"] for r in rows]))   # np.max: Python's max() can skip a NaN
     report = {
         "houdini": hou.applicationVersionString(), "npz": str(npz), "pieces": int(len(data["names"])),
         "triangles": int(len(data["faces"])), "stored_frames": int(count), "fps": float(data["fps"]),
         "frames": rows, "max_error_m": worst, "tolerance_m": POSITION_TOL,
         "outward_normal_fraction": outward,
-        "passed": bool(worst <= POSITION_TOL and outward > 0.99),
+        "passed": bool(np.isfinite(worst) and worst <= POSITION_TOL and outward > 0.99),
     }
     hou.setFrame(1)
     if args.render:

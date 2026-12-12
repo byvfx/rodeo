@@ -51,6 +51,13 @@ def nearest_rotation(A):
     return U @ Vt
 
 
+def non_finite_frames(data):
+    """Stored frames whose positions or matrices hold a NaN or an infinity (a diverged rollout)."""
+    frames = len(data["p"])
+    bad = ~(np.isfinite(data["p"]).reshape(frames, -1).all(1) & np.isfinite(data["A"]).reshape(frames, -1).all(1))
+    return np.flatnonzero(bad).tolist()
+
+
 def file_points(data, frame, matrices=None):
     """World positions (Blender axes) of every surface vertex at a stored frame."""
     vb = data["vertex_body"]
@@ -332,6 +339,16 @@ def main(argv):
     scene.render.fps, scene.render.fps_base = scene_rate(float(data["fps"]))
     scene.frame_start, scene.frame_end = 1, count
     scene.render.resolution_x, scene.render.resolution_y = size
+    # A diverged rollout is not something to import: say so in the report instead of comparing NaNs, which
+    # Python's max() and the <= test below would let through.
+    bad = non_finite_frames(data)
+    if bad:
+        report = {"blender": bpy.app.version_string, "npz": str(npz), "stored_frames": int(count),
+                  "passed": False, "non_finite_frames": len(bad),
+                  "error": f"non-finite positions or matrices in {len(bad)} of {count} stored frames (first: {bad[0]})"}
+        (out_dir / f"{name}_blender_check.json").write_text(json.dumps(report, indent=2))
+        print(json.dumps(report, indent=2))
+        return 1
     rotations = nearest_rotation(data["A"])
     objects = build_pieces(data, rotations)
 
@@ -343,13 +360,16 @@ def main(argv):
 
     frames = sorted(set(np.linspace(0, count - 1, 5).round().astype(int).tolist()))
     rows = check(data, rotations, objects, frames)
-    worst = max(r["max_error_m"] for r in rows)
+    # np.max, not max(): Python's max() skips a NaN that is not the first value.
+    worst = float(np.max([r["max_error_m"] for r in rows]))
+    stretch = float(np.max([r["stretch_dropped_m"] for r in rows]))
+    finite = bool(np.isfinite(worst) and np.isfinite(stretch))
     report = {
         "blender": bpy.app.version_string, "npz": str(npz), "pieces": len(objects),
         "triangles": int(len(data["faces"])), "stored_frames": int(count), "fps": float(data["fps"]),
-        "frames": rows, "max_error_m": worst, "tolerance_m": RIGID_TOL,
-        "stretch_dropped_m": max(r["stretch_dropped_m"] for r in rows),
-        "passed": bool(worst <= RIGID_TOL),
+        "frames": rows, "max_error_m": worst if finite else None, "tolerance_m": RIGID_TOL,
+        "stretch_dropped_m": stretch if finite else None,
+        "passed": bool(finite and worst <= RIGID_TOL),
     }
     scene.frame_set(1)
     if args.glb:

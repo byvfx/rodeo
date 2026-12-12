@@ -229,6 +229,7 @@ func _check(rollout: Node, expected: Dictionary, glb: String) -> bool:
 	var rows := []
 	var worst_position := 0.0
 	var worst_rotation := 0.0
+	var finite := true   # max() and > both skip a NaN, so a non-finite transform has to be caught by name
 	for i in expected["frames"].size():
 		var stored_frame := int(expected["frames"][i])
 		_seek(stored_frame)
@@ -237,6 +238,8 @@ func _check(rollout: Node, expected: Dictionary, glb: String) -> bool:
 		var worst_piece := ""
 		for b in names.size():
 			var have := nodes[b].global_transform
+			if not have.is_finite():
+				finite = false
 			var p: Array = expected["position"][i][b]
 			var r: Array = expected["rotation"][i][b]
 			position_error = max(position_error, have.origin.distance_to(Vector3(p[0], p[1], p[2])))
@@ -251,14 +254,14 @@ func _check(rollout: Node, expected: Dictionary, glb: String) -> bool:
 				"max_rotation_error": rotation_error, "worst_rotation_piece": worst_piece})
 		worst_position = max(worst_position, position_error)
 		worst_rotation = max(worst_rotation, rotation_error)
-	var passed := worst_position <= POSITION_TOL and worst_rotation <= ROTATION_TOL
+	var passed := finite and worst_position <= POSITION_TOL and worst_rotation <= ROTATION_TOL
 	var report := {
 		"godot": Engine.get_version_info()["string"], "glb": glb, "pieces": names.size(),
 		"applied_by": "AnimationPlayer" if use_player else "viewer",
 		"tracks": animation.get_track_count(),
 		"animation_length_s": animation.length, "expected_length_s": (frame_count - 1) / fps,
 		"frames": rows, "max_position_error_m": worst_position, "max_rotation_error": worst_rotation,
-		"position_tolerance_m": POSITION_TOL, "rotation_tolerance": ROTATION_TOL, "passed": passed,
+		"position_tolerance_m": POSITION_TOL, "rotation_tolerance": ROTATION_TOL, "finite": finite, "passed": passed,
 	}
 	var suffix := ".godot_player_check.json" if use_player else ".godot_check.json"
 	var file := FileAccess.open(glb.get_basename() + suffix, FileAccess.WRITE)
