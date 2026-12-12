@@ -40,10 +40,12 @@ if ($Set -eq "reference") {
             Title = "$prefix - $($labels[$Matches.solver]), dt 1/$($Matches.fps), $($Matches.it) it" }
     }
 }
-$jobs = $jobs | Where-Object { $_.Name -like $Match }
+$jobs = @($jobs | Where-Object { $_.Name -like $Match })
+if ($jobs.Count -eq 0) { "FAILED: no rollouts of set '$Set' match '$Match'; nothing was checked"; exit 1 }
 $dir = "$repo/$Out/$Set"
 $failed = @()
 $i = 0
+$cachedCount = 0
 foreach ($job in $jobs) {
     $i++
     # Skip only what is already done *and passed*: a failed check also leaves its report (and video) behind,
@@ -57,7 +59,10 @@ foreach ($job in $jobs) {
     if (-not $Force -and -not ($needed | Where-Object { -not (Test-Path $_) })) {
         try { $cached = (Get-Content $report -Raw | ConvertFrom-Json).passed -eq $true } catch { $cached = $false }
     }
-    if ($cached) { continue }
+    if ($cached) { $cachedCount++; continue }
+    # From here the earlier report is out of date. Remove it, so that a run that dies before writing a new one
+    # (during the render, say) cannot leave the old pass standing for the cache and for summarize.ps1.
+    Remove-Item $report -ErrorAction SilentlyContinue
     # --python-exit-code: without it an uncaught exception in the script still exits Blender with 0.
     $argv = @("-b", "--python-exit-code", "1", "-P", "$repo/tools/blender/rodeo_import.py", "--", $job.Npz, $dir,
               "--name", $job.Name, "--title", $job.Title, "--glb")
@@ -71,6 +76,14 @@ foreach ($job in $jobs) {
     $code = $LASTEXITCODE
     $summary = ($lines | Select-String '^  "(max_error_m|stretch_dropped_m)"' | ForEach-Object { $_.Line.Trim() }) -join " "
     "[{0}/{1}] {2} exit={3} {4:n0}s {5}" -f $i, $jobs.Count, $job.Name, $code, ((Get-Date) - $start).TotalSeconds, $summary
-    if ($code -ne 0) { $failed += $job.Name; $lines | Select-Object -Last 8 }
+    if (-not (Test-Path $report)) {
+        [ordered]@{ passed = $false; error = "the importer wrote no report (exit code $code)"
+                    output = @($lines | Select-Object -Last 8 | ForEach-Object { "$_" }) } |
+            ConvertTo-Json | Set-Content $report -Encoding utf8
+    }
+    $passed = $false
+    try { $passed = (Get-Content $report -Raw | ConvertFrom-Json).passed -eq $true } catch { }
+    if ($code -ne 0 -or -not $passed) { $failed += $job.Name; $lines | Select-Object -Last 8 }
 }
-if ($failed) { "FAILED: $failed"; exit 1 } else { "all passed" }
+if ($failed) { "FAILED: $($failed -join ', ')"; exit 1 }
+"all passed: $($jobs.Count - $cachedCount) checked now, $cachedCount already done"

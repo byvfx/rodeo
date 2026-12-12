@@ -15,7 +15,9 @@ if (-not $godot) { throw "godot_console not found on PATH" }
 $dir = "$repo/$Out/$Set"
 New-Item -ItemType Directory -Force $dir | Out-Null
 $failed = @()
-foreach ($glb in Get-ChildItem "$repo/$Source/$Set/*.glb") {
+$glbs = @(Get-ChildItem "$repo/$Source/$Set/*.glb" -ErrorAction SilentlyContinue)
+if ($glbs.Count -eq 0) { "FAILED: no .glb in $Source/$Set (run blender_all.ps1 first); nothing was checked"; exit 1 }
+foreach ($glb in $glbs) {
     # The viewer writes its report next to the glb. Remove any earlier result first: if the viewer dies
     # before writing (a glb that no longer loads), an old passing report must not stand in for this run.
     $written = $glb.FullName -replace '\.glb$', '.godot_check.json'
@@ -62,4 +64,4 @@ foreach ($glb in Get-ChildItem "$repo/$Source/$Set/*.glb") {
         Remove-Item $avi -ErrorAction SilentlyContinue
     }
 }
-if ($failed) { "FAILED: $($failed -join ', ')"; exit 1 } else { "all passed" }
+if ($failed) { "FAILED: $($failed -join ', ')"; exit 1 } else { "all passed: $($glbs.Count) checked" }

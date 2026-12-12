@@ -41,7 +41,9 @@ foreach ($set in $sets.Keys) {
     foreach ($name in $names) {
         $b = $blender[$name]; $g = $godot[$name]
         $h = if ($set -eq "reference") { $houdini[$name] } else { $null }
-        $shape = if ($b) { $b } else { $h }          # both carry the rollout's size; Godot's report does not
+        # Blender's and Houdini's reports carry the rollout's size; Godot's, and the placeholder a batch
+        # writes when an application produced no report, do not.
+        $shape = @($b, $h) | Where-Object { $_ -and $null -ne $_.pieces } | Select-Object -First 1
         $rollouts += [ordered]@{
             set = $set; rollout = $name; pieces = $shape.pieces; triangles = $shape.triangles
             stored_frames = $shape.stored_frames; fps = $shape.fps
@@ -49,7 +51,7 @@ foreach ($set in $sets.Keys) {
             blender_max_error_m = $b.max_error_m; stretch_dropped_m = $b.stretch_dropped_m; blender_passed = $b.passed
             godot_max_position_error_m = $g.max_position_error_m; godot_max_rotation_error = $g.max_rotation_error; godot_passed = $g.passed
         }
-        $rotation = if ($g) { "{0:e1}" -f $g.max_rotation_error } else { "–" }
+        $rotation = if ($g -and $null -ne $g.max_rotation_error) { "{0:e1}" -f $g.max_rotation_error } else { "–" }
         $size = @($shape.pieces, $shape.triangles, $shape.stored_frames) | ForEach-Object { if ($null -eq $_) { "–" } else { $_ } }
         $lines += "| $name | $($size -join ' | ') | $(Format-Micron $h.max_error_m) | $(Format-Micron $b.max_error_m) | $(Format-Micron $b.stretch_dropped_m) | $(Format-Micron $g.max_position_error_m) | $rotation |"
     }
@@ -79,5 +81,7 @@ $metrics = [ordered]@{
 $metrics | ConvertTo-Json -Depth 6 | Set-Content "$base/metrics.json" -Encoding utf8
 $lines | Set-Content "$base/summary.md" -Encoding utf8
 "houdini $($metrics.checked.houdini), blender $($metrics.checked.blender), godot $($metrics.checked.godot) checked; failed: $($failed.Count)"
-if ($failed.Count) { "FAILED: " + (($failed | ForEach-Object { $_.rollout }) -join ", ") }
 "videos: " + (($metrics.videos.GetEnumerator() | ForEach-Object { "$($_.Key) $($_.Value)" }) -join ", ")
+# The files above are written either way; the exit code says whether they describe a clean pass.
+if (@($rollouts).Count -eq 0) { "FAILED: no check reports under $Root; nothing to summarize"; exit 1 }
+if ($failed.Count) { "FAILED: " + (($failed | ForEach-Object { $_.rollout }) -join ", "); exit 1 }

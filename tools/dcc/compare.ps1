@@ -33,9 +33,11 @@ function Join-Videos([string[]]$Videos, [string]$Target, [int]$Columns, [string[
         return
     }
     Move-Item -Force $partial $Target
+    $script:written++
     "wrote $(Split-Path $Target -Leaf)"
 }
 $failed = @()
+$written = 0
 
 $scenes = (Get-ChildItem "$repo/results/2026-12-11_phase1_reference" -Directory).Name
 foreach ($scene in $scenes) {
@@ -47,3 +49,4 @@ foreach ($scene in $scenes) {
 }
 Join-Videos @($scenes | ForEach-Object { "$ref/${_}_newton.mp4" }) "$out/all_scenes_newton.mp4" 4
 if ($failed) { "FAILED: $($failed -join ', ')"; exit 1 }
+if ($written -eq 0) { "FAILED: no comparison could be made (every input video is missing under $Root)"; exit 1 }
