@@ -402,3 +402,62 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   Karma). The 48 Newton-engine rollouts were not run through Houdini. Unreal was not tried. Still open from
   earlier entries: AVBD's residual in our energy is not measured, and our own block descent is VBD-style
   without the augmented-Lagrangian contact the handoff lists (Newton's AVBD stands in for it as the baseline).
+
+## 2026-12-11 · Phase 2 · Body network, first full training run
+- `configs/phase2_body_gnn.yaml`, `experiments/phase2_train.py --run base` (then `--eval --iterations 20,10,30`,
+  `--plot`), output `results/2026-12-11_phase2_body_gnn/base/` (`metrics.json`, `training.png`; weights, rollouts
+  and 24 videos not tracked). RTX 4000 Ada Laptop 12 GB, seed 0, dt 1/120, κ 1e8, contact as in Phase 1.
+  A 3000-iteration `--run smoke` came first (169 s, no bad states; not a usable solver, as expected).
+- **What was built** (`rodeo/nn/`, `rodeo/solvers/body_gnn.py`, `rodeo/train/`, `rodeo/scenes/worlds.py`, 15
+  new tests, 44 pass). One node per body, edges between bodies with a contact candidate, 199,496 parameters,
+  two aggregation steps. Training follows NeDO: the gradient of the step energy at the updated state is the
+  upstream gradient, one iteration deep, Muon + AdamW, lr 1e-4 → 1e-7, budgets 10/20/30, horizons up to 128.
+- **Where it departs from the handoff's sketch — these are my choices, to be confirmed or changed at the gate:**
+  (1) the network only proposes rigid motion (translation + exact rotation) for bodies in contact; the stretch
+  part of `A` takes an analytic Newton step; (2) bodies with no contact candidate take an exact 12×12 Newton
+  step and never see the network; (3) the body-level trust-ball truncation stays on in training and is treated
+  as identity in the backward pass; (4) training scenes are random stacks, walls, piles and drops packed 16 to
+  a problem on a 2 m grid, so one gradient call serves the batch. The benchmark scenes are not trained on.
+- **Training.** 100,000 iterations, 2 batches × 16 worlds, 4587 s (46 ms per iteration). No non-finite or
+  runaway state in any world (0 of 500 log intervals); mean line-search fraction 0.986. Step-end residual
+  ‖∇E‖/(g‖m‖), mean over worlds: 114 at the start, about 2 from 20,000 iterations on (median 1.8 over the
+  last 10,000). It stops improving there; the checkpoint rollouts keep improving as the learning rate falls
+  (stack20 median residual 5.3e-2 → 3.7e-3, top drift 27–142 mm before 50,000 → 9 mm at the end; `training.png`).
+- **Benchmark scenes, 240 steps (2 s), fixed 20 iterations per step.** Residual is the median over steps; ms is
+  the median per step. Newton and block descent are the Phase 1 reference rollouts of the same scenes.
+
+| scene | bodies | tris | Newton res · ms | block descent res · ms | network res · ms | creep mm/s: network (Newton) | top drift mm: network (Newton) |
+|---|---:|---:|---|---|---|---|---|
+| stack5 | 5 | 1920 | 1.3e-7 · 17 | 1.0e-6 · 107 | 8.2e-6 · 285 | 0.1 (0.0) | 0.67 (0.00) |
+| stack20 | 20 | 7680 | 4.1e-8 · 255 | 8.5e-3 · 2989 | 3.9e-4 · 312 | 12.4 (1.6) | 11.1 (0.61) |
+| stack20y | 20 | 7680 | 2.0e-7 · 116 | 7.3e-4 · 1584 | 3.8e-4 · 349 | 17.5 (0.0) | 4.94 (0.00) |
+| wall | 39 | 15936 | 2.2e-7 · 143 | 1.6e-4 · 1867 | 4.8e-6 · 328 | 0.2 (0.5) | 2.02 (1.89) |
+| pile50 | 50 | 18874 | 8.7e-8 · 478 | 9.5e-7 · 843 | 1.2e-2 · 368 | 80.6 (258.6) | – |
+| hulls50 | 50 | 2490 | 8.1e-8 · 405 | 8.2e-7 · 880 | 7.5e-4 · 319 | 3.3 (31.6) | – |
+| drop | 1 | 384 | 6.9e-8 · 27 | 6.9e-8 · 81 | 4.3e-7 · 381 | 0.0 (0.0) | 61.8 (49.2) |
+
+- All 21 rollouts (7 scenes × 10/20/30 iterations) complete with zero penetration; orthogonality error at most
+  2.3e-3. Nothing collapses: both 20-stacks and the wall stand for the 2 s, which tuned AVBD and the NeDO
+  authors' checkpoint did not manage (previous entries). But the 20-stack is not at rest: at 20 iterations
+  the top box creeps at 12 mm/s and has slid 11 mm; Newton's has slid 0.6 mm.
+- **Iteration budget, stack20:** residual 3.3e-3 / 3.9e-4 / 9.2e-5 at 10 / 20 / 30 iterations, creep
+  34 / 12 / 8 mm/s. pile50: 7.9e-2 / 1.2e-2 / 3.9e-3, creep 146 / 81 / 14 mm/s. So the error falls by a factor
+  of 0.8–0.9 per iteration: linear convergence, where Newton reaches 1e-7 in at most 15 iterations a step. hulls50 is not
+  monotone (one piece moving at 0.36 m/s at the end of the 30-iteration run, 3 mm/s at 20).
+- **Cost.** 16–19 ms per iteration whatever the scene (the one-body drop costs as much as the 50-piece pile):
+  launch overhead, not arithmetic. With a fixed budget of 20 that is 285–381 ms per step, slower than the
+  Newton reference on five of the seven scenes. The solver has no stopping test yet, so easy steps pay for 20.
+- **Against the gate** (20-stack and 500-piece pile at rest in ≤ 20 iterations, no intersections, lower
+  residual per ms than block descent): intersections pass. Rest fails on the 20-stack and the 50-piece pile.
+  Against block descent the network is ahead on the two 20-stacks and the wall (lower residual in a quarter to a
+  tenth of the time) and behind on stack5, both piles and the drop, where block descent converges. The
+  500-piece pile has not been run. As trained, this is a no-go for the pure network; the handoff's fallback
+  (network warm start + a few block-descent or Newton iterations) is untested.
+- Not done yet: the ablations the handoff asks for (aggregation steps 1/2/4, world vs island step scale,
+  joint vs split normalization; "pretrained init" has no counterpart, the architecture shares no layer with
+  NeDO's), residual-vs-time traces within a step, the 500-piece pile, any tuning of the per-iteration cost.
+- Caveats: one seed, one training run. Step-end residual maxima are large in places (wall 3.9e2 at every
+  budget, a single step; not investigated). The timing columns for the network were taken while Godot,
+  Blender and Houdini rendered on the same GPU for a few minutes of the evaluation, hence medians.
+  The trust ball limits any solver here to 4.25 mm of vertex motion per iteration, about 10 m/s at 20
+  iterations; none of these scenes reaches it.

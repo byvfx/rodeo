@@ -88,6 +88,42 @@ def evaluate(network: BodyGNN, cfg: dict, scenes: list[str], *, steps: int, iter
     return results
 
 
+def plot_training(out: Path) -> Path:
+    """Training residual and the checkpoint rollouts over training, from the files a run leaves behind."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import numpy as np
+
+    log = [json.loads(line) for line in (out / "train.jsonl").read_text().splitlines() if line.strip()]
+    checks = json.loads((out / "eval.json").read_text())
+    step = np.array([r["step"] for r in log])
+    residual = np.array([r["residual"] for r in log])
+    width = 25
+    median = np.array([np.median(residual[max(0, i - width):i + 1]) for i in range(len(residual))])
+    fig, axes = plt.subplots(1, 3, figsize=(15, 4.2))
+    axes[0].semilogy(step, residual, color="0.8", lw=0.8, label="per log interval")
+    axes[0].semilogy(step, median, color="C0", label=f"running median ({width + 1} intervals)")
+    axes[0].set(title="training: residual at step end, mean over worlds", xlabel="training iteration",
+                ylabel="‖∇E‖ / (g‖m‖)")
+    axes[0].legend()
+    for scene in checks[0]["scenes"]:
+        x = [c["step"] for c in checks]
+        axes[1].semilogy(x, [c["scenes"][scene]["residual_rel_median"] for c in checks], "o-", label=scene)
+        axes[2].semilogy(x, [c["scenes"][scene]["top_drift_xz_mm"] for c in checks], "o-", label=scene)
+    it, n = checks[0]["scenes"][scene]["iterations_max"], checks[0]["scenes"][scene]["steps_done"]
+    axes[1].set(title=f"checkpoints: median residual ({it} iterations, {n} steps)", xlabel="training iteration")
+    axes[2].set(title="checkpoints: sideways drift of the top box (mm)", xlabel="training iteration")
+    for ax in axes[1:]:
+        ax.legend()
+    for ax in axes:
+        ax.grid(alpha=0.3, which="both")
+    fig.tight_layout()
+    path = out / "training.png"
+    fig.savefig(path, dpi=110)
+    return path
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", default=str(REPO / "configs/phase2_body_gnn.yaml"))
@@ -99,6 +135,7 @@ def main():
     ap.add_argument("--iterations", default=None, help="comma-separated iteration budgets for --eval")
     ap.add_argument("--steps", type=int, default=None)
     ap.add_argument("--no-video", action="store_true")
+    ap.add_argument("--plot", action="store_true", help="write <out>/training.png from train.jsonl and eval.json")
     args = ap.parse_args()
 
     base = yaml.safe_load(Path(args.config).read_text())
@@ -107,6 +144,10 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     gpu = torch.cuda.get_device_name(0)
     tcfg = train_config(cfg)
+
+    if args.plot:
+        plot_training(out)
+        return
 
     if args.eval:
         network = load_weights(args.weights or out / "weights.pt")
