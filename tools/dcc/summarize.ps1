@@ -3,7 +3,7 @@ param([string]$Root = "results/2026-12-11_phase1_dcc")
 $repo = (Resolve-Path "$PSScriptRoot/../..").Path
 $base = "$repo/$Root"
 
-$valid = 0   # reports that could be read and say whether the check passed
+$found = 0   # report files present, readable or not
 function Read-Checks([string]$Dir, [string]$Suffix) {
     $rows = @{}
     foreach ($file in Get-ChildItem "$Dir/*$Suffix" -ErrorAction SilentlyContinue) {
@@ -11,8 +11,10 @@ function Read-Checks([string]$Dir, [string]$Suffix) {
         # as failed instead of as a row of blanks that counts for nothing.
         $report = $null
         try { $report = Get-Content $file.FullName -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop } catch { }
-        if ($report -is [pscustomobject] -and $report.passed -is [bool]) { $script:valid++ }
-        else { $report = [pscustomobject]@{ passed = $false; error = "empty or unreadable report: $($file.Name)" } }
+        $script:found++
+        if (-not ($report -is [pscustomobject] -and $report.passed -is [bool])) {
+            $report = [pscustomobject]@{ passed = $false; error = "empty or unreadable report: $($file.Name)" }
+        }
         $rows[$file.Name.Substring(0, $file.Name.Length - $Suffix.Length)] = $report
     }
     return $rows
@@ -64,9 +66,12 @@ foreach ($set in $sets.Keys) {
     }
     $lines += ""
 }
-# Nothing readable to summarize: leave the tracked metrics.json and summary.md as they are.
-if ($valid -eq 0) { "FAILED: no readable check report under $Root; metrics.json and summary.md were not touched"; exit 1 }
+# No report file at all (a wrong -Root, or nothing has run): leave the tracked metrics.json and summary.md
+# as they are. Reports that exist but cannot be read are results, and are written below as failures.
+if ($found -eq 0) { "FAILED: no check report under $Root; metrics.json and summary.md were not touched"; exit 1 }
 $failed = @($rollouts | Where-Object { $_.houdini_passed -eq $false -or $_.blender_passed -eq $false -or $_.godot_passed -eq $false })
+# The table has no pass column: name the failures, so a row of dashes from an unreadable report is not read as "not run".
+if ($failed.Count) { $lines += @("## Failed", "", (($failed | ForEach-Object { "$($_.set)/$($_.rollout)" }) -join ", "), "") }
 $metrics = [ordered]@{
     date = "2026-12-11"
     gpu = $gpu
