@@ -602,3 +602,39 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   piles in training.
 - Next: the handoff's fallback, a hybrid of network iterations followed by a few block-descent iterations,
   since the residual the network leaves sits in a handful of bodies and block descent solves bodies exactly.
+
+## 2026-12-11 · Phase 2 · Hybrid fallback: network iterations, then block descent
+- `configs/phase2_hybrid.yaml`, `experiments/phase2_hybrid.py` (benchmark loop; new solver kind `hybrid`),
+  output `results/2026-12-11_phase2_hybrid/` (`<scene>/metrics.json`, `<scene>/residual.png`,
+  `summary.md`; rollouts not tracked, no videos made). Base weights, step scale per island. `hA_B` = A
+  network iterations then at most B block-descent iterations (tol 1e-6); `blockN` = block descent alone,
+  at most N. stack20 / pile50 / pile500 = 20 / 50 / 500 bodies, 7,680 / 18,874 / 199,320 triangles; seed 0,
+  dt 1/120, 240 steps, RTX 4000 Ada Laptop. One run each.
+- Mean ms per step · median step-end residual · fastest body in the last 0.5 s (mm/s):
+
+| solver | stack20 | pile50 | pile500 |
+|---|---|---|---|
+| block50 | 4246 · 4.0e-3 · 0.7 | 1009 · 8.7e-7 · 135 | 2892 · 2.5e-2 · 951 |
+| block20 | 3953 · 8.4e-3 · 0.1 | 573 · 9.0e-7 · 56 | 1177 · 1.4e-1 · 602 |
+| block10 | 2445 · 7.1e-4 · 0.0 | 338 · 1.4e-3 · 3.5 | 576 · 6.6e-1 · 1508 |
+| network 20 | 279 · 3.9e-4 · 16 | 330 · 6.7e-3 · 32 | 789 · 3.6e-1 · 784 |
+| h10_5 | 388 · 9.3e-4 · 25 | 362 · 2.6e-4 · 240 | 706 · 5.2e-1 · 934 |
+| h10_10 | 656 · 1.1e-3 · 36 | 526 · 3.8e-4 · 24 | 1061 · 7.5e-1 · 958 |
+| h20_5 | 561 · 1.0e-4 · 14 | 489 · 2.2e-4 · 14 | 1048 · 8.4e-2 · 626 |
+| h20_10 | 879 · 1.8e-4 · 21 | 560 · 1.6e-6 · 521 | 1290 · 2.3e-2 · 1150 |
+
+- **Is the hybrid faster than block descent alone?** pile500: yes at the low-residual end, h20_10 reaches
+  block50's residual (2.3e-2 against 2.5e-2) in 0.45 of its time; h20_5 is a little ahead of block20 on
+  both. pile50: a tie (h20_10 and block20 both about 1e-6 at about 570 ms). stack20: the hybrid is 4–7
+  times cheaper per step at a lower residual, because block descent's line search is expensive on the stack.
+- **But the hybrid does not hold the stack still.** Block descent alone leaves the top box within 0.7 mm
+  and under 1 mm/s; every variant with network iterations drifts 2.6–13 mm at 14–36 mm/s. The block
+  iterations do not undo what the network iterations do to a resting stack (previous entries: from a
+  converged start the network's first 20 iterations raise the residual from 1e-3 to 0.2–0.4).
+- Timings in this run are slower than earlier ones for the same solvers (network 20 on pile500: 789 ms
+  against 430; block50: 2892 against 2077), cause not known; compare within the table only. Residuals are
+  single runs with the run-to-run spread recorded earlier; block10 beating block50 on stack20 is that.
+- **Gate, as it stands.** Zero intersections: pass. Lower residual per ms than block descent: pass for the
+  hybrid on stack20 and pile500, tie on pile50. Stack and pile at rest within 20 iterations: fail; the
+  20-stack creeps with any network iterations, and pile500 is not at rest after 2 s in any solver, Newton
+  included, so it cannot be judged there. Open lead: why the network disturbs a body that is already at rest.
