@@ -130,3 +130,14 @@ def test_world_batch_restores_broken_constraints_on_reset():
     on = batch.constraints.active
     assert bool(on[(batch.constraint_world == 0) | (batch.constraint_world == 2)].all())
     assert not bool(on[(batch.constraint_world == 1) | (batch.constraint_world == 3)].any())
+
+
+@cuda
+def test_diagonal_blocks_match_the_full_hessian():
+    """`AbdProblem.diagonal_blocks` (chunked, no off-diagonal blocks) against `hessian_blocks`."""
+    problem, q0, _, _, _ = packed(range(4))
+    problem.begin_step(q0, torch.zeros_like(q0))
+    full = problem.hessian_blocks(q0)[0]
+    lean = problem.diagonal_blocks(q0)
+    assert float(full.abs().max()) > 0
+    assert torch.allclose(lean, full, rtol=1e-10, atol=1e-10 * float(full.abs().max()))

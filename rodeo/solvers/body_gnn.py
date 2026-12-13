@@ -196,7 +196,7 @@ class BodyGNNSolver:
         """Per-body Hessian blocks (B, 12, 12) for the stretch step, re-evaluated every stretch_every calls."""
         stale = self._hessian_key is not self.problem.snapshot or 0 < self.stretch_every <= self._hessian_age
         if self._body_hessian is None or stale:
-            self._body_hessian, self._hessian_age = self.problem.hessian_blocks(q)[0], 0
+            self._body_hessian, self._hessian_age = self.problem.diagonal_blocks(q), 0
             self._hessian_key = self.problem.snapshot
         self._hessian_age += 1
         return self._body_hessian

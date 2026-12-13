@@ -329,10 +329,14 @@ class ContactBridge:
         return ids, w, h3, vertex_h3
 
 
-def body_hessian_blocks(bodies: AffineBodies, x, x_start, bridge: ContactBridge, snapshot, lag=None, *, dtype=None):
+def body_hessian_blocks(bodies: AffineBodies, x, x_start, bridge: ContactBridge, snapshot, lag=None, *, dtype=None,
+                        diagonal_only: bool = False, chunk: int = 8192):
     """Contact + friction Hessian reduced to bodies: J_aᵀ H3 J_b = (u_a u_bᵀ) ⊗ H3.
 
     Returns (diag (B,12,12), off_index (K,2) body pairs a<b, off_blocks (K,12,12) for H[a,b]).
+    `diagonal_only`: the per-body blocks alone (empty off-diagonals), accumulated `chunk` contact pairs at a
+    time. The full version holds 16 blocks of 144 numbers per pair at once, which runs a 12 GB card out of
+    memory on the packed training batches.
     """
     dtype = dtype or bodies.u.dtype
     B = bodies.num_bodies
@@ -348,7 +352,16 @@ def body_hessian_blocks(bodies: AffineBodies, x, x_start, bridge: ContactBridge,
 
     off_index = torch.empty((0, 2), dtype=torch.long, device=dev)
     off_blocks = torch.empty((0, 12, 12), dtype=dtype, device=dev)
-    if len(ids):
+    if len(ids) and diagonal_only:
+        for lo in range(0, len(ids), chunk):
+            sl = slice(lo, lo + chunk)
+            u = bodies.u[ids[sl]].to(dtype)
+            bid = bodies.vertex_body[ids[sl]]
+            wa = (w[sl, :, None] * w[sl, None, :]).to(dtype) * (bid[:, :, None] == bid[:, None, :])
+            # corner pairs on the same body only; summed over the second corner before scattering
+            blocks = torch.einsum("pab,pak,pbl,pcd->pakcld", wa, u, u, h3[sl].to(dtype))
+            diag.index_add_(0, bid.reshape(-1), blocks.reshape(-1, 4, 3, 4, 3))
+    elif len(ids):
         u = bodies.u[ids].to(dtype)                                             # (P, corner, 4)
         bid = bodies.vertex_body[ids]                                           # (P, corner)
         wa = (w[:, :, None] * w[:, None, :]).to(dtype)

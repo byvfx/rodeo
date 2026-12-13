@@ -130,6 +130,21 @@ class AbdProblem:
         self.coupling = off_i           # coupled body pairs of the last Hessian (for `coupled_groups`)
         return diag, off_i, off_b
 
+    @torch.no_grad()
+    def diagonal_blocks(self, q: torch.Tensor) -> torch.Tensor:
+        """Per-body blocks (B,12,12) of `hessian_blocks` alone, without building the off-diagonal ones."""
+        self.counters["hessian"] += 1
+        p = self.params
+        diag = EI.inertia_hessian(self.m4, p.dt) + EO.project_psd(EO.orth_hessian(q, self.kv))
+        diag = diag + body_hessian_blocks(self.bodies, self.bodies.positions(q), self.x_start, self.bridge,
+                                          self.snapshot, self.lag, dtype=self.dtype, diagonal_only=True)[0]
+        if self.constraints is not None:
+            diag = diag + self.constraints.hessian(q, p.dt, psd=True)[0]
+        static = self.bodies.static
+        if static.any():
+            diag[static] = torch.eye(12, dtype=self.dtype, device=q.device)
+        return diag
+
     @staticmethod
     def residual(g: torch.Tensor) -> float:
         return float(g.norm())
