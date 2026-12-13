@@ -223,8 +223,12 @@ class WorldBatch:
         return contributing
 
 
-def train(network: BodyGNN, params: AbdParams, cfg: TrainConfig, out_dir, *, on_checkpoint=None, log=print) -> Path:
-    """Train in place. Writes train.jsonl and weights_<step>.pt / weights.pt into `out_dir`."""
+def train(network: BodyGNN, params: AbdParams, cfg: TrainConfig, out_dir, *, on_checkpoint=None, log=print,
+          start_step: int = 0) -> Path:
+    """Train in place. Writes train.jsonl and weights_<step>.pt / weights.pt into `out_dir`.
+
+    `start_step` > 0 continues an interrupted run from weights the caller has already loaded: the schedules pick up
+    at that step, but the optimizer state and the training worlds start fresh."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     torch.manual_seed(cfg.seed)
@@ -239,10 +243,10 @@ def train(network: BodyGNN, params: AbdParams, cfg: TrainConfig, out_dir, *, on_
                                  "kinds": [m["kind"] for m in b.metas],
                                  "constraints": 0 if b.constraints is None else len(b.constraints)}
                                 for b in batches],
-                    "build_seconds": round(built, 1), "config": asdict(cfg)}))
+                    "build_seconds": round(built, 1), "start_step": start_step, "config": asdict(cfg)}))
     tally = Tally()
     started = time.monotonic()
-    for step in range(1, cfg.iterations + 1):
+    for step in range(start_step + 1, cfg.iterations + 1):
         rate = learning_rate(cfg, step)
         for optimizer in optimizers:
             for group in optimizer.param_groups:
