@@ -12,6 +12,7 @@ results/**
 !results/**/*.png
 results/smoke/
 *.mp4
+!results/*/visual_record/*.mp4
 *.npz
 !tests/data/*.npz
 .vscode/

@@ -25,6 +25,7 @@ import argparse
 import colorsys
 import importlib.util
 import json
+import math
 import shutil
 import subprocess
 import sys
@@ -48,6 +49,13 @@ def nearest_rotation(A):
     flip = np.linalg.det(U @ Vt) < 0
     U[flip, :, -1] *= -1
     return U @ Vt
+
+
+def non_finite_frames(data):
+    """Stored frames whose positions or matrices hold a NaN or an infinity (a diverged rollout)."""
+    frames = len(data["p"])
+    bad = ~(np.isfinite(data["p"]).reshape(frames, -1).all(1) & np.isfinite(data["A"]).reshape(frames, -1).all(1))
+    return np.flatnonzero(bad).tolist()
 
 
 def file_points(data, frame, matrices=None):
@@ -81,7 +89,7 @@ def build_pieces(data, rotations):
     location = data["p"] @ Y_UP_TO_Z_UP.T                                     # (S, B, 3)
     rotation = Y_UP_TO_Z_UP @ rotations @ Y_UP_TO_Z_UP.T                      # (S, B, 3, 3)
     bpy.context.preferences.edit.keyframe_new_interpolation_type = "LINEAR"
-    objects, local_points = [], []
+    objects = []
     for b, name in enumerate(names):
         ids = np.flatnonzero(vb == b)
         remap = np.full(len(vb), -1)
@@ -105,22 +113,30 @@ def build_pieces(data, rotations):
             obj.keyframe_insert("location", frame=f + 1)
             obj.keyframe_insert("rotation_quaternion", frame=f + 1)
         objects.append(obj)
-        local_points.append(local)
-    return objects, local_points
+    return objects
 
 
-def check(data, rotations, objects, local_points, frames):
+def mesh_points(obj):
+    """The vertices Blender holds for an object (float32, object space), in the order they were given."""
+    co = np.empty(3 * len(obj.data.vertices), np.float32)
+    obj.data.vertices.foreach_get("co", co)
+    return co.reshape(-1, 3).astype(np.float64)
+
+
+def check(data, rotations, objects, frames):
+    """Compare what Blender draws (its own mesh vertices through each object's world matrix) with the file."""
     scene = bpy.context.scene
     vb = data["vertex_body"]
+    local = [mesh_points(obj) for obj in objects]
     rows = []
     for frame in frames:
         scene.frame_set(frame + 1)
         bpy.context.view_layer.update()
         exact, rigid = file_points(data, frame), file_points(data, frame, rotations)
         have = np.empty_like(exact)
-        for b, (obj, local) in enumerate(zip(objects, local_points)):
+        for b, obj in enumerate(objects):
             M = np.array(obj.matrix_world)
-            have[vb == b] = local @ M[:3, :3].T + M[:3, 3]
+            have[vb == b] = local[b] @ M[:3, :3].T + M[:3, 3]
         rows.append({
             "frame": int(frame),
             "max_error_m": float(np.linalg.norm(have - rigid, axis=1).max()),
@@ -193,6 +209,20 @@ def build_stage(points, size):
     return ground
 
 
+def scene_rate(fps):
+    """Blender's (fps, fps_base) for a rate that need not be whole: the scene plays at fps / fps_base."""
+    whole = max(1, math.ceil(fps - 1e-9))
+    return whole, whole / fps
+
+
+def find_ffmpeg():
+    """Path of ffmpeg, which turns the rendered frames into the video; without it --render cannot deliver."""
+    ffmpeg = shutil.which("ffmpeg")
+    if ffmpeg is None:
+        raise RuntimeError("ffmpeg was not found on PATH: --render needs it to write the video")
+    return ffmpeg
+
+
 def render(out_path, size, samples, fps, title, still=None):
     scene = bpy.context.scene
     for engine in ("BLENDER_EEVEE", "BLENDER_EEVEE_NEXT"):
@@ -212,12 +242,13 @@ def render(out_path, size, samples, fps, title, still=None):
         bpy.ops.render.render(write_still=True)
         return out_path.with_suffix(".png")
     frames_dir = out_path.with_name(out_path.stem + "_frames")
+    # A run that failed while encoding leaves its frames behind; a shorter rollout rendered over them would
+    # get the old tail appended. Start from an empty folder.
+    shutil.rmtree(frames_dir, ignore_errors=True)
     frames_dir.mkdir(parents=True, exist_ok=True)
     scene.render.filepath = str(frames_dir / "f_")
     bpy.ops.render.render(animation=True)
-    ffmpeg = shutil.which("ffmpeg")
-    if ffmpeg is None:
-        return None
+    ffmpeg = find_ffmpeg()
     command = [ffmpeg, "-y", "-loglevel", "error", "-framerate", str(fps), "-start_number", "1",
                "-i", str(frames_dir / "f_%04d.png")]
     font = Path("C:/Windows/Fonts/segoeui.ttf")
@@ -225,8 +256,17 @@ def render(out_path, size, samples, fps, title, still=None):
         text = "".join(ch for ch in title if ch.isalnum() or ch in " .,-_/()+=")
         command += ["-vf", "drawtext=fontfile='C\\:/Windows/Fonts/segoeui.ttf':text='%s':x=28:y=22:"
                            "fontsize=%d:fontcolor=black@0.85" % (text, round(size[1] / 26))]
-    command += ["-pix_fmt", "yuv420p", "-crf", "18", str(out_path)]
-    subprocess.run(command, check=True)
+    # Encode to a side file and move it into place on success: a failed encode must neither leave a partial
+    # video under the final name nor destroy the one from an earlier run.
+    partial = out_path.with_name(out_path.stem + ".partial" + out_path.suffix)
+    command += ["-pix_fmt", "yuv420p", "-crf", "18", str(partial)]
+    try:
+        subprocess.run(command, check=True)
+    except BaseException:
+        if partial.is_file():
+            partial.unlink()
+        raise
+    partial.replace(out_path)
     shutil.rmtree(frames_dir)
     return out_path
 
@@ -289,29 +329,47 @@ def main(argv):
     name = args.name or f"{npz.parent.name}_{npz.stem}"
     size = tuple(int(v) for v in args.size.split("x"))
 
+    if args.render and args.still is None:
+        find_ffmpeg()   # fail now, not after the whole render
+
     bpy.ops.wm.read_factory_settings(use_empty=True)
     data = load(npz)
     count = len(data["p"])
     scene = bpy.context.scene
-    scene.render.fps, scene.render.fps_base = int(round(float(data["fps"]))), 1.0
+    scene.render.fps, scene.render.fps_base = scene_rate(float(data["fps"]))
     scene.frame_start, scene.frame_end = 1, count
     scene.render.resolution_x, scene.render.resolution_y = size
+    # A diverged rollout is not something to import: say so in the report instead of comparing NaNs, which
+    # Python's max() and the <= test below would let through.
+    bad = non_finite_frames(data)
+    if bad:
+        report = {"blender": bpy.app.version_string, "npz": str(npz), "stored_frames": int(count),
+                  "passed": False, "non_finite_frames": len(bad),
+                  "error": f"non-finite positions or matrices in {len(bad)} of {count} stored frames (first: {bad[0]})"}
+        (out_dir / f"{name}_blender_check.json").write_text(json.dumps(report, indent=2))
+        print(json.dumps(report, indent=2))
+        return 1
     rotations = nearest_rotation(data["A"])
-    objects, local_points = build_pieces(data, rotations)
+    objects = build_pieces(data, rotations)
 
     fit = data if args.fit is None else load(args.fit.resolve())
-    points = np.concatenate([file_points(fit, f) for f in range(0, len(fit["p"]), 5)])
+    # Every stored frame, not a sample: a piece thrown through the edge of the picture between two samples
+    # would be cropped there. (A rollout framed on another one with --fit can still leave the picture.)
+    points = np.concatenate([file_points(fit, f) for f in range(len(fit["p"]))])
     build_stage(points, size)
 
     frames = sorted(set(np.linspace(0, count - 1, 5).round().astype(int).tolist()))
-    rows = check(data, rotations, objects, local_points, frames)
-    worst = max(r["max_error_m"] for r in rows)
+    rows = check(data, rotations, objects, frames)
+    # np.max, not max(): Python's max() skips a NaN that is not the first value.
+    worst = float(np.max([r["max_error_m"] for r in rows]))
+    stretch = float(np.max([r["stretch_dropped_m"] for r in rows]))
+    finite = bool(np.isfinite(worst) and np.isfinite(stretch))
     report = {
         "blender": bpy.app.version_string, "npz": str(npz), "pieces": len(objects),
         "triangles": int(len(data["faces"])), "stored_frames": int(count), "fps": float(data["fps"]),
-        "frames": rows, "max_error_m": worst, "tolerance_m": RIGID_TOL,
-        "stretch_dropped_m": max(r["stretch_dropped_m"] for r in rows),
-        "passed": bool(worst <= RIGID_TOL),
+        "frames": rows, "max_error_m": worst if finite else None, "tolerance_m": RIGID_TOL,
+        "stretch_dropped_m": stretch if finite else None,
+        "passed": bool(finite and worst <= RIGID_TOL),
     }
     scene.frame_set(1)
     if args.glb:
@@ -322,7 +380,7 @@ def main(argv):
     if args.render or args.still is not None:
         picture = render(out_dir / f"{name}.mp4", size, args.samples, float(data["fps"]), args.title,
                          still=args.still)
-        report["still" if args.still is not None else "video"] = None if picture is None else picture.name
+        report["still" if args.still is not None else "video"] = picture.name
     (out_dir / f"{name}_blender_check.json").write_text(json.dumps(report, indent=2))
     print(json.dumps(report, indent=2))
     return 0 if report["passed"] else 1
