@@ -1044,3 +1044,44 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   dropped by the scene builder, `evaluate` ignoring the config's `stretch`, `--resume` before the first
   eval, `cg_solve` at tol 0, self-pairs, plastic flow at exactly π, spring extension labelled distance.
 - Tests: 89 passed.
+
+## 2026-12-13 · Phase 3 · Hard and soft constraints, plasticity
+- Config `configs/phase3_hard_soft.yaml`, script `experiments/phase3_hard_soft.py`, outputs
+  `results/2026-12-13_phase3_hard_soft/`. GPU RTX 4000 Ada 12 GB, dt 1/120, 240 steps, contact stiffness 1e6,
+  Newton (cap 300, rel_tol 1e-6). Scenes: `hard_chain` (6 cubes, 7 bodies with the anchor) and `soft_beam`
+  (6-link cantilever with a 0.12 m weight dropped on the tip).
+- Hard = stiff penalty, not an exact constraint: k = factor·μ/h², 2 k_rot = factor·J/h² (μ, J reduced mass and
+  inertia, factor 1e3). Soft follows the Houdini Bullet Soft parameters: k = μω², c = 2ζμω, and the same with
+  J for rotation, so frequency and damping ratio do not depend on mass. Plasticity is our own rule (the
+  Houdini docs name the parameters, not the formula): between steps, where the error passes the threshold
+  the rest state moves toward the current one by min(1, rate·h)·(error − threshold); stiffness is scaled by
+  hardening^min(1, rate·h). To be checked against Houdini in the A/B.
+- Results (ms/step · iterations · median residual · max anchor error): chain_hard 1291 · 13.8 · 5.4e-8 ·
+  0.020 mm; beam_hard 116 · 3.0 · 9.0e-9 · 0.038 mm; beam_soft 395 · 10.3 · 3.3e-8 · 2.1 mm; beam_plastic
+  330 · 8.7 · 1.5e-7 · 6.8 mm. Zero penetration. Beam tip: hard dips 16 mm and holds the weight; soft dips
+  225 mm and settles 63 mm low; plastic ends 547 mm low (tilt 37°) and the weight slides off.
+- Why the 7-body chain costs 1.3 s per step: cost follows speed, not size (0.2 s per step at the turning
+  points, 2.5 to 3 s at the bottom of the swing; worst step 6.3 s, 44 iterations, step lengths 0.07 to 0.5
+  for about 30 of them). Newton starts each step from the step-start state and the contact truncation
+  allows a few mm per iteration near other bodies, so fast bodies need many truncated iterations. Probable
+  fix, not built: start Newton from a truncated move toward the inertial target, as the network solver does.
+  Likely the same cause as the slow spring rig.
+- Tests: `tests/test_hard_soft.py` (parameters, plasticity, frequency independent of mass, critical damping,
+  hard rods keep length within 2e-5 m).
+
+## 2026-12-13 · Phase 3 · Breaking wall rerun with the corrected breaking torque
+- Config `configs/phase3_glue.yaml`, scene `wall_break` only (61 bodies, 31,050 tris, 225 bonds), outputs
+  `results/2026-12-13_phase3_glue_torque/` (new folder; the old-torque rows stay in
+  `results/2026-12-12_phase3_glue/`). Code at `850f064`. GPU RTX 4000 Ada 12 GB, dt 1/120, 240 steps, seed 0.
+- New (ms/step · iterations · median residual · broken of 225), old torque in brackets: Newton 2214 · 31.3 ·
+  9.0e-7 · 212 (1592 · 27.3 · 189); `block_cg` 4973 · 42.6 · 2.1e-6 · 210 (2278 · 29.0 · 187); `g5` alone
+  928 · 20 · 1.6e+0 · 196 (520 · 154); `g5_h10` 2067 · 28.0 · 1.2e-2 · 221 (1149 · 29.2 · 212); `g5_h300`
+  3314 · 42.7 · 5.1e-7 · 204 (2028 · 42.8 · 175). First break at step 5 everywhere, zero penetration.
+- Reading: the wall now breaks almost completely (about 210 of 225 bonds with the converged solvers, 189
+  before), so there are more loose pieces in contact and every solver is slower per step. The ranking is
+  unchanged: Newton is the fastest converged solver, the network start saves the finisher nothing, the
+  network alone does not converge on this scene. Iterations rose far less than time (Newton 27.3 to 31.3
+  for 1.4× the time), so part of the slowdown is cost per iteration, or machine load, which was not checked.
+- Not rerun: wall_hold, springs, stacks, pile, hard/soft scenes (no bond breaks in them). The network
+  (`glue5`) was trained with the old torque rule; breaking strength is not a network input. Not retrained.
+- Tests: 89 passed (full suite, 587 s).
