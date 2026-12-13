@@ -841,3 +841,45 @@ per cell; a range is given where they differ, and collapses differ in detail bet
 - Open: a few impact steps still end at the cap; bonds break on states of unconverged steps (a rule
   "break only after a converged step" is a candidate); stiffness 1e6 is not what the network was trained
   with; the common fraction of a large glued group is small, which is what costs the iterations.
+
+## 2026-12-12 · Phase 3 · Block descent with glue: the sweep replaced by conjugate gradients
+- Question: why does block descent not converge on glued bodies (50 iterations per step, residual 1e5–1e6
+  times Newton's)? Branch `phase3-constraints`, RTX 4000 Ada 12 GB, dt 1/120, 61 bodies, 31,050 triangles,
+  225 glue constraints, contact stiffness 1e6, seed 0.
+- Cause: one coloured Gauss–Seidel sweep per iteration passes information one body per pass, and glue
+  couples the whole wall. Measured on the Newton system of `wall_hold` (condition number 1.1e5), linear
+  residual after n inner passes, step 45: sweep 1 → 0.45, 100 → 0.28, 400 → 0.073; conjugate gradients with
+  the per-body blocks as preconditioner 20 → 0.19, 50 → 0.020, 100 → 4.3e-5. Same picture on `wall_break`
+  (steps 40, 60, 100; 10 clusters).
+- Change (`rodeo/solvers/block_descent.py`): `inner: cg` solves the same block system by preconditioned
+  conjugate gradients (`cg_solve`, up to 30 inner iterations or linear residual 1e-2), an inexact Newton
+  step. The preconditioner is the per-body blocks plus `ClusterCorrection`: every glued cluster (connected
+  component of active constraints) moves as one affine body, solved exactly, applied multiplicatively
+  (clusters, blocks, clusters). The default `inner: sweep` is unchanged, so Phases 1–2 are untouched.
+  `tests/test_block_cg.py` (6 tests); 64 tests pass.
+- Result, `results/2026-12-12_phase3_glue/` (240 steps; `block` = old sweep, 50 iterations; `block_cg` cap 300):
+
+| scene | solver | ms/step | iterations | median residual | broken |
+|---|---|---|---|---|---|
+| wall_break | newton | 1592 | 27.3 | 7.7e-7 | 189 of 225 |
+| wall_break | block | 1972 | 50.0 | 2.7e-2 | 143 |
+| wall_break | block_cg | 2278 | 29.0 | 1.4e-6 | 187 |
+| wall_hold | newton | 418 | 6.3 | 2.1e-8 | 0 |
+| wall_hold | block | 1850 | 50.0 | 1.7e-2 | 0 |
+| wall_hold | block_cg | 612 | 8.0 | 4.2e-7 | 0 |
+| springs | newton | 339 | 13.5 | 3.8e-8 | 0 |
+| springs | block | 521 | 16.9 | 4.1e-7 | 0 |
+| springs | block_cg | 519 | 13.6 | 3.1e-7 | 0 |
+
+  Zero penetration everywhere. Limit 2 is closed for the reference solver: `block_cg` reaches Newton's
+  iteration counts and bond counts. Newton's own bond count moved 182 → 189 between two runs of the same
+  settings (rollouts are not reproducible run to run), so 187 against 189 is within that spread.
+- Not shown: a gain from the cluster correction at the level of whole steps. 90-step probe, outer
+  iterations and ms/step with and without it: `wall_hold` 12.2 · 1021 against 14.3 · 846; `wall_break`
+  35.1 · 3058 against 33.1 · 2283. It halves the inner iterations on the linear system but costs two more
+  products per inner iteration; at 61 bodies that does not pay. Kept on (`clusters: true`), to be
+  re-measured on a larger wall. 10 inner iterations are too few (24.1 outer on `wall_hold`).
+- Open: `block_cg` is slower than dense Newton at this size (the dense solve of a 732² matrix is cheap);
+  its case is scenes of hundreds of bodies, not yet run with glue. The hybrid (network, then this finisher)
+  is not run: the network has no constraint input yet. The spring rig costs 340–520 ms/step for 7 bodies,
+  still unexplained.
