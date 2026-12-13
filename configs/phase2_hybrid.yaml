@@ -1,0 +1,37 @@
+# Phase 2 fallback (HANDOFF): hybrid of network iterations followed by block-descent iterations, against
+# block descent alone at small and full budgets. Base weights, step scale per contact island.
+# `max_iters` of a hybrid is its block-descent cap; `network_iters` its network iterations.
+# Run: python experiments/phase2_hybrid.py [--scenes a,b] [--solvers x,y] [--no-video]
+name: phase2_hybrid
+seed: 0
+fps: 120                 # dt = 1/fps
+steps: 240               # 2 s
+density: 1000.0
+gravity: 9.81
+kappa: 1.0e8             # orthogonality stiffness [Pa]
+contact:
+  radius: 0.002
+  stiffness: 1.0e5
+  friction: 0.6
+  query_radius: 0.01
+  dat_gamma: 0.85
+  ee_mollifier: 1.0e-3
+lagged_friction: true
+save_stride: 2           # stored frames at 60 fps
+trace:
+  steps: [0, 20, 40, 60, 80, 120, 160, 200]
+  iterations: 40
+solvers:
+  block50:  {kind: block, max_iters: 50, rel_tol: 1.0e-6}
+  block20:  {kind: block, max_iters: 20, rel_tol: 1.0e-6}
+  block10:  {kind: block, max_iters: 10, rel_tol: 1.0e-6}
+  gnn20:    {kind: gnn, weights: &w results/2026-12-11_phase2_body_gnn/base/weights.pt, scale_by: island, max_iters: 20}
+  h10_5:    {kind: hybrid, weights: *w, scale_by: island, network_iters: 10, max_iters: 5, rel_tol: 1.0e-6}
+  h10_10:   {kind: hybrid, weights: *w, scale_by: island, network_iters: 10, max_iters: 10, rel_tol: 1.0e-6}
+  h20_5:    {kind: hybrid, weights: *w, scale_by: island, network_iters: 20, max_iters: 5, rel_tol: 1.0e-6}
+  h20_10:   {kind: hybrid, weights: *w, scale_by: island, network_iters: 20, max_iters: 10, rel_tol: 1.0e-6}
+scenes:
+  stack20: {kind: stack, count: 20, reference: results/2026-12-11_phase1_reference/stack20}
+  pile50:  {kind: voronoi_pile, count: 50, reference: results/2026-12-11_phase1_reference/pile50}
+  pile500: {kind: voronoi_pile, count: 500, extents: [0.86, 0.86, 0.86], layers: 8,
+            reference: results/2026-12-11_phase2_pile500/pile500}

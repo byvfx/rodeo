@@ -36,6 +36,7 @@ SCENE_KINDS = {"drop": stack.box_drop, "stack": stack.box_stack, "wall": wall.br
 
 def build_scene(spec: dict, seed: int):
     spec = dict(spec)
+    spec.pop("reference", None)
     kind = spec.pop("kind")
     if kind != "drop":
         spec.setdefault("seed", seed)
@@ -56,6 +57,34 @@ def make_solver(spec: dict, problem: AbdProblem, cfg: dict):
         opts = {k: spec.pop(k) for k in ("mode", "contact_edges", "length", "length_scale", "cap_scale") if k in spec}
         solver = PseudoNodeSolver(problem, net, **opts)
         return solver.solve_step, spec, solver.reset
+    if kind == "gnn":
+        from rodeo.nn.body_gnn import load_weights
+        from rodeo.solvers.body_gnn import BodyGNNSolver
+        network = load_weights(REPO / spec.pop("weights"))
+        solver = BodyGNNSolver(problem, network, scale_by=spec.pop("scale_by", "world"),
+                               inertial_start=spec.pop("inertial_start", True))
+        return solver.solve_step, spec, solver.reset
+    if kind == "hybrid":   # HANDOFF Phase 2 fallback: network iterations, then block descent finishes the step
+        from rodeo.nn.body_gnn import load_weights
+        from rodeo.solvers.body_gnn import BodyGNNSolver
+        network = load_weights(REPO / spec.pop("weights"))
+        solver = BodyGNNSolver(problem, network, scale_by=spec.pop("scale_by", "world"),
+                               inertial_start=spec.pop("inertial_start", True))
+        warm = int(spec.pop("network_iters"))
+
+        def solve(problem, q, *, max_iters=5, rel_tol=1.0e-6, **kw):
+            q, log = solver.solve_step(problem, q, max_iters=warm)
+            q, tail = block_descent.solve_step(problem, q, max_iters=max_iters, rel_tol=rel_tol, **kw)
+            offset = log.seconds[-1]
+            log.residual += tail.residual[1:]
+            log.seconds += [offset + s for s in tail.seconds[1:]]
+            log.alpha_min += tail.alpha_min[1:]
+            log.alpha_mean += tail.alpha_mean[1:]
+            log.line_search += tail.line_search[1:]
+            log.status = tail.status
+            return q, log
+
+        return solve, spec, solver.reset
     raise ValueError(kind)
 
 
@@ -93,16 +122,19 @@ def rollout_metrics(bodies, out, dt, meta, problem):
     return m
 
 
-def main():
+def main(argv=None, default_config="configs/phase1_reference.yaml"):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--config", default=str(REPO / "configs/phase1_reference.yaml"))
+    ap.add_argument("--config", default=str(REPO / default_config))
     ap.add_argument("--scenes", default=None)
     ap.add_argument("--solvers", default=None)
     ap.add_argument("--out", default=None)
     ap.add_argument("--no-video", action="store_true")
     ap.add_argument("--summarize", action="store_true")
-    args = ap.parse_args()
+    ap.add_argument("--steps", type=int, default=None, help="override the config's step count (short probes)")
+    args = ap.parse_args(argv)
     cfg = yaml.safe_load(Path(args.config).read_text())
+    if args.steps is not None:
+        cfg["steps"] = args.steps
     out_root = Path(args.out) if args.out else REPO / "results" / f"{date.today().isoformat()}_{cfg['name']}"
     out_root.mkdir(parents=True, exist_ok=True)
     if args.summarize:
@@ -171,10 +203,17 @@ def main():
             mpath.write_text(json.dumps(record, indent=1))
 
         # ---- residual-vs-time traces from identical states of the Newton rollout
-        states = sdir / "newton_states.pt"
+        # (this run's, an earlier run's in this folder, or the scene's `reference:` folder of another experiment)
+        states, complete = sdir / "newton_states.pt", str(record["rollouts"].get("newton", {}).get("status")) == "complete"
+        borrowed = cfg["scenes"][scene].get("reference")
+        if reference_q is None and not states.exists() and borrowed:
+            states = REPO / borrowed / "newton_states.pt"
+            complete = str(json.loads((REPO / borrowed / "metrics.json").read_text())["rollouts"]["newton"]["status"]) == "complete"
+            record["reference"] = borrowed
         if reference_q is None and states.exists():
             reference_q = torch.load(states).cuda()
-        if reference_q is not None and str(record["rollouts"].get("newton", {}).get("status")) == "complete":
+            assert reference_q.shape[1:] == q0.shape, f"{states}: states of another scene"
+        if reference_q is not None and complete:
             for name in solvers:
                 problem = AbdProblem(bodies, q0, params)
                 solve, kw, reset = make_solver(cfg["solvers"][name], problem, cfg)

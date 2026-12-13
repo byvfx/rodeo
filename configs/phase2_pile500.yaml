@@ -1,0 +1,30 @@
+# Phase 2 gate scene: a 500-piece rubble pile, same physics as the Phase 1 reference benchmark.
+# Projected Newton, block descent and the trained body network on one scene, plus residual-vs-time traces
+# from identical states. Run: python experiments/phase2_pile500.py [--steps 10] [--solvers newton,gnn]
+name: phase2_pile500
+seed: 0
+fps: 120                 # dt = 1/fps
+steps: 240               # 2 s
+density: 1000.0
+gravity: 9.81
+kappa: 1.0e8             # orthogonality stiffness [Pa]
+contact:
+  radius: 0.002
+  stiffness: 1.0e5
+  friction: 0.6
+  query_radius: 0.01
+  dat_gamma: 0.85
+  ee_mollifier: 1.0e-3
+lagged_friction: true
+save_stride: 2           # stored frames at 60 fps
+trace:                   # every solver restarted from the same states of the Newton rollout
+  steps: [0, 20, 40, 60, 80, 120, 160, 200]
+  iterations: 60
+solvers:
+  newton: {kind: newton, max_iters: 50, rel_tol: 1.0e-6}
+  block:  {kind: block, max_iters: 50, rel_tol: 1.0e-6}
+  gnn:    {kind: gnn, weights: results/2026-12-11_phase2_body_gnn/base/weights.pt, max_iters: 20}
+scenes:
+  # Pieces the size of pile50's (a 0.4 m box in 50 cells): ten times the volume in ten times the cells,
+  # dropped from 8 layers of 8 × 8 so they land on each other.
+  pile500: {kind: voronoi_pile, count: 500, extents: [0.86, 0.86, 0.86], layers: 8}

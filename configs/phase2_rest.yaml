@@ -1,0 +1,22 @@
+# Phase 2: why does the body network disturb bodies at rest? Per-iteration residuals inside the steps of its
+# own rollouts, and one remedy that needs no retraining: return the best iterate of a step, not the last.
+# Run: python experiments/phase2_rest.py
+name: phase2_rest
+seed: 0
+fps: 120
+steps: 240
+density: 1000.0
+gravity: 9.81
+kappa: 1.0e8
+contact: {radius: 0.002, stiffness: 1.0e5, friction: 0.6, query_radius: 0.01, dat_gamma: 0.85, ee_mollifier: 1.0e-3}
+lagged_friction: true
+save_stride: 2
+repeats: 3               # rollouts are not reproducible run to run: every variant is run this often
+tail_steps: 120          # steps at the end of a rollout that count as "at rest"
+solvers:
+  last: {kind: gnn, weights: &w results/2026-12-11_phase2_body_gnn/base/weights.pt, scale_by: island, max_iters: 20}
+  best: {kind: gnn, weights: *w, scale_by: island, max_iters: 20, keep_best: true}
+scenes:
+  stack5:  {kind: stack, count: 5}
+  stack20: {kind: stack, count: 20}
+  pile50:  {kind: voronoi_pile, count: 50}

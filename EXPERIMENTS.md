@@ -402,3 +402,372 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   Karma). The 48 Newton-engine rollouts were not run through Houdini. Unreal was not tried. Still open from
   earlier entries: AVBD's residual in our energy is not measured, and our own block descent is VBD-style
   without the augmented-Lagrangian contact the handoff lists (Newton's AVBD stands in for it as the baseline).
+
+## 2026-12-11 · Phase 2 · Body network, first full training run
+- `configs/phase2_body_gnn.yaml`, `experiments/phase2_train.py --run base` (then `--eval --iterations 20,10,30`,
+  `--plot`), output `results/2026-12-11_phase2_body_gnn/base/` (`metrics.json`, `training.png`; weights, rollouts
+  and 24 videos not tracked). RTX 4000 Ada Laptop 12 GB, seed 0, dt 1/120, κ 1e8, contact as in Phase 1.
+  A 3000-iteration `--run smoke` came first (169 s, no bad states; not a usable solver, as expected).
+- **What was built** (`rodeo/nn/`, `rodeo/solvers/body_gnn.py`, `rodeo/train/`, `rodeo/scenes/worlds.py`, 15
+  new tests, 44 pass). One node per body, edges between bodies with a contact candidate, 199,496 parameters,
+  two aggregation steps. Training follows NeDO: the gradient of the step energy at the updated state is the
+  upstream gradient, one iteration deep, Muon + AdamW, lr 1e-4 → 1e-7, budgets 10/20/30, horizons up to 128.
+- **Where it departs from the handoff's sketch — these are my choices, to be confirmed or changed at the gate:**
+  (1) the network only proposes rigid motion (translation + exact rotation) for bodies in contact; the stretch
+  part of `A` takes an analytic Newton step; (2) bodies with no contact candidate take an exact 12×12 Newton
+  step and never see the network; (3) the body-level trust-ball truncation stays on in training and is treated
+  as identity in the backward pass; (4) training scenes are random stacks, walls, piles and drops packed 16 to
+  a problem on a 2 m grid, so one gradient call serves the batch. The benchmark scenes are not trained on.
+- **Training.** 100,000 iterations, 2 batches × 16 worlds, 4587 s (46 ms per iteration). No non-finite or
+  runaway state in any world (0 of 500 log intervals); mean line-search fraction 0.986. Step-end residual
+  ‖∇E‖/(g‖m‖), mean over worlds: 114 at the start, about 2 from 20,000 iterations on (median 1.8 over the
+  last 10,000). It stops improving there; the checkpoint rollouts keep improving as the learning rate falls
+  (stack20 median residual 5.3e-2 → 3.7e-3, top drift 27–142 mm before 50,000 → 9 mm at the end; `training.png`).
+- **Benchmark scenes, 240 steps (2 s), fixed 20 iterations per step.** Residual is the median over steps; ms is
+  the median per step. Newton and block descent are the Phase 1 reference rollouts of the same scenes.
+
+| scene | bodies | tris | Newton res · ms | block descent res · ms | network res · ms | creep mm/s: network (Newton) | top drift mm: network (Newton) |
+|---|---:|---:|---|---|---|---|---|
+| stack5 | 5 | 1920 | 1.3e-7 · 17 | 1.0e-6 · 107 | 8.2e-6 · 285 | 0.1 (0.0) | 0.67 (0.00) |
+| stack20 | 20 | 7680 | 4.1e-8 · 255 | 8.5e-3 · 2989 | 3.9e-4 · 312 | 12.4 (1.6) | 11.1 (0.61) |
+| stack20y | 20 | 7680 | 2.0e-7 · 116 | 7.3e-4 · 1584 | 3.8e-4 · 349 | 17.5 (0.0) | 4.94 (0.00) |
+| wall | 39 | 15936 | 2.2e-7 · 143 | 1.6e-4 · 1867 | 4.8e-6 · 328 | 0.2 (0.5) | 2.02 (1.89) |
+| pile50 | 50 | 18874 | 8.7e-8 · 478 | 9.5e-7 · 843 | 1.2e-2 · 368 | 80.6 (258.6) | – |
+| hulls50 | 50 | 2490 | 8.1e-8 · 405 | 8.2e-7 · 880 | 7.5e-4 · 319 | 3.3 (31.6) | – |
+| drop | 1 | 384 | 6.9e-8 · 27 | 6.9e-8 · 81 | 4.3e-7 · 381 | 0.0 (0.0) | 61.8 (49.2) |
+
+- All 21 rollouts (7 scenes × 10/20/30 iterations) complete with zero penetration; orthogonality error at most
+  2.3e-3. Nothing collapses: both 20-stacks and the wall stand for the 2 s, which tuned AVBD and the NeDO
+  authors' checkpoint did not manage (previous entries). But the 20-stack is not at rest: at 20 iterations
+  the top box creeps at 12 mm/s and has slid 11 mm; Newton's has slid 0.6 mm.
+- **Iteration budget, stack20:** residual 3.3e-3 / 3.9e-4 / 9.2e-5 at 10 / 20 / 30 iterations, creep
+  34 / 12 / 8 mm/s. pile50: 7.9e-2 / 1.2e-2 / 3.9e-3, creep 146 / 81 / 14 mm/s. So the error falls by a factor
+  of 0.8–0.9 per iteration: linear convergence, where Newton reaches 1e-7 in at most 15 iterations a step. hulls50 is not
+  monotone (one piece moving at 0.36 m/s at the end of the 30-iteration run, 3 mm/s at 20).
+- **Cost.** 16–19 ms per iteration whatever the scene (the one-body drop costs as much as the 50-piece pile):
+  launch overhead, not arithmetic. With a fixed budget of 20 that is 285–381 ms per step, slower than the
+  Newton reference on five of the seven scenes. The evaluation ran the full budget on every step (the solver's tolerance test was not used), so easy steps pay for 20.
+- **Against the gate** (20-stack and 500-piece pile at rest in ≤ 20 iterations, no intersections, lower
+  residual per ms than block descent): intersections pass. Rest fails on the 20-stack and the 50-piece pile.
+  Against block descent the network is ahead on the two 20-stacks and the wall (lower residual in a quarter to a
+  tenth of the time) and behind on stack5, both piles and the drop, where block descent converges. The
+  500-piece pile has not been run. As trained, this is a no-go for the pure network; the handoff's fallback
+  (network warm start + a few block-descent or Newton iterations) is untested.
+- Not done yet: the ablations the handoff asks for (aggregation steps 1/2/4, world vs island step scale,
+  joint vs split normalization; "pretrained init" has no counterpart, the architecture shares no layer with
+  NeDO's), residual-vs-time traces within a step, the 500-piece pile, any tuning of the per-iteration cost.
+- Caveats: one seed, one training run. Step-end residual maxima are large in places (wall 3.9e2 at every
+  budget, a single step; not investigated). The timing columns for the network were taken while Godot,
+  Blender and Houdini rendered on the same GPU for a few minutes of the evaluation, hence medians.
+  The trust ball limits any solver here to 4.25 mm of vertex motion per iteration, about 10 m/s at 20
+  iterations; none of these scenes reaches it.
+
+## 2026-12-11 · Phase 2 · 500-piece pile: Newton, block descent, body network
+- `configs/phase2_pile500.yaml`, `experiments/phase2_pile500.py` (the Phase 1 benchmark loop; the network is
+  now a solver kind there), output `results/2026-12-11_phase2_pile500/` (`pile500/metrics.json`,
+  `pile500/residual.png`, `summary.md`; rollouts and videos not tracked). RTX 4000 Ada Laptop 12 GB, seed 0,
+  dt 1/120, 240 steps (2 s), contact and κ as in Phase 1. Scene: a 0.86 m box in 500 Voronoi cells (pieces
+  the size of pile50's), dropped from 8 layers of 8 × 8: 500 bodies, 100,660 vertices, 199,320 triangles.
+  Network: `base/weights.pt` of the previous entry, fixed 20 iterations. GPU memory 9.8 GB of 12.3 GB.
+- Rollouts. Every one completes with zero penetration.
+
+| solver | s per step | iterations per step | median residual | max residual | fastest piece in the last 0.5 s |
+|---|---:|---:|---:|---:|---:|
+| projected Newton (≤ 50, tol 1e-6) | 6.81 | 30.7 | 1.6e-6 | 2.9e2 | 0.86 m/s |
+| block descent (≤ 50, tol 1e-6) | 2.08 | 45.2 | 1.1e1 | 6.0e1 | 0.93 m/s |
+| body network (20) | 0.47 | 20 | 3.9e0 | 7.2e1 | 0.95 m/s |
+
+- **Cost.** This is where the small scenes' picture turns: Newton is 14 times dearer per step than at 50
+  pieces (222 ms per iteration), the network 1.3 times (24 ms per iteration). The network's step is 14 times
+  cheaper than Newton's and 4.4 times cheaper than block descent's.
+- **Convergence.** The network does not converge on this scene. Its median step-end residual is 3.9, six
+  orders above Newton's, and in the traces from identical states of the Newton rollout it stops reducing the
+  residual once the pile is forming: at steps 120 / 160 / 200 it sits at 43 / 8.0 / 8.5 after 20 iterations
+  and 33 / 34 / 9.7 after 60, where Newton reaches 2.6e-10 / 7.5e-12 / 7.6e-12 and block descent
+  0.23 / 5.6e-4 / 9.6e-7 in 60. More iterations do not help it. Block descent's own rollout is not
+  converged either (median 11): its states drift from Newton's, and it does better from Newton's states.
+- **Two things the traces point at, neither confirmed.** (1) The network's step start. At step 200 Newton
+  starts from a residual of 0.40; the network, after its move of every contacting body towards the inertial
+  target, starts from 7.8 and never gets back below that. That start is one of my design choices in the
+  previous entry. (2) Scale. Training piles had 4–30 pieces in 1–3 layers; this is 500 in 8, in one world
+  with a single step scale, while parts of the pile rest and others are still landing. The handoff's
+  per-island scale ablation is the test of that.
+- **The landing phase is hard for every solver.** In the traces at steps 20–80 none of the three gets the
+  residual below 0.4–8 in 60 iterations, Newton included (it stalls), and at step 20 all three stop at the
+  same 0.43. Not investigated; the Newton rollout's median stays small because most steps are not like that.
+- **The scene is not at rest after 2 s** in any rollout, the reference included (pieces still at 0.86 m/s; they
+  are dropped from 8 layers). So "settles" cannot be judged from this run; a longer one costs Newton
+  about 28 minutes per 2 s.
+- **Against the gate.** No intersections: passes. Rest within 20 iterations: fails, more clearly than on the
+  small scenes. Residual per ms against block descent: the network's rollout has the lower median residual
+  (3.9 against 11) at a quarter of the cost, but from identical states block descent reaches far lower
+  residuals given 60 iterations and the network does not, so this is not a win. The pure network as trained
+  remains a no-go; the result does say a solver with the network's per-step cost would matter at this size.
+- Caveats: one scene, one seed, one set of weights; 2 s only. The pieces come down as a bed two or three
+  deep over about 2 m, not a heap, so this is a wide shallow pile; a heaped one would need walls or a
+  narrower drop. Videos are Godot recordings of the three rollouts on one camera (`pile500_solvers.mp4`,
+  Blender and Godot transform checks pass on all three); the built-in renderer was skipped at this triangle
+  count. They were recorded with `tools/dcc/godot_all.ps1` of the `phase1-dcc` branch: this branch's older
+  copy wrote a 260-frame movie stuck on the first frame for one of the three.
+
+## 2026-12-11 · Phase 2 · Why the network fails on the 500-piece pile: start move and step scale
+- `configs/phase2_start_scale.yaml`, `experiments/phase2_start_scale.py`, output
+  `results/2026-12-11_phase2_start_scale/` (`<scene>/metrics.json`, `<scene>/breakdown.json`,
+  `<scene>/residual.png`, `summary.md`; rollouts and videos not tracked). No retraining: `base/weights.pt`
+  in four variants, start move on / off × one step scale per world / per contact island. Scenes stack20,
+  pile50, pile500 (20 / 50 / 500 bodies, 7,680 / 18,874 / 199,320 triangles), seed 0, dt 1/120, 240 steps,
+  20 iterations, RTX 4000 Ada Laptop. Traces and the breakdown restart every variant from states of the
+  earlier Newton rollouts (the scenes' `reference:` folders). 44 tests pass.
+- **Step scale: confirmed as the cause on pile500.** With one scale for the world the network's step length
+  runs up to its cap (4.25 mm) and sits there for every active body at all four probed steps. With one scale
+  per island (93–117 islands, the largest 4 → 62 bodies as the bed forms) the median is 0.02–0.35 mm and at
+  most 5 % of bodies are at the cap. Residual from identical Newton states, start → 20 → 60 iterations:
+
+| step | world scale | island scale | Newton, 60 | block descent, 60 |
+|---:|---|---|---:|---:|
+| 120 | 69 → 42 → 55 | 69 → 0.85 → 4.8 | 2.6e-10 | 0.23 |
+| 160 | 39 → 5.2 → 19 | 39 → 1.0 → 3.3e-2 | 7.5e-12 | 5.6e-4 |
+| 200 | 7.8 → 12 → 9.6 | 7.8 → 9.2e-2 → 2.6e-3 | 7.6e-12 | 9.6e-7 |
+
+  In the network's own rollout the median step-end residual goes from 3.9 to 0.36, at 0.43 s per step
+  against 0.39 (the island search runs on the CPU). The residual is carried by few bodies: 90 % of its
+  square sits in 2–22 of the 500 after 20 iterations, which is what one scale and one gradient
+  normalization for the whole world cannot serve.
+- **Start move: not the cause.** On pile500 it does raise the starting residual (step 200: 0.40 → 7.8), but
+  with island scale the residual after 20 iterations is the same with and without it (9.2e-2 / 8.9e-2), and
+  without it the rollouts are no better on any scene and worse on the stack (median residual 2.3e-2 against
+  4.2e-4, top drift 15.9 mm against 2.2). It stays.
+- **Small scenes** (median residual · fastest piece in the last 0.5 s):
+
+| scene | world | world, no start | island | island, no start |
+|---|---|---|---|---|
+| stack20 | 4.2e-4 · 21 mm/s | 2.3e-2 · 34 mm/s | 4.0e-4 · 12 mm/s | 6.4e-3 · 10 mm/s |
+| pile50 | 5.0e-2 · 351 mm/s | 4.9e-2 · 10 mm/s | 6.8e-3 · 2.1 mm/s | 4.8e-2 · 4.7 mm/s |
+| pile500 | 3.9 · 0.71 m/s | 4.9 · 2.09 m/s | 0.36 · 1.32 m/s | 0.58 · 0.88 m/s |
+
+  pile50 has 40–42 islands of at most 4 bodies; island scale brings its creep from hundreds of mm/s to
+  2 mm/s. The Newton reference of pile50 is itself at 259 mm/s, so calmer than the reference is not shown to
+  be more correct; it may be more damped.
+- **Rollouts are not reproducible run to run**, seeds notwithstanding (not investigated; GPU scatter sums are
+  the suspect). Two repeats of two variants: pile50 world 5.0e-2 / 1.6e-2 / 1.7e-2 with creep 351 / 376 /
+  218 mm/s (the first evaluation had 1.2e-2 and 81); pile50 island 6.8e-3 / 6.4e-3 / 6.1e-3 with creep 2.1 /
+  2.2 / 2.0. stack20 is one island, so its world and island runs are the same computation six times:
+  residual 3.8e-4–5.7e-4, creep 12–23 mm/s, top drift 2.2–7.8 mm (11.1 in the first evaluation). So on
+  stack20 the creep and drift columns above are noise between world and island, and single-run creep and
+  drift figures in the previous entries carry this spread.
+- **Still far from the gate.** Island scale at 20 iterations leaves pile500 at 0.36 (Newton 1.6e-6), and no
+  variant does anything for the landing phase (steps 20–80: 0.4–10 after 60 iterations, as for Newton and
+  block descent). The stretch part of the residual is of the size of the force part throughout, not the
+  dominant one, so the analytic stretch step is not singled out. On stack20, from Newton states, the start
+  move leaves a residual of 1e-3–4e-3 and the network's first 20 iterations raise it to 0.2–0.4 before
+  bringing it to 3e-3–2e-2 by 60; not investigated.
+- What this says for the next step: the handoff's world-versus-island ablation is decided in direction for
+  evaluation, but these weights were trained with one scale per world of 4–30 pieces; the fair test is a
+  run trained with island scale, and with larger piles among the training scenes.
+- Video: `pile500_scale.mp4`, Godot recordings of Newton, world scale and island scale on one camera
+  (Blender and Godot transform checks pass). Both network beds end tighter than Newton's, which spreads
+  further; not measured.
+
+## 2026-12-11 · Phase 2 · Retrained with one step scale per island: no gain
+- Run `island` of `configs/phase2_body_gnn.yaml` (`train.scale_by: island`, all else as `base`), output
+  `results/2026-12-11_phase2_body_gnn/island/` (`metrics.json`, `training.png`; weights not tracked);
+  compared in `results/2026-12-11_phase2_start_scale/` as solver `gnn_island_trained`. 100,000 iterations
+  in 4,196 s (42 ms per iteration), 0 bad states in 500 log intervals, mean alpha 0.984; median training
+  residual over the last 10,000 iterations 2.2 (base 1.8). RTX 4000 Ada Laptop, seed 0, dt 1/120.
+- **Result: the retrained network is not better, and on pile500 it is worse than the base weights with
+  island scale switched on at evaluation.** Median step-end residual, 20 iterations, 240 steps:
+
+| scene | base weights, island scale | trained with island scale |
+|---|---:|---:|
+| pile500 (two runs each) | 0.36, 0.21 | 2.1, 1.7 |
+| pile50 (three runs each) | 6.8e-3, 6.4e-3, 6.1e-3 | 2.9e-3, 1.7e-3, 1.7e-3 |
+| stack20 | 4.0e-4 | 2.0e-3, 1.0e-3 |
+
+  The other benchmark scenes at 20 iterations (island-trained · base, first evaluation): drop 1.1e-7 ·
+  4.3e-7, stack5 8.9e-6 · 8.2e-6, wall 6.3e-6 · 4.8e-6, hulls50 5.6e-4 · 7.5e-4: the same within what
+  repeats have shown. Zero penetration everywhere.
+- From identical Newton states on pile500 (start → 20 → 60 iterations): step 120 69 → 6.4 → 0.43, step 160
+  39 → 0.72 → 3.4e-2, step 200 7.8 → 9.3 → 13 (base weights with island scale: 7.8 → 9.2e-2 → 2.6e-3). At
+  step 200 after 20 iterations 90 % of the squared residual is in 2 bodies.
+- One run of stack20y fell over (top box 1.6 m away); two repeats stood (drift 4.9 and 5.1 mm, residual
+  4.3e-4 and 4.0e-4). One collapse in three is recorded, not explained. pile50 has one piece at 0.677 m/s in
+  the last 0.5 s in all three runs (base weights with island scale: 2 mm/s).
+- A lead from the breakdown: right after the start move the residual is almost all stretch (pile500 step
+  200: force 2.1, torque 0.66, stretch 70). The move adds h·v to all of q, the rotation rows included, so
+  it deforms the bodies; a rigid start move would not. One iteration's stretch step removes it, so it is
+  untidy, not shown to be harmful.
+- Reading: the scale per island matters at evaluation (previous entry) but training with it on scenes of
+  4–30 pieces does not teach the network large piles. The handoff's world-versus-island ablation is done:
+  island at evaluation helps, island in training does not on these training scenes. Not tried: larger
+  piles in training.
+- Next: the handoff's fallback, a hybrid of network iterations followed by a few block-descent iterations,
+  since the residual the network leaves sits in a handful of bodies and block descent solves bodies exactly.
+
+## 2026-12-11 · Phase 2 · Hybrid fallback: network iterations, then block descent
+- `configs/phase2_hybrid.yaml`, `experiments/phase2_hybrid.py` (benchmark loop; new solver kind `hybrid`),
+  output `results/2026-12-11_phase2_hybrid/` (`<scene>/metrics.json`, `<scene>/residual.png`,
+  `summary.md`; rollouts not tracked, no videos made). Base weights, step scale per island. `hA_B` = A
+  network iterations then at most B block-descent iterations (tol 1e-6); `blockN` = block descent alone,
+  at most N. stack20 / pile50 / pile500 = 20 / 50 / 500 bodies, 7,680 / 18,874 / 199,320 triangles; seed 0,
+  dt 1/120, 240 steps, RTX 4000 Ada Laptop. One run each.
+- Mean ms per step · median step-end residual · fastest body in the last 0.5 s (mm/s):
+
+| solver | stack20 | pile50 | pile500 |
+|---|---|---|---|
+| block50 | 4246 · 4.0e-3 · 0.7 | 1009 · 8.7e-7 · 135 | 2892 · 2.5e-2 · 951 |
+| block20 | 3953 · 8.4e-3 · 0.1 | 573 · 9.0e-7 · 56 | 1177 · 1.4e-1 · 602 |
+| block10 | 2445 · 7.1e-4 · 0.0 | 338 · 1.4e-3 · 3.5 | 576 · 6.6e-1 · 1508 |
+| network 20 | 279 · 3.9e-4 · 16 | 330 · 6.7e-3 · 32 | 789 · 3.6e-1 · 784 |
+| h10_5 | 388 · 9.3e-4 · 25 | 362 · 2.6e-4 · 240 | 706 · 5.2e-1 · 934 |
+| h10_10 | 656 · 1.1e-3 · 36 | 526 · 3.8e-4 · 24 | 1061 · 7.5e-1 · 958 |
+| h20_5 | 561 · 1.0e-4 · 14 | 489 · 2.2e-4 · 14 | 1048 · 8.4e-2 · 626 |
+| h20_10 | 879 · 1.8e-4 · 21 | 560 · 1.6e-6 · 521 | 1290 · 2.3e-2 · 1150 |
+
+- **Is the hybrid faster than block descent alone?** pile500: yes at the low-residual end, h20_10 reaches
+  block50's residual (2.3e-2 against 2.5e-2) in 0.45 of its time; h20_5 is a little ahead of block20 on
+  both. pile50: a tie (h20_10 and block20 both about 1e-6 at about 570 ms). stack20: the hybrid is 4–7
+  times cheaper per step at a lower residual, because block descent's line search is expensive on the stack.
+- **But the hybrid does not hold the stack still.** Block descent alone leaves the top box within 0.7 mm
+  and under 1 mm/s; every variant with network iterations drifts 2.6–13 mm at 14–36 mm/s. The block
+  iterations do not undo what the network iterations do to a resting stack (previous entries: from a
+  converged start the network's first 20 iterations raise the residual from 1e-3 to 0.2–0.4).
+- Timings in this run are slower than earlier ones for the same solvers (network 20 on pile500: 789 ms
+  against 430; block50: 2892 against 2077), cause not known; compare within the table only. Residuals are
+  single runs with the run-to-run spread recorded earlier; block10 beating block50 on stack20 is that.
+- **Gate, as it stands.** Zero intersections: pass. Lower residual per ms than block descent: pass for the
+  hybrid on stack20 and pile500, tie on pile50. Stack and pile at rest within 20 iterations: fail; the
+  20-stack creeps with any network iterations, and pile500 is not at rest after 2 s in any solver, Newton
+  included, so it cannot be judged there. Open lead: why the network disturbs a body that is already at rest.
+
+## 2026-12-12 · Phase 2 · The network does not disturb bodies at rest; the 20-stack is under-converged
+- `configs/phase2_rest.yaml`, `experiments/phase2_rest.py`, output `results/2026-12-12_phase2_rest/`
+  (`metrics.json`; rollouts not tracked). Base weights, island scale, 20 iterations, stack5 / stack20 /
+  pile50 (5 / 20 / 50 bodies, 1,920 / 7,680 / 18,874 triangles), seed 0, dt 1/120, 240 steps, three runs of
+  each variant, RTX 4000 Ada Laptop. Per-iteration residuals of the last 120 steps of the network's own
+  rollouts; variant `best` returns the lowest-residual iterate of a step (`keep_best`, new solver option).
+- **My suspicion from the hybrid entry was wrong.** In its own rollouts the network lowers the residual in
+  every at-rest step (the last iterate is above the start in 0 % of steps, 3 % in one pile50 run). Median
+  at rest, start → after 20: stack5 1.8e-4 → 5.8e-6, stack20 3.6e-3 → 2.6e-4, pile50 1.7e-3..5.4e-3 →
+  5e-5..1e-4. The rise seen earlier (1e-3 → 0.2–0.4) happens only when the network is restarted with its
+  default step length on Newton's states, which is not what a rollout does: the step length carries over.
+- `keep_best` changes nothing (stack20 creep 15–18 mm/s and drift 11–14 mm against 16–19 and 5–13), as it
+  must when the last iterate is the best one. Kept as an option; not a remedy.
+- What is left: stack5 reaches 6e-6 and does not creep (0.1 mm/s, 0.24 mm, identical in three runs);
+  stack20 is still falling at iteration 20 (about 13 % per iteration over the last ten) and creeps. The
+  20-stack's creep is unfinished convergence, not overshoot. Hypothesis, not tested: with 2 aggregation
+  steps per iteration, information crosses a 20-high chain slowly; the handoff's depth ablation tests it.
+- pile50 across six runs: creep 2–5 mm/s in five, 43 in one.
+- Next: stack20 at 60 and 100 iterations (does the creep go when the residual does?), then run `depth4`.
+
+## 2026-12-12 · Phase 2 · Longer budgets on the 20-stack, and four aggregation steps (run `depth4`)
+- Budgets: base weights, island scale, stack20 (20 bodies, 7,680 triangles), 240 steps, dt 1/120, one run
+  each: 60 iterations 1.7e-5 median residual, creep 3.3 mm/s, top drift 2.7 mm; 100 iterations 1.7e-5,
+  2.6 mm/s, 1.3 mm (20 iterations, many runs: 3.8e-4–5.7e-4, 12–23 mm/s, 2–13 mm; Newton 4.1e-8, 1.6 mm/s,
+  0.61 mm). The creep goes with the residual: confirmed as unfinished convergence. No output folder kept.
+- Run `depth4` of `configs/phase2_body_gnn.yaml` (`network.depth: 4`, all else as `base`, world scale in
+  training), output `results/2026-12-12_phase2_body_gnn/depth4/` (`metrics.json`, `training.png`); with
+  island scale it is solver `gnn_depth4_island` in `results/2026-12-11_phase2_start_scale/`. 100,000
+  iterations in 4,516 s, 0 bad states. RTX 4000 Ada Laptop, seed 0, 20 iterations at evaluation.
+- Median residual · creep (mm/s), island scale, three runs of depth4 against the base weights' runs:
+
+| scene | base, island scale | depth4, island scale |
+|---|---|---|
+| stack20 | 3.8e-4–5.7e-4 · 12–23 | 1.3e-4, 2.2e-4, 1.4e-4 · 12, 21, 15 |
+| pile50 | 6.1e-3–6.8e-3 · 2.0–2.2 | 3.1e-3, 2.7e-3, 3.3e-3 · 2.7, 3.1, 4.6 |
+| pile500 (one run) | 0.36, 0.21 · not at rest | 0.23 · not at rest |
+
+  With world scale (the run's own evaluation, one run): stack20 1.0e-4 · 6.8 with 0.80 mm top drift,
+  stack20y 7.4e-5 · 6.8 with 1.42 mm, stack5 4.5e-6, wall 7.9e-6, drop 3.7e-7, hulls50 7.1e-4, pile50
+  1.6e-2. Zero penetration in every run.
+- Reading: four aggregation steps lower the residual about 3 times on the 20-stack and 2 times on pile50,
+  repeatably, and do nothing for pile500 (traces from Newton states at step 200: 7.8 → 0.11 → 3.8e-3, as
+  for the base weights). The stack's creep is not repeatably better: 6.8 mm/s in one run, 12–21 in three.
+  A 3-fold lower residual at 20 iterations is not the 20-fold that 60 iterations give.
+- Per-step times of this run's evaluations (205–320 ms) are lower than the base network's earlier ones
+  although the network is deeper; timings between sessions are not comparable (seen before), not chased.
+- Gate: unchanged. No intersections; faster than block descent as a hybrid on two scenes of three; a
+  20-stack at rest in 20 iterations is not reached (needs about 60 with these weights).
+
+## 2026-12-12 · Phase 2 · Larger training scenes (run `big4`)
+- Run `big4` of `configs/phase2_body_gnn.yaml`: as `depth4`, with training stacks up to 40 bodies and piles
+  up to 120 pieces in up to 6 layers (spacing 3.0), scenes drawn once. Output
+  `results/2026-12-12_phase2_body_gnn/big4/` (`metrics.json`, `training.png`); with island scale it is solver
+  `gnn_big4_island` in `results/2026-12-11_phase2_start_scale/`. 100,000 iterations in 4,228 s (a smoke test
+  shared the GPU for a few minutes), 0 bad states. RTX 4000 Ada Laptop, seed 0, 20 iterations at evaluation,
+  240 steps, dt 1/120.
+- Median residual · creep (mm/s), island scale, three runs each:
+
+| scene | depth4, island scale | big4, island scale |
+|---|---|---|
+| stack20 | 1.3e-4, 2.2e-4, 1.4e-4 · 12, 21, 15 | 1.8e-4, 4.1e-4, 2.5e-4 · 8, 18, 10 |
+| pile50 | 3.1e-3, 2.7e-3, 3.3e-3 · 2.7, 3.1, 4.6 | 3.0e-3, 2.9e-3, 2.6e-3 · 204, 46, 204 |
+| pile500 (one run) | 0.23 · not at rest | 0.32 · not at rest |
+
+  With world scale (the run's own evaluation, one run): stack20 3.2e-4 · 13.9 with 5.1 mm top drift, stack20y
+  1.3e-4 · 6.1 with 3.3 mm, stack5 7.7e-6, wall 8.8e-6, drop 3.5e-7, hulls50 7.1e-5 (depth4 7.1e-4), pile50
+  3.1e-3 (depth4 1.6e-2). Zero penetration in every run.
+- pile500 traces from Newton states (start → 20 → 60 iterations): step 200 7.8 → 8.7e-2 → 1.2e-3 (depth4
+  0.11 → 3.8e-3); step 80, in the landing phase, 110 → 8.0 → 11.
+- Reading: larger training scenes do not help the scenes of the gate. The 20-stack is the same within run
+  to run spread, pile500 is the same, and pile50 keeps its residual but moves more at the end (46–204 mm/s
+  against 3–5; Newton's own pile50 run has 259, so this is a different rollout, not a failure). The gain is
+  with world scale on piles and hulls (5 to 10 times lower residual), which island scale already gave.
+- Gate: unchanged. Next: run `fresh4` (as `big4`, one training batch replaced every 5,000 iterations).
+
+## 2026-12-12 · Phase 2 · Fresh training scenes (run `fresh4`)
+- Run `fresh4` of `configs/phase2_body_gnn.yaml`: as `big4`, with one of the two training batches replaced
+  by newly drawn scenes every 5,000 iterations (19 replacements, 267–736 bodies per batch). Output
+  `results/2026-12-12_phase2_body_gnn/fresh4/` (`metrics.json`, `training.png`); with island scale it is
+  solver `gnn_fresh4_island` in `results/2026-12-11_phase2_start_scale/`. 100,000 iterations in 5,048 s,
+  0 bad states. RTX 4000 Ada Laptop, seed 0, 20 iterations at evaluation, 240 steps, dt 1/120.
+- Median residual · creep (mm/s), island scale, three runs each:
+
+| scene | depth4 | big4 | fresh4 |
+|---|---|---|---|
+| stack20 | 1.3e-4, 2.2e-4, 1.4e-4 · 12, 21, 15 | 1.8e-4, 4.1e-4, 2.5e-4 · 8, 18, 10 | 1.6e-4, 8.6e-5, 1.3e-4 · 7.3, 4.1, 7.0 |
+| pile50 | 3.1e-3, 2.7e-3, 3.3e-3 · 2.7, 3.1, 4.6 | 3.0e-3, 2.9e-3, 2.6e-3 · 204, 46, 204 | 3.3e-3, 1.5e-3, 2.0e-3 · 34, 32, 109 |
+| pile500 (one run) | 0.23 | 0.32 | 0.26 |
+
+  stack20 top drift with fresh4: 6.3, 1.8, 5.2 mm. With world scale (the run's own evaluation, one run):
+  stack20 1.4e-4 · 4.8 with 3.6 mm drift, stack20y 6.8e-5 · 4.0 with 1.2 mm, stack5 4.6e-6, wall 4.4e-6
+  (drift 0.96 mm; big4 24.5 mm), drop 2.6e-7, pile50 2.7e-3, hulls50 3.0e-3 (big4 7.1e-5). Zero penetration
+  in every run.
+- Reading: fresh scenes give the lowest stack creep so far at 20 iterations (4–7 mm/s in four runs, against
+  8–21 for the two runs before it), with residuals at the low end of the earlier range. It is a gain of
+  about 2 times, from three or four noisy runs; Newton's stack has 1.6 mm/s and 0.61 mm drift, and the base
+  weights reach 3.3 mm/s only at 60 iterations. pile50 and pile500 are unchanged; hulls50 with world scale
+  is worse than big4.
+- Gate: unchanged. Training-set changes (island scale, larger scenes, fresh scenes) and depth 4 together
+  moved the 20-stack residual about 3 times and the creep about 3 times; the gate needs about 20 times.
+
+## 2026-12-12 · Phase 2 gate · Closing run: hybrid with the `fresh4` weights; owner accepts the hybrid
+- `configs/phase2_gate.yaml`, `experiments/phase2_gate.py`, output `results/2026-12-12_phase2_gate/`
+  (`summary.md`, per scene `metrics.json`, `residual.png`, one mp4 per solver; `<scene>_gate.mp4` shows block
+  descent 50, network 20 and hybrid 20+10 side by side). Weights
+  `results/2026-12-12_phase2_body_gnn/fresh4/weights.pt`, step scale per island. 240 steps, dt 1/120, seed 0,
+  one run each, RTX 4000 Ada Laptop. stack20 20 bodies / 7,680 triangles, pile50 50 / 18,874, pile500
+  500 / 199,320.
+- Mean ms per step · mean iterations · median residual · creep (mm/s); top drift (mm) for the stack:
+
+| solver | stack20 | pile50 | pile500 |
+|---|---|---|---|
+| block descent, cap 50 | 3583 · 49.8 · 4.1e-3 · 0.3; 0.26 | 694 · 24.8 · 9.3e-7 · 223 | 2335 · 45.1 · 2.2e-2 · 1035 |
+| block descent, cap 20 | 3974 · 19.9 · 8.4e-3 · 0.1; 0.01 | 480 · 18.0 · 9.8e-6 · 138 | 993 · 18.7 · 7.1 · 1372 |
+| network, 20 | 226 · 20 · 1.6e-4 · 7.2; 5.60 | 245 · 20 · 8.5e-4 · 19 | 691 · 20 · 1.9e-1 · 869 |
+| hybrid, 20 + up to 5 | 549 · 25.0 · 5.9e-5 · 11.4; 1.97 | 345 · 23.8 · 9.6e-7 · 8.9 | 918 · 24.6 · 4.2e-2 · 867 |
+| hybrid, 20 + up to 10 | 860 · 30.0 · 2.4e-5 · 5.3; 3.61 | 386 · 25.4 · 7.8e-7 · 4.7 | 1147 · 29.0 · 1.7e-2 · 1464 |
+
+  Zero penetration in every run.
+- Gate criteria: (1) zero intersections: met. (2) Lower residual per ms than block descent: met by the
+  hybrid on all three scenes (stack20 70 to 170 times lower residual in 4 to 7 times less time than block
+  descent at cap 50; pile50 the same residual in half the time; pile500 the same residual in half the
+  time). (3) A 20-stack and a 500-pile at rest with no creep in 20 iterations: not met. The stack creeps
+  5–11 mm/s with 2–4 mm top drift in the hybrid (Newton 1.6 mm/s, 0.61 mm; block descent alone holds it
+  at 0.1–0.3 mm/s but at a 100 times higher residual and 4 to 7 times the cost); pile500 is not at rest in
+  2 s with any solver, Newton included.
+- Block descent's stack20 time (3.6–4.0 s per step, cap 20 slower than cap 50) is out of line with the
+  earlier session (block10 2.4 s); timings are single runs and not comparable between sessions.
+- Owner decision, 2026-12-12: the network alone is a no-go at 20 iterations; the hybrid is accepted as the
+  Phase 2 result (HANDOFF's fallback), `fresh4` weights as default, fresh training scenes kept for later
+  retraining. Phase 2 closed; Phase 3 next. Carried forward: stack creep in the hybrid, run-to-run
+  non-reproducibility, the start move's stretch artifact, a longer pile500 run to judge rest.
