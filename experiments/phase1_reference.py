@@ -73,10 +73,14 @@ def make_solver(spec: dict, problem: AbdProblem, cfg: dict):
                                inertial_start=spec.pop("inertial_start", True),
                                stretch=spec.pop("stretch", "coupled"))
         warm = int(spec.pop("network_iters"))
+        clear_history = bool(spec.pop("clear_history", False))
 
         def solve(problem, q, *, max_iters=5, rel_tol=1.0e-6, **kw):
             q, log = solver.solve_step(problem, q, max_iters=warm)
             q, tail = block_descent.solve_step(problem, q, max_iters=max_iters, rel_tol=rel_tol, **kw)
+            if clear_history:   # the finisher moved the state: the stored gradient and update no longer describe it
+                solver.last_gradient.zero_()
+                solver.last_update.zero_()
             offset = log.seconds[-1]
             log.residual += tail.residual[1:]
             log.seconds += [offset + s for s in tail.seconds[1:]]

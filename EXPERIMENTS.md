@@ -1002,3 +1002,30 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   iteration, not measured here.
 - Open: the Hessian for the stretch step costs about 12 ms per evaluation at 20 bodies; `glue4` was trained
   with the two-cycle in its training steps, so it is retrained with the fix (run `glue5`, next entry).
+
+## 2026-12-13 · Phase 3 · Body network retrained with the coupled stretch step (run `glue5`)
+- Config `configs/phase3_body_gnn.yaml` run `glue5`; outputs `results/2026-12-13_phase3_body_gnn/glue5/`,
+  `results/2026-12-12_phase3_stacks/`, `results/2026-12-12_phase3_glue/` (solvers `g5*`). GPU RTX 4000 Ada
+  12 GB, dt 1/120, 240 steps, contact stiffness 1e6, seed 0. 100,000 iterations, 0 bad worlds after 20,000.
+  The run was interrupted twice: out of memory at 17,000 (fixed by the per-body Hessian without off-diagonal
+  blocks, restarted from zero) and a machine reboot at 62,200 (continued from the 60,000 weights with the new
+  `--resume`: schedules continue, optimizer state and training worlds start fresh).
+- Network alone, 20 iterations (`--eval`; ms/step · median residual · top drift): stack5 224 · 9.2e-6 ·
+  0.09 mm; stack20 304 · 1.2e-3 · 4.5 mm (glue4: fell, 651 mm); stack20y 254 · 4.4e-4 · 0.8 mm; wall 241 ·
+  6.1e-6; pile50 386 · 1.6e-2, creep 0.20 m/s (worse than glue4 with the coupled step, 0.04); hulls50 326 ·
+  4.4e-4. Zero penetration everywhere.
+- Gate scenes, hybrid = network 20 + CG finisher cap 10 (ms/step · iterations · median residual):
+  stack20 `g5_h10` 462 · 23.2 · 2.7e-7, drift 1.6 mm (Newton 459 · 3.8 · 5.8e-7, 0.58 mm); pile50 `g5_h10`
+  464 · 23.7 · 1.7e-7, creep 8.6 mm/s (Newton 804 · 19.1 · 3.6e-8, 4.2 mm/s).
+- Glue scenes: wall_hold `g5_h10` 817 · 23.8 · 1.6e-7 (Newton 418 · 6.3); springs `g5_h10` 1042 · 22.1 ·
+  3.5e-8 (Newton 339 · 13.5). wall_break: `g5` alone 520 · 20 · 4.5e-1, 154 broken; `g5_h10` 1149 · 29.2 ·
+  9.5e-3, 212 broken (cap reached during the collapse, as with glue4); finisher to convergence `g5_h300`
+  2028 · 42.8 · 8.0e-7, 175 broken, against `block_cg` alone 2278 · 29.0 · 1.4e-6, 187 broken and Newton
+  1592 · 27.3 · 7.7e-7, 189 broken. So the retrain fixes the stack and leaves the breaking wall as it was:
+  the network start saves the finisher nothing there, and Newton is the fastest converged solver on it.
+- Variant from the review of PR 3 (network history cleared after the finisher, `clear_history: true`, `x`
+  solvers): no gain. stack20 532 ms, drift 5.2 mm; pile50 447 ms, creep 3.8 mm/s; wall_break to convergence
+  2883 · 55.0 iterations (worse than 42.8). Not adopted; the option stays for the record.
+- Open: the network on steps where bonds break (20 iterations end at 1e-1 to 1e-2); cost on the 7-body
+  spring rig (about 1 s per step with the network, unexplained); pile creep with the network alone.
+- Tests: 75 passed.

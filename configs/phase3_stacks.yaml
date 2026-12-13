@@ -33,6 +33,12 @@ solvers:
   gnn20c:    {kind: gnn, weights: *w, scale_by: island, max_iters: 20}
   h20_cg10c: {kind: hybrid, weights: *w, scale_by: island, network_iters: 20, inner: cg, cg_iters: 30, cg_tol: 1.0e-2,
               max_iters: 10, rel_tol: 1.0e-6}
+  # the network retrained with the coupled stretch step (run glue5); `x` = history cleared after the finisher
+  g5:      {kind: gnn, weights: &g5 results/2026-12-13_phase3_body_gnn/glue5/weights.pt, scale_by: island, max_iters: 20}
+  g5_h10:  {kind: hybrid, weights: *g5, scale_by: island, network_iters: 20, inner: cg, cg_iters: 30, cg_tol: 1.0e-2,
+            max_iters: 10, rel_tol: 1.0e-6}
+  g5_h10x: {kind: hybrid, weights: *g5, scale_by: island, network_iters: 20, inner: cg, cg_iters: 30, cg_tol: 1.0e-2,
+            max_iters: 10, rel_tol: 1.0e-6, clear_history: true}
 scenes:
   stack20: {kind: stack, count: 20}
   pile50:  {kind: voronoi_pile, count: 50}
