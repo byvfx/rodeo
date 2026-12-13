@@ -60,3 +60,33 @@ def stretch_step(stretch_gradient: torch.Tensor, kappa_volume: torch.Tensor) -> 
     8 κV · I. Inertia (m r²/h²) and contact (k r²) stiffness on S are 2–4 decades smaller and are left out.
     """
     return -stretch_gradient / (8.0 * kappa_volume[:, None, None])
+
+
+# symmetric basis of S: three diagonal entries, then (0,1), (0,2), (1,2) with both off-diagonal entries set
+_PAIRS = ((0, 0), (1, 1), (2, 2), (0, 1), (0, 2), (1, 2))
+
+
+def stretch_basis(dtype, device) -> torch.Tensor:
+    """(6, 3, 3) symmetric basis matrices E_m of the stretch S = Σ c_m E_m."""
+    e = torch.zeros((6, 3, 3), dtype=dtype, device=device)
+    for m, (i, j) in enumerate(_PAIRS):
+        e[m, i, j] = e[m, j, i] = 1.0
+    return e
+
+
+def stretch_step_coupled(q: torch.Tensor, stretch_gradient: torch.Tensor, body_hessian: torch.Tensor) -> torch.Tensor:
+    """Newton step of the stretch block against the body's whole Hessian block (B, 12, 12).
+
+    `stretch_step` counts the orthogonality energy only. That holds while everything else is much softer;
+    with contact stiffness 1e6 on a loaded stack the contact term on S reaches 8 κV, the step overshoots and
+    the iteration settles into a two-cycle (squashed body / hard contact force) that never converges. Here
+    the 6×6 Hessian on S is the body block projected on the stretch directions δa_k = E_m a_k, so inertia,
+    contact and constraints are all counted. With the orthogonality energy alone it reduces to `stretch_step`.
+    """
+    e = stretch_basis(q.dtype, q.device)
+    a = q[:, 1:]                                                          # (B, k, j): row k is column a_k of A
+    jac = torch.einsum("mij,bkj->bmki", e, a).reshape(len(q), 6, 9)       # δ(a_1, a_2, a_3) per unit c_m
+    h = jac @ body_hessian[:, 3:, 3:] @ jac.transpose(1, 2)
+    rhs = torch.einsum("mij,bij->bm", e, stretch_gradient)               # ⟨∂E/∂A, E_m A⟩ = ⟨stretch, E_m⟩
+    c = -torch.linalg.solve(h, rhs[:, :, None])[:, :, 0]
+    return torch.einsum("bm,mij->bij", c, e)

@@ -945,3 +945,60 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   not repay; larger glued scenes (hundreds of bodies), where the hybrid should pay, are not run.
 - `experiments/phase3_glue.py`: `summary.md` now lists every rollout on record, not only the solvers of the
   last invocation.
+
+## 2026-12-13 · Phase 3 · The stack instability: the stretch step ignored contact stiffness
+- Symptom (previous entry): the network alone holds or drops the 20-stack at contact stiffness 1e6 from run
+  to run. Per-iteration trace (scratch diagnostic, `glue4` weights, 20 iterations, 240 steps): from time
+  step 2 on the iteration is a two-cycle. Residual alternates 1e4 ↔ 1e5, force norm 50 ↔ 1e5, orthogonality
+  residual 6e-4 ↔ 2e-2, while the network's own moves are 1e-5 to 1e-7 m. 103 and 212 of 240 steps end
+  with a residual above 100 times the force scale in two runs of the same settings (drift 1233 and 761 mm).
+- Cause: `stretch_step` solves the stretch block against the orthogonality energy alone (8 κV), written
+  when contact stiffness on the stretch was 2–4 decades smaller. At 1e6 on a loaded stack it is not; the
+  step overshoots, squashes the body by about 2%, and the next iteration undoes it. Halving the step
+  (`stretch_damping` 0.5 or 0.25) removes every bad step, which confirms it. The run-to-run difference is
+  the known non-reproducibility amplified by an unstable iteration.
+- Fix: `rodeo/nn/rigid_basis.py::stretch_step_coupled`, the 6×6 Newton step on the stretch with the body's
+  whole 12×12 Hessian block (inertia, orthogonality, contact, constraints) projected on the stretch
+  directions. `BodyGNNSolver(stretch="coupled")` is the new default (`"orth"` keeps the old step); the
+  block is re-evaluated when the contact snapshot changes (`stretch_every` for a fixed interval).
+  `tests/test_stretch_step.py` (3 tests: reduces to the old step with orthogonality alone; stationary for
+  the quadratic model; shorter with added stiffness). 74 tests pass.
+- stack20 diagnostic with the fix, four runs: 0 bad steps of 240, orthogonality residual at most 2.5e-4,
+  drift 3.9–7.0 mm, 375–396 ms/step (Hessian every iteration 497–579, once per time step 266).
+- Scenes, added to `results/2026-12-12_phase3_stacks/` and `results/2026-12-12_phase3_glue/` as solvers with
+  suffix `c` (the earlier rows are kept and marked `stretch: orth` in the configs). `glue4` weights, which
+  were trained with the old step. ms/step · iterations · median residual · creep (mm/s) · top drift (mm):
+
+| solver | stack20 | pile50 |
+|---|---|---|
+| gnn20_p2c (Phase 2 weights) | 305 · 20 · 1.6e-3 · 8.7 · 4.67 | 404 · 20 · 7.3e-3 · 430 |
+| gnn20c | 366 · 20 · 1.9e-3 · 22 · 7.89 | 392 · 20 · 2.1e-3 · 39 |
+| h20_cg10c | 525 · 23.5 · 3.6e-7 · 16 · 5.46 | 504 · 23.8 · 1.4e-7 · 2.0 |
+
+  The Phase 2 network holds the stack at 1e6 with the fix (it fell without). Largest residual of a step on
+  stack20: 23 (network alone) against 2.8e3 to 5.3e4 before.
+
+| scene | solver | ms/step | iterations | median residual | broken |
+|---|---|---|---|---|---|
+| wall_break | gnn20c | 556 | 20 | 1.2e-2 | 134 of 225 |
+| wall_break | hybrid10c | 1211 | 28.4 | 3.8e-2 | 221 |
+| wall_hold | gnn20c | 524 | 20 | 1.8e-2 | 0 |
+| wall_hold | hybrid10c | 799 | 23.4 | 2.3e-7 | 0 |
+| springs | gnn20c | 831 | 20 | 2.2e-4 | 0 |
+| springs | hybrid10c | 988 | 22.1 | 4.0e-8 | 0 |
+
+- Correction to the previous entry: "the hybrid reaches the reference residual on all three scenes" does not
+  hold for `wall_break`. Per-step record (scratch diagnostic, not stored): with either stretch step about
+  half the steps (124 of 240 with `orth`, 115 with `coupled`) end at the 10-iteration cap above 1e-5, at
+  1e-3 to 1e-2 during the collapse; the median falls on one side or the other from run to run (8.5e-7,
+  2.7e-5, 3.8e-2, 2.1e-6 in four runs). This is the likely reason for 213–221 broken bonds against
+  Newton's 182–189.
+- Finisher run to convergence on `wall_break` (same diagnostic; cap 300; total iterations per step in
+  blocks of 24 steps): `block_cg` alone 28, 23, 71, 32, 32, 38, 50, 12, 9, 7 (9 steps unconverged, 186
+  broken); network 20 + CG 40, 42, 35, 40, 78, 56, 40, 24, 23, 24 (7 unconverged, 175 broken); network
+  5 + CG 50, 92, 56, 31, 49, 76, 57, 28, 12, 57 (19 unconverged, 188 broken). After its 20 iterations the
+  network is at 1e-2; `block_cg` is at 1e-6 to 1e-2 after its first 20. So on the breaking wall the `glue4`
+  network start saves no finisher iterations; any gain would have to come from its lower cost per
+  iteration, not measured here.
+- Open: the Hessian for the stretch step costs about 12 ms per evaluation at 20 bodies; `glue4` was trained
+  with the two-cycle in its training steps, so it is retrained with the fix (run `glue5`, next entry).

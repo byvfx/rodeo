@@ -42,6 +42,7 @@ train:
   horizon_unlock: 2000
   horizon_max_active: 6
   scale_by: island
+  stretch: coupled
   optimizer: muon
   lr_start: 1.0e-4
   lr_end: 1.0e-7
@@ -63,7 +64,8 @@ eval:
     hulls50:  {kind: hull_pile, count: 50}
 
 runs:
-  glue4: {}
+  glue4: {train: {stretch: orth}}   # as run: stretch step against the orthogonality energy only (two-cycle at 1e6)
+  glue5: {}                         # stretch step against the whole body Hessian block (the default)
   smoke:
     train: {iterations: 1500, horizon_unlock: 150, save_every: 1500, log_every: 100, refresh_every: 500,
             constraint_worlds: 0.6}

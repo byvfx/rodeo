@@ -51,6 +51,7 @@ class TrainConfig:
     kick_speeds: tuple[float, ...] = (0.0, 0.0, 0.3, 1.0)   # start velocity scale per reset [m/s]
     scale_by: str = "world"
     stretch_damping: float = 1.0
+    stretch: str = "coupled"                # stretch step: "coupled" (whole body Hessian block) or "orth"
     inertial_start: bool = True
     optimizer: str = "muon"                 # "muon" (hidden matrices) + AdamW, or "adamw"
     weight_decay: float = 1.0e-6
@@ -130,7 +131,8 @@ class WorldBatch:
         self.constraint_world = torch.as_tensor(constraint_world, dtype=torch.int64, device=device)
         self.problem = AbdProblem(bodies, q0, params, self.constraints)
         self.solver = BodyGNNSolver(self.problem, network, world=self.world, scale_by=cfg.scale_by,
-                                    stretch_damping=cfg.stretch_damping, inertial_start=cfg.inertial_start)
+                                    stretch_damping=cfg.stretch_damping, inertial_start=cfg.inertial_start,
+                                    stretch=cfg.stretch)
         mass2 = torch.zeros(cfg.worlds, dtype=q0.dtype, device=device).index_add_(0, self.world, self.problem.mass ** 2)
         self.force_scale = params.gravity * mass2.sqrt()
         self.q, self.v = q0.clone(), torch.zeros_like(q0)

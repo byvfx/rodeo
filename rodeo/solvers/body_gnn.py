@@ -25,7 +25,7 @@ import torch
 from ..abd import energy_inertia as EI
 from ..abd import energy_orth as EO
 from ..nn.body_gnn import BodyGNN, BodyGraph, BodyHistory, build_graph
-from ..nn.rigid_basis import rigid_update, split_gradient, stretch_step
+from ..nn.rigid_basis import rigid_update, split_gradient, stretch_step, stretch_step_coupled
 from .common import SolveLog, now
 from .problem import AbdProblem
 
@@ -55,8 +55,13 @@ class Proposal:
 class BodyGNNSolver:
     def __init__(self, problem: AbdProblem, network: BodyGNN, *, world: torch.Tensor | None = None,
                  scale_by: str = "world", stretch_damping: float = 1.0, inertial_start: bool = True,
-                 cap_scale: bool = True):
-        assert scale_by in ("world", "island")
+                 cap_scale: bool = True, stretch: str = "coupled", stretch_every: int = 0):
+        assert scale_by in ("world", "island") and stretch in ("orth", "coupled")
+        self.stretch = stretch              # "orth": orthogonality curvature only; "coupled": whole body block
+        # coupled stretch step: iterations between Hessian evaluations; 0 = only when the contact snapshot
+        # changes (every time step, at least)
+        self.stretch_every = stretch_every
+        self._body_hessian, self._hessian_age, self._hessian_key = None, 0, None
         self.problem = problem
         self.network = network
         self.scale_by = scale_by
@@ -186,6 +191,16 @@ class BodyGNNSolver:
         h = EI.inertia_hessian(p.m4[idx], p.params.dt) + EO.project_psd(EO.orth_hessian(q[idx], p.kv[idx]))
         return -torch.linalg.solve(h, g[idx].reshape(-1, 12, 1)).reshape(-1, 4, 3)
 
+    @torch.no_grad()
+    def body_hessian(self, q: torch.Tensor) -> torch.Tensor:
+        """Per-body Hessian blocks (B, 12, 12) for the stretch step, re-evaluated every stretch_every calls."""
+        stale = self._hessian_key is not self.problem.snapshot or 0 < self.stretch_every <= self._hessian_age
+        if self._body_hessian is None or stale:
+            self._body_hessian, self._hessian_age = self.problem.hessian_blocks(q)[0], 0
+            self._hessian_key = self.problem.snapshot
+        self._hessian_age += 1
+        return self._body_hessian
+
     def propose(self, q: torch.Tensor, g: torch.Tensor) -> Proposal:
         """Network forward and the assembled update. Differentiable w.r.t. the weights when grad is enabled."""
         st = self.structure(q)
@@ -199,7 +214,11 @@ class BodyGNNSolver:
         history = BodyHistory(self.last_gradient, self.last_update, pooled)
         features = self.network.features(g6, history, st.active, st.segment, st.flags)
         update, log_scale = self.network(features, st.graph, st.active, st.segment, pooled)
-        s = stretch_step(stretch, self.problem.kv) * (self.stretch_damping * weight[:, :, None])
+        if self.stretch == "coupled":
+            s = stretch_step_coupled(q, stretch, self.body_hessian(q))
+        else:
+            s = stretch_step(stretch, self.problem.kv)
+        s = s * (self.stretch_damping * weight[:, :, None])
         dq = rigid_update(q, update[:, :3], update[:, 3:] / self.radius, s) * weight[:, :, None]
         if st.isolated.any():
             dq = dq.index_add(0, st.isolated.nonzero()[:, 0], self.free_body_step(q, g, st.isolated))
@@ -219,6 +238,7 @@ class BodyGNNSolver:
     @torch.no_grad()
     def start_step(self, q: torch.Tensor) -> torch.Tensor:
         """Truncated move of the bodies in contact to the inertial target (call after `problem.begin_step`)."""
+        self._body_hessian = None
         if not self.inertial_start:
             return q
         st = self.structure(q)

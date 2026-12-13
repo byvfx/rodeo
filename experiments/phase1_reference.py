@@ -62,14 +62,16 @@ def make_solver(spec: dict, problem: AbdProblem, cfg: dict):
         from rodeo.solvers.body_gnn import BodyGNNSolver
         network = load_weights(REPO / spec.pop("weights"))
         solver = BodyGNNSolver(problem, network, scale_by=spec.pop("scale_by", "world"),
-                               inertial_start=spec.pop("inertial_start", True))
+                               inertial_start=spec.pop("inertial_start", True),
+                               stretch=spec.pop("stretch", "coupled"))
         return solver.solve_step, spec, solver.reset
     if kind == "hybrid":   # HANDOFF Phase 2 fallback: network iterations, then block descent finishes the step
         from rodeo.nn.body_gnn import load_weights
         from rodeo.solvers.body_gnn import BodyGNNSolver
         network = load_weights(REPO / spec.pop("weights"))
         solver = BodyGNNSolver(problem, network, scale_by=spec.pop("scale_by", "world"),
-                               inertial_start=spec.pop("inertial_start", True))
+                               inertial_start=spec.pop("inertial_start", True),
+                               stretch=spec.pop("stretch", "coupled"))
         warm = int(spec.pop("network_iters"))
 
         def solve(problem, q, *, max_iters=5, rel_tol=1.0e-6, **kw):

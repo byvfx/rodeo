@@ -23,11 +23,16 @@ trace:
   iterations: 40
 solvers:
   newton:   {kind: newton, max_iters: 300, rel_tol: 1.0e-6}
-  gnn20_p2: {kind: gnn, weights: results/2026-12-12_phase2_body_gnn/fresh4/weights.pt, scale_by: island, max_iters: 20}
-  gnn20:    {kind: gnn, weights: &w results/2026-12-12_phase3_body_gnn/glue4/weights.pt, scale_by: island, max_iters: 20}
-  h20_10:   {kind: hybrid, weights: *w, scale_by: island, network_iters: 20, max_iters: 10, rel_tol: 1.0e-6}
+  gnn20_p2: {kind: gnn, weights: results/2026-12-12_phase2_body_gnn/fresh4/weights.pt, scale_by: island, max_iters: 20, stretch: orth}
+  gnn20:    {kind: gnn, weights: &w results/2026-12-12_phase3_body_gnn/glue4/weights.pt, scale_by: island, max_iters: 20, stretch: orth}
+  h20_10:   {kind: hybrid, weights: *w, scale_by: island, network_iters: 20, max_iters: 10, rel_tol: 1.0e-6, stretch: orth}
   h20_cg10: {kind: hybrid, weights: *w, scale_by: island, network_iters: 20, inner: cg, cg_iters: 30, cg_tol: 1.0e-2,
-             max_iters: 10, rel_tol: 1.0e-6}
+             max_iters: 10, rel_tol: 1.0e-6, stretch: orth}
+  # the same with the stretch step taken against the whole body Hessian block (`stretch: coupled`, the default)
+  gnn20_p2c: {kind: gnn, weights: results/2026-12-12_phase2_body_gnn/fresh4/weights.pt, scale_by: island, max_iters: 20}
+  gnn20c:    {kind: gnn, weights: *w, scale_by: island, max_iters: 20}
+  h20_cg10c: {kind: hybrid, weights: *w, scale_by: island, network_iters: 20, inner: cg, cg_iters: 30, cg_tol: 1.0e-2,
+              max_iters: 10, rel_tol: 1.0e-6}
 scenes:
   stack20: {kind: stack, count: 20}
   pile50:  {kind: voronoi_pile, count: 50}
