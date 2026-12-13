@@ -23,8 +23,8 @@ import torch
 from torch import nn
 
 MIN_LOG_SCALE = -20.0
-NODE_CHANNELS = 20
-EDGE_CHANNELS = 4
+NODE_CHANNELS = 20          # without constraints; one more flag with them
+EDGE_CHANNELS = 4           # without constraints; two more with them
 
 
 @dataclass(frozen=True)
@@ -34,6 +34,15 @@ class BodyGNNConfig:
     normalization: str = "joint"    # "joint": one gradient RMS per segment; "split": force and torque separately
     edge_features: bool = True      # False: edges carry no geometry (pure connectivity, like NeDO)
     initial_scale: float = 1.0e-4   # first step length [m]
+    constraints: bool = False       # Phase 3: constraint edges and a world-anchor flag in the input
+
+    @property
+    def node_channels(self) -> int:
+        return NODE_CHANNELS + int(self.constraints)
+
+    @property
+    def edge_channels(self) -> int:
+        return EDGE_CHANNELS + 2 * int(self.constraints)
 
 
 @dataclass
@@ -54,17 +63,27 @@ class BodyGraph:
     inv_degree: torch.Tensor        # (B,) float32: 1 / incoming edges
 
 
-def build_graph(pairs: torch.Tensor, centres: torch.Tensor, *, edge_features: bool = True) -> BodyGraph:
-    """Graph from unique body pairs (K, 2) with a < b: both directions plus a self loop per body."""
+def build_graph(pairs: torch.Tensor, centres: torch.Tensor, *, edge_features: bool = True,
+                contact: torch.Tensor | None = None, constraint: torch.Tensor | None = None) -> BodyGraph:
+    """Graph from unique body pairs (K, 2) with a < b: both directions plus a self loop per body.
+
+    With `constraint` (K,) the edges have 6 channels: unit vector, in contact (`contact`, (K,) bool),
+    constrained (constraint > 0), and `constraint` itself, the pair's relative constraint stiffness."""
     count = centres.shape[0]
     own = torch.arange(count, device=centres.device)
     src = torch.cat([own, pairs[:, 0], pairs[:, 1]])
     dst = torch.cat([own, pairs[:, 1], pairs[:, 0]])
-    attr = torch.zeros((len(src), EDGE_CHANNELS), dtype=torch.float32, device=centres.device)
+    channels = EDGE_CHANNELS + (2 if constraint is not None else 0)
+    attr = torch.zeros((len(src), channels), dtype=torch.float32, device=centres.device)
     if edge_features and len(pairs):
         offset = (centres[src[count:]] - centres[dst[count:]]).float()
         attr[count:, :3] = offset / offset.norm(dim=1, keepdim=True).clamp_min(1e-12)
-    attr[count:, 3] = 1.0
+    if constraint is None:
+        attr[count:, 3] = 1.0
+    else:
+        attr[count:, 3] = contact.float().repeat(2)
+        attr[count:, 4] = (constraint > 0).float().repeat(2)
+        attr[count:, 5] = constraint.float().repeat(2)
     degree = torch.bincount(dst, minlength=count).clamp_min(1)
     return BodyGraph(src, dst, attr, 1.0 / degree.float())
 
@@ -107,10 +126,10 @@ class SegmentNormalizeBackward(torch.autograd.Function):
 class ContactBlock(nn.Module):
     """NeDO's `MeanGraphBlock` with an edge feature in the message."""
 
-    def __init__(self, width: int):
+    def __init__(self, width: int, edge_channels: int = EDGE_CHANNELS):
         super().__init__()
         self.norm1 = nn.LayerNorm(width)
-        self.message = nn.Linear(width + EDGE_CHANNELS, width)
+        self.message = nn.Linear(width + edge_channels, width)
         self.norm2 = nn.LayerNorm(width)
         self.mlp = nn.Sequential(nn.Linear(width, 4 * width), nn.GELU(), nn.Linear(4 * width, width))
 
@@ -127,8 +146,8 @@ class BodyGNN(nn.Module):
         assert config.normalization in ("joint", "split")
         self.config = config
         w = config.width
-        self.input_encoder = nn.Sequential(nn.Linear(NODE_CHANNELS, w), nn.SiLU(), nn.Linear(w, w))
-        self.blocks = nn.ModuleList(ContactBlock(w) for _ in range(config.depth))
+        self.input_encoder = nn.Sequential(nn.Linear(config.node_channels, w), nn.SiLU(), nn.Linear(w, w))
+        self.blocks = nn.ModuleList(ContactBlock(w, config.edge_channels) for _ in range(config.depth))
         self.output_norm = nn.LayerNorm(w)
         self.direction_head = nn.Sequential(nn.Linear(w, w), nn.SiLU(), nn.Linear(w, 6))
         self.scale_head = nn.Sequential(nn.Linear(w, w), nn.SiLU(), nn.Linear(w, 2))

@@ -61,11 +61,9 @@ def spring_rig(size=0.1, rest=0.2, chain=4, seed=0) -> tuple[list[Mesh], dict]:
     return meshes, meta
 
 
-def make_constraints(q0, meta, spec):
-    """ConstraintSet from a scene's `meta` and the config's constraint parameters (`spec`)."""
-    import torch
-
-    from ..constraints.anchor import ConstraintSet
+def constraint_arrays(meta, spec, *, first_body=0, shift=0.0) -> dict:
+    """A scene's constraints as plain lists (one entry per constraint), from its `meta` and the constraint
+    parameters `spec`. `first_body` and `shift` place the scene inside a packed set of worlds."""
     inf = float("inf")
     a, b, pa, pb, k, rest, c, kr, s, sr = ([] for _ in range(10))
     if "glue" in meta:
@@ -86,8 +84,26 @@ def make_constraints(q0, meta, spec):
         a += list(g["a"]); b += list(g["b"]); pa += list(g["points_a"]); pb += list(g["points_b"])
         k += [p["stiffness"]] * n; rest += [None] * n; c += [p.get("damping", 0.0)] * n
         kr += [0.0] * n; s += [inf] * n; sr += [inf] * n
-    pa, pb = np.array(pa), np.array(pb)
-    rest = [float(np.linalg.norm(x - y)) if r is None else r for r, x, y in zip(rest, pa, pb)]
-    return ConstraintSet.build(q0, a, b, pa, pb, stiffness=torch.tensor(k), rest_length=torch.tensor(rest),
-                               damping=torch.tensor(c), rot_stiffness=torch.tensor(kr),
-                               strength=torch.tensor(s), rot_strength=torch.tensor(sr))
+    rest = [float(np.linalg.norm(np.asarray(x) - np.asarray(y))) if r is None else r for r, x, y in zip(rest, pa, pb)]
+    return {"a": [int(i) + first_body for i in a], "b": [int(i) + first_body if i >= 0 else -1 for i in b],
+            "points_a": [np.asarray(x) + shift for x in pa], "points_b": [np.asarray(x) + shift for x in pb],
+            "stiffness": k, "rest": rest, "damping": c, "rot_stiffness": kr, "strength": s, "rot_strength": sr}
+
+
+def build_constraints(q0, arrays: list[dict]):
+    """One ConstraintSet from the arrays of one or more scenes (None when there is no constraint)."""
+    import torch
+
+    from ..constraints.anchor import ConstraintSet
+    joined = {key: [x for part in arrays for x in part[key]] for key in arrays[0]} if arrays else {"a": []}
+    if not joined["a"]:
+        return None
+    t = lambda key: torch.tensor(np.asarray(joined[key], dtype=np.float64))  # noqa: E731
+    return ConstraintSet.build(q0, joined["a"], joined["b"], np.array(joined["points_a"]), np.array(joined["points_b"]),
+                               stiffness=t("stiffness"), rest_length=t("rest"), damping=t("damping"),
+                               rot_stiffness=t("rot_stiffness"), strength=t("strength"), rot_strength=t("rot_strength"))
+
+
+def make_constraints(q0, meta, spec):
+    """ConstraintSet from a scene's `meta` and the config's constraint parameters (`spec`)."""
+    return build_constraints(q0, [constraint_arrays(meta, spec)])

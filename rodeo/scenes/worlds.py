@@ -11,7 +11,7 @@ import numpy as np
 
 from .pile import _drop_grid
 from .primitives import Mesh, box, random_convex, random_rotation, refine, transform, yaw
-from .voronoi import voronoi_box
+from .voronoi import voronoi_box, voronoi_fracture
 from .wall import brick_wall
 
 EDGE_FRACTION = 0.35      # triangle edge ≤ this fraction of a piece's size (≈ the benchmark's 0.035 m on 0.1 m boxes)
@@ -77,13 +77,76 @@ def random_drop(rng: np.random.Generator) -> tuple[list[Mesh], dict]:
     return meshes, {"kind": "drop", "count": count}
 
 
+def random_glued(rng: np.random.Generator) -> tuple[list[Mesh], dict]:
+    """A Voronoi-fractured slab, glued across every gap (Phase 3). Either standing on the ground (base pinned
+    or not, with or without a ball thrown at it) or tilted and dropped. Glue stiffness and strength are drawn
+    per world and returned in meta["spec"] (see `fracture.constraint_arrays`)."""
+    count = int(rng.integers(3, 25))
+    extents = np.array([rng.uniform(0.25, 0.8), rng.uniform(0.2, 0.6), rng.uniform(0.06, 0.15)])
+    chunks, bonds = voronoi_fracture(count, tuple(extents), int(rng.integers(1 << 30)), 0.005)
+    edge = 0.45 * float(extents.prod() / count) ** (1 / 3)
+    anchors = np.array([b[2] for b in bonds]).reshape(-1, 3)
+    pins, factor = [], [1.0] * len(chunks)
+    if rng.random() < 0.6:                                   # standing
+        clearance = 0.0025
+        lift = np.array([0.0, extents[1] / 2 + clearance, 0.0])
+        meshes = [transform(refine(v, f, edge), None, lift) for v, f in chunks]
+        anchors = anchors + lift
+        if rng.random() < 0.5:
+            for i, (v, _) in enumerate(meshes):
+                low = v[v[:, 1] < clearance + 1e-6]
+                if len(low) >= 3:
+                    pins.append((i, low.mean(0)))
+        velocity = np.zeros((len(meshes), 3))
+        if rng.random() < 0.6:
+            import trimesh
+            radius = rng.uniform(0.05, 0.1)
+            ball = trimesh.creation.icosphere(subdivisions=2, radius=radius)
+            start = [rng.uniform(-0.3, 0.3) * extents[0], rng.uniform(0.3, 0.8) * extents[1] + radius,
+                     extents[2] / 2 + radius + rng.uniform(0.05, 0.25)]
+            meshes.append((np.asarray(ball.vertices) + start, np.asarray(ball.faces)))
+            velocity = np.vstack([velocity, [0.0, 0.0, -rng.uniform(2.0, 8.0)]])
+            factor.append(3.0)
+        mode = "stand"
+    else:                                                    # tilted and dropped
+        rot = random_rotation(rng)
+        meshes = [transform(refine(v, f, edge), rot) for v, f in chunks]
+        low = min(v[:, 1].min() for v, _ in meshes)
+        lift = np.array([0.0, rng.uniform(0.01, 0.4) - low, 0.0])
+        meshes = [(v + lift, f) for v, f in meshes]
+        anchors = anchors @ rot.T + lift
+        velocity = np.zeros((len(meshes), 3))
+        mode = "drop"
+    strength = float("inf") if rng.random() < 0.5 else 10.0 ** rng.uniform(3.5, 5.0)
+    spec = {"glue": {"stiffness_per_area": 10.0 ** rng.uniform(6.3, 8.3), "strength_per_area": strength,
+                     "pin_strength_factor": 4.0}}
+    meta = {"kind": f"glued_{mode}", "count": len(meshes), "velocity": velocity, "density_factor": factor,
+            "glue": {"a": [b[0] for b in bonds], "b": [b[1] for b in bonds], "points": anchors,
+                     "area": np.array([b[3] for b in bonds])},
+            "pins": {"a": [p[0] for p in pins], "points": np.array([p[1] for p in pins]).reshape(-1, 3)},
+            "spec": spec}
+    return meshes, meta
+
+
+def random_springs(rng: np.random.Generator) -> tuple[list[Mesh], dict]:
+    """Boxes hanging from the world on springs, and a chain of boxes joined by springs (Phase 3)."""
+    from .fracture import spring_rig
+    meshes, meta = spring_rig(size=rng.uniform(0.06, 0.1), rest=rng.uniform(0.08, 0.15), chain=int(rng.integers(2, 5)))  # ≤ 2.2 m wide
+    meta = {**meta, "kind": "springs", "count": len(meshes),
+            "spec": {"spring": {"stiffness": 10.0 ** rng.uniform(2.0, 3.5), "damping": rng.uniform(0.0, 5.0)}}}
+    return meshes, meta
+
+
 GENERATORS = (("stack", 0.4, random_stack), ("wall", 0.15, random_wall), ("pile", 0.3, random_pile),
               ("drop", 0.15, random_drop))
 
 
 def random_world(rng: np.random.Generator, *, stack_max: int = 20, pile_max: int = 30,
-                 pile_layers_max: int = 3) -> tuple[list[Mesh], dict]:
-    """One random scene. The size limits default to the first training runs' (same random stream)."""
+                 pile_layers_max: int = 3, constraint_fraction: float = 0.0) -> tuple[list[Mesh], dict]:
+    """One random scene. The size limits default to the first training runs' (same random stream).
+    `constraint_fraction`: share of worlds with constraints (glued slabs 3 : 1 spring rigs)."""
+    if constraint_fraction > 0 and rng.random() < constraint_fraction:
+        return random_glued(rng) if rng.random() < 0.75 else random_springs(rng)
     weights = np.array([w for _, w, _ in GENERATORS])
     name, _, make = GENERATORS[int(rng.choice(len(GENERATORS), p=weights / weights.sum()))]
     if name == "stack":
@@ -104,5 +167,5 @@ def pack_worlds(worlds: list[tuple[list[Mesh], dict]], spacing: float = 2.0) -> 
         first = len(meshes)
         meshes += [(np.asarray(v) + offset - centre, f) for v, f in parts]
         world += [w] * len(parts)
-        metas.append({**meta, "world": w, "bodies": [first, len(meshes)]})
+        metas.append({**meta, "world": w, "bodies": [first, len(meshes)], "shift": offset - centre})
     return meshes, np.asarray(world, np.int64), metas

@@ -1,0 +1,69 @@
+# Phase 3: the body network retrained with constraints as input (HANDOFF §7 Phase 3).
+#   python experiments/phase2_train.py --config configs/phase3_body_gnn.yaml --run glue4
+# Differences from configs/phase2_body_gnn.yaml (run fresh4): constraint edges and a world-anchor flag in the
+# network input, a third of the training worlds with glue or springs, contact stiffness 1e6 (the Phase 3
+# scenes' value, see EXPERIMENTS.md "The impact limit"), one step scale per island (the gate's setting).
+name: phase3_body_gnn
+seed: 0
+fps: 120                 # dt = 1/fps, training and evaluation
+gravity: 9.81
+kappa: 1.0e8             # orthogonality stiffness [Pa]
+density: 1000.0          # evaluation scenes; training draws 300–3000 per world
+contact:
+  radius: 0.002
+  stiffness: 1.0e6
+  friction: 0.6
+  query_radius: 0.01
+  dat_gamma: 0.85
+  ee_mollifier: 1.0e-3
+lagged_friction: true
+save_stride: 2
+
+network:
+  width: 96
+  depth: 4
+  normalization: joint
+  edge_features: true
+  initial_scale: 1.0e-4
+  constraints: true      # edges: + constrained, relative stiffness; nodes: + world anchor
+
+train:
+  iterations: 100000
+  batches: 2
+  worlds: 16
+  stack_max: 40
+  pile_max: 120
+  pile_layers_max: 6
+  spacing: 3.0
+  refresh_every: 5000    # fresh scenes, as fresh4
+  constraint_worlds: 0.35   # share of worlds with glue (3 in 4 of them) or springs
+  budgets: [10, 20, 30]
+  horizons: [1, 2, 4, 8, 16, 32, 64, 128]
+  horizon_unlock: 2000
+  horizon_max_active: 6
+  scale_by: island
+  optimizer: muon
+  lr_start: 1.0e-4
+  lr_end: 1.0e-7
+  log_every: 200
+  save_every: 10000
+
+eval:
+  iterations: 20
+  steps: 240
+  checkpoint_steps: 60
+  checkpoint_scenes: [stack5, stack20]
+  scenes:                # the Phase 1 benchmark scenes, here at contact stiffness 1e6
+    drop:     {kind: drop}
+    stack5:   {kind: stack, count: 5}
+    stack20:  {kind: stack, count: 20}
+    stack20y: {kind: stack, count: 20, yaw_jitter_deg: 3.0}
+    wall:     {kind: wall, rows: 6, cols: 6}
+    pile50:   {kind: voronoi_pile, count: 50}
+    hulls50:  {kind: hull_pile, count: 50}
+
+runs:
+  glue4: {}
+  smoke:
+    train: {iterations: 1500, horizon_unlock: 150, save_every: 1500, log_every: 100, refresh_every: 500,
+            constraint_worlds: 0.6}

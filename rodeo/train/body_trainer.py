@@ -26,6 +26,7 @@ import torch
 from ..abd.bodies import AffineBodies
 from ..abd.energy_orth import orth_residual
 from ..nn.body_gnn import BodyGNN, save_weights
+from ..scenes.fracture import build_constraints, constraint_arrays
 from ..scenes.worlds import pack_worlds, random_world
 from ..solvers.body_gnn import BodyGNNSolver
 from ..solvers.problem import AbdParams, AbdProblem
@@ -40,6 +41,7 @@ class TrainConfig:
     stack_max: int = 20                     # largest random stack [boxes]
     pile_max: int = 30                      # largest random pile [pieces]
     pile_layers_max: int = 3                # most drop layers of a random pile
+    constraint_worlds: float = 0.0          # share of worlds with glue or springs (Phase 3; 0: none)
     refresh_every: int = 0                  # iterations between replacing one batch by fresh scenes (0: never)
     density: tuple[float, float] = (300.0, 3000.0)     # per world, log-uniform [kg/m³]
     budgets: tuple[int, ...] = (10, 20, 30)
@@ -103,14 +105,30 @@ class WorldBatch:
         self.rng = np.random.default_rng(seed)
         self.generator = torch.Generator(device=device).manual_seed(seed)
         worlds = [random_world(self.rng, stack_max=cfg.stack_max, pile_max=cfg.pile_max,
-                               pile_layers_max=cfg.pile_layers_max) for _ in range(cfg.worlds)]
+                               pile_layers_max=cfg.pile_layers_max, constraint_fraction=cfg.constraint_worlds)
+                  for _ in range(cfg.worlds)]
         meshes, world, self.metas = pack_worlds(worlds, cfg.spacing)
         low, high = cfg.density
         density_world = np.exp(self.rng.uniform(math.log(low), math.log(high), cfg.worlds))
-        bodies, q0 = AffineBodies.from_meshes(meshes, density_world[world].tolist(), device=device, dtype=torch.float64)
+        density = density_world[world]
+        velocity = np.zeros((len(meshes), 3))
+        arrays, constraint_world = [], []
+        for meta in self.metas:                     # worlds with constraints (Phase 3)
+            first, last = meta["bodies"]
+            if "density_factor" in meta:
+                density[first:last] *= np.asarray(meta["density_factor"])
+            if "velocity" in meta:
+                velocity[first:last] = meta["velocity"]
+            if "spec" in meta:
+                arrays.append(constraint_arrays(meta, meta["spec"], first_body=first, shift=meta["shift"]))
+                constraint_world += [meta["world"]] * len(arrays[-1]["a"])
+        bodies, q0 = AffineBodies.from_meshes(meshes, density.tolist(), device=device, dtype=torch.float64)
         self.bodies, self.q0 = bodies, q0
         self.world = torch.as_tensor(world, device=device)
-        self.problem = AbdProblem(bodies, q0, params)
+        self.launch = torch.as_tensor(velocity, dtype=q0.dtype, device=device)      # e.g. a thrown ball
+        self.constraints = build_constraints(q0, arrays)
+        self.constraint_world = torch.as_tensor(constraint_world, dtype=torch.int64, device=device)
+        self.problem = AbdProblem(bodies, q0, params, self.constraints)
         self.solver = BodyGNNSolver(self.problem, network, world=self.world, scale_by=cfg.scale_by,
                                     stretch_damping=cfg.stretch_damping, inertial_start=cfg.inertial_start)
         mass2 = torch.zeros(cfg.worlds, dtype=q0.dtype, device=device).index_add_(0, self.world, self.problem.mass ** 2)
@@ -135,6 +153,9 @@ class WorldBatch:
             a = self.q0[bodies][:, 1:]
             self.q[bodies] = self.q0[bodies]
             self.v[bodies] = torch.cat([linear[:, None], torch.cross(omega[:, None].expand(-1, 3, -1), a, dim=2)], 1)
+            self.v[bodies, 0] += self.launch[bodies]
+            if self.constraints is not None:        # broken constraints are whole again
+                self.constraints.active[self.constraint_world == w] = True
             self.steps_left[w] = int(self.rng.choice(horizons))
         self.v *= self.problem.free
         self.solver.reset(mask[self.world])
@@ -213,7 +234,9 @@ def train(network: BodyGNN, params: AbdParams, cfg: TrainConfig, out_dir, *, on_
     built = time.monotonic() - t0
     log(json.dumps({"event": "start", "parameters": sum(p.numel() for p in parameters),
                     "batches": [{"bodies": b.bodies.num_bodies, "triangles": len(b.bodies.faces),
-                                 "kinds": [m["kind"] for m in b.metas]} for b in batches],
+                                 "kinds": [m["kind"] for m in b.metas],
+                                 "constraints": 0 if b.constraints is None else len(b.constraints)}
+                                for b in batches],
                     "build_seconds": round(built, 1), "config": asdict(cfg)}))
     tally = Tally()
     started = time.monotonic()

@@ -100,6 +100,31 @@ class BodyGNNSolver:
         key = torch.unique(torch.minimum(a, d) * self.B + torch.maximum(a, d))
         return torch.stack([key // self.B, key % self.B], 1)
 
+    def constraint_pairs(self, pairs: torch.Tensor):
+        """Contact pairs joined with the pairs of active constraints.
+
+        → (pairs (K, 2) unique, a < b; in contact (K,) bool; relative constraint stiffness (K,), 0 without a
+        constraint; the same for each body's world anchors (B,)). Relative stiffness is log10(1 + k h² / m) / 3
+        with m the reduced mass of the pair: about 0 for a soft spring, 0.6 and up for glue.
+        Constrained bodies are coupled to something, so they are never "isolated" (see the module text)."""
+        cs, h, mass = self.problem.constraints, self.problem.params.dt, self.problem.mass
+        on = cs.active
+        two = on & (cs.body_b >= 0) & (cs.body_a != cs.body_b)
+        a, b = cs.body_a[two], cs.body_b[two]
+        lo, hi = torch.minimum(a, b), torch.maximum(a, b)
+        reduced = 1.0 / (1.0 / mass[lo] + 1.0 / mass[hi])
+        keys = torch.cat([pairs[:, 0] * self.B + pairs[:, 1], lo * self.B + hi])
+        unique, inverse = torch.unique(keys, return_inverse=True)
+        in_contact = torch.zeros(len(unique), dtype=torch.bool, device=keys.device)
+        in_contact[inverse[:len(pairs)]] = True
+        ratio = torch.zeros(len(unique), dtype=mass.dtype, device=keys.device)
+        ratio.index_add_(0, inverse[len(pairs):], cs.stiffness[two] * h * h / reduced)
+        one = on & (cs.body_b < 0)
+        anchor = torch.zeros(self.B, dtype=mass.dtype, device=keys.device)
+        anchor.index_add_(0, cs.body_a[one], cs.stiffness[one] * h * h / mass[cs.body_a[one]])
+        scale = lambda x: torch.log10(1.0 + x) / 3.0  # noqa: E731
+        return torch.stack([unique // self.B, unique % self.B], 1), in_contact, scale(ratio), scale(anchor)
+
     @torch.no_grad()
     def structure(self, q: torch.Tensor) -> Structure:
         snapshot = self.problem.snapshot
@@ -107,8 +132,13 @@ class BodyGNNSolver:
             return self._structure
         bodies, params = self.problem.bodies, self.problem.bridge.params
         pairs = self.contact_pairs(snapshot)
+        in_contact = torch.ones(len(pairs), dtype=torch.bool, device=q.device)
+        relative, anchored = None, torch.zeros(self.B, dtype=q.dtype, device=q.device)
+        if self.problem.constraints is not None:
+            pairs, in_contact, relative, anchored = self.constraint_pairs(pairs)
         touched = torch.zeros(self.B, dtype=torch.bool, device=q.device)
         touched[pairs.reshape(-1)] = True
+        touched |= anchored > 0
         near_ground = torch.zeros_like(touched)
         if params.ground_y is not None:
             low = torch.full((self.B,), float("inf"), device=q.device)
@@ -120,8 +150,15 @@ class BodyGNNSolver:
             segment, segments = self.world, self.worlds
         else:
             segment, segments = self._islands(pairs, active)
-        graph = build_graph(pairs, q[:, 0], edge_features=self.network.config.edge_features)
-        flags = torch.stack([near_ground, bodies.static], 1)
+        config = self.network.config
+        if config.constraints:
+            relative = torch.zeros(len(pairs), dtype=q.dtype, device=q.device) if relative is None else relative
+            graph = build_graph(pairs, q[:, 0], edge_features=config.edge_features, contact=in_contact,
+                                constraint=relative)
+            flags = torch.stack([near_ground.to(q.dtype), bodies.static.to(q.dtype), anchored], 1)
+        else:
+            graph = build_graph(pairs, q[:, 0], edge_features=config.edge_features)
+            flags = torch.stack([near_ground, bodies.static], 1)
         self._key, self._structure = snapshot, Structure(graph, active, isolated, segment, segments, flags)
         return self._structure
 

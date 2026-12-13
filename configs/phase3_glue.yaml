@@ -21,6 +21,10 @@ solvers:
   newton: {kind: newton, max_iters: 300, rel_tol: 1.0e-6}   # impact steps need more than 50 (EXPERIMENTS.md)
   block:  {kind: block, max_iters: 50, rel_tol: 1.0e-6}     # one sweep per iteration: does not converge with glue
   block_cg: {kind: block, inner: cg, cg_iters: 30, cg_tol: 1.0e-2, max_iters: 300, rel_tol: 1.0e-6}
+  # the network retrained with constraints (configs/phase3_body_gnn.yaml, run glue4), alone and as a hybrid
+  gnn20: {kind: gnn, weights: results/2026-12-12_phase3_body_gnn/glue4/weights.pt, scale_by: island, max_iters: 20}
+  hybrid10: {kind: hybrid, weights: results/2026-12-12_phase3_body_gnn/glue4/weights.pt, scale_by: island,
+             network_iters: 20, inner: cg, cg_iters: 30, cg_tol: 1.0e-2, max_iters: 10, rel_tol: 1.0e-6}
 scenes:
   wall_break:
     kind: glued_wall
