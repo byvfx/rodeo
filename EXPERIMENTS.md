@@ -1029,3 +1029,18 @@ per cell; a range is given where they differ, and collapses differ in detail bet
 - Open: the network on steps where bonds break (20 iterations end at 1e-1 to 1e-2); cost on the 7-body
   spring rig (about 1 s per step with the network, unexplained); pile creep with the network alone.
 - Tests: 75 passed.
+
+## 2026-12-13 · Phase 3 · Fixes from an outside code audit (no runs)
+- GPT-6.3 Astra via OpenRouter reviewed the branch (16 findings; 15 held up on checking, 1 false). Fixed now:
+  breaking torque is the energy's torque 2 k_rot sin θ, with θ from the polar rotation (it was k_rot ‖E‖_F,
+  √2·cos(θ/2) times too small, and nonzero for a pure stretch); broken bonds no longer stay in the solvers'
+  coupling pairs; Voronoi fracture no longer fails when two seeds are closer than the gap (0.6% of random
+  training worlds); the torque-breaking test now breaks on torque alone; the chunked contact Hessian test
+  now starts in contact.
+- Effect on logged results: glue bonds now break on torque about 1.4× sooner at small angles, so the
+  wall_break broken counts above (and in `results/2026-12-12_phase3_glue/`) used the old torque; not rerun.
+  Feedback `angle` is now the polar angle (the same for a pure rotation).
+- Left open from the audit: rotation-only world anchors in the network's isolation test, spring `strength`
+  dropped by the scene builder, `evaluate` ignoring the config's `stretch`, `--resume` before the first
+  eval, `cg_solve` at tol 0, self-pairs, plastic flow at exactly π, spring extension labelled distance.
+- Tests: 89 passed.

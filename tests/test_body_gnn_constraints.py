@@ -46,7 +46,7 @@ def test_constraint_worlds_are_seeded_and_their_anchors_sit_between_the_pieces()
     assert W.random_world(np.random.default_rng(0))[1]["kind"] in ("stack", "wall", "hull_pile", "voronoi_pile", "drop")
 
 
-def packed(seeds, device="cuda"):
+def packed(seeds, device="cuda", radius=0.002):
     from rodeo.abd.bodies import AffineBodies
     from rodeo.contact.nedo_bridge import ContactParams
     from rodeo.solvers.problem import AbdParams, AbdProblem
@@ -56,7 +56,7 @@ def packed(seeds, device="cuda"):
     bodies, q0 = AffineBodies.from_meshes(meshes, 1000.0, device=device, dtype=F64)
     arrays = [constraint_arrays(m, m["spec"], first_body=m["bodies"][0], shift=m["shift"]) for m in metas]
     cs = build_constraints(q0, arrays)
-    params = AbdParams(dt=1 / 120, contact=ContactParams(stiffness=1e6, query_radius=0.01))
+    params = AbdParams(dt=1 / 120, contact=ContactParams(radius=radius, stiffness=1e6, query_radius=0.01))
     return AbdProblem(bodies, q0, params, cs), q0, torch.as_tensor(world, device=device), metas, arrays
 
 
@@ -134,10 +134,20 @@ def test_world_batch_restores_broken_constraints_on_reset():
 
 @cuda
 def test_diagonal_blocks_match_the_full_hessian():
-    """`AbdProblem.diagonal_blocks` (chunked, no off-diagonal blocks) against `hessian_blocks`."""
-    problem, q0, _, _, _ = packed(range(4))
+    """`AbdProblem.diagonal_blocks` (chunked, no off-diagonal blocks) against `hessian_blocks`. The contact
+    radius (6 mm) is wider than the 5 mm gaps between fractured pieces, so the pieces start in contact."""
+    from rodeo.contact.nedo_bridge import body_hessian_blocks
+    problem, q0, _, _, _ = packed(range(4), radius=0.006)
     problem.begin_step(q0, torch.zeros_like(q0))
     full = problem.hessian_blocks(q0)[0]
     lean = problem.diagonal_blocks(q0)
-    assert float(full.abs().max()) > 0
     assert torch.allclose(lean, full, rtol=1e-10, atol=1e-10 * float(full.abs().max()))
+    # the contact part alone, several chunks against the unchunked assembly
+    b = problem.bodies
+    args = (b, b.positions(q0), problem.x_start, problem.bridge, problem.snapshot, problem.lag)
+    ids = problem.bridge.hessian_terms(args[1], problem.x_start, problem.snapshot, problem.lag)[0]
+    assert len(ids) > 3 * 64                                                 # contact pairs, more than three chunks
+    contact = body_hessian_blocks(*args, dtype=F64)[0]
+    chunked = body_hessian_blocks(*args, dtype=F64, diagonal_only=True, chunk=64)[0]
+    assert float(contact.abs().max()) > 0
+    assert torch.allclose(chunked, contact, rtol=1e-10, atol=1e-10 * float(contact.abs().max()))

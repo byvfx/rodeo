@@ -46,7 +46,8 @@ def mixed_set(q, seed=1):
     pb = pa + rng.normal(size=(k, 3)) * 0.1
     pb[[0, 6]] = pa[[0, 6]]                                   # glue: coincident anchors
     cs = ConstraintSet.build(q, a, b, pa, pb, stiffness=rng.uniform(1e2, 1e4, k), damping=rng.uniform(0, 5, k),
-                             rot_stiffness=[30.0, 0, 5.0, 12.0, 0, 0, 7.0])
+                             rot_stiffness=[30.0, 0, 5.0, 12.0, 0, 0, 7.0],
+                             rot_damping=[2.0, 0, 1.0, 0.5, 0, 0, 3.0])
     cs.rest_length[[0, 6]] = 0.0
     cs.rest_length[1] *= 1.7                                  # compressed spring: indefinite Hessian
     return cs
@@ -151,6 +152,16 @@ def test_inactive_constraints_contribute_nothing():
     assert float(cs.hessian(q, H)[0].abs().max()) == 0.0
 
 
+def test_broken_bonds_leave_the_coupling_pairs():
+    """A broken bond's Hessian blocks are zero; its body pair must not be listed either, or the solvers'
+    group fallback still treats the separated pieces as one."""
+    q = random_state()
+    cs = ConstraintSet.build(q, [0, 1], [1, 2], q[[1, 2], 0], stiffness=100.0, rot_stiffness=1.0)
+    assert cs.hessian(q, H)[1].tolist() == [[0, 1], [1, 2]]
+    cs.active[0] = False
+    assert cs.hessian(q, H)[1].tolist() == [[1, 2]]
+
+
 def test_feedback_and_breaking_between_steps():
     q = torch.zeros(2, 4, 3)
     q[:, 1:] = torch.eye(3)
@@ -163,13 +174,43 @@ def test_feedback_and_breaking_between_steps():
     assert float(cs.feedback["distance"][1]) == pytest.approx(0.05)
     assert float(cs.feedback["force"][1]) == pytest.approx(50.0)
     assert float(cs.feedback["force"][0]) == pytest.approx(50.0)   # measured before it broke
-    q[1, 0, 0] -= 0.05
-    angle = 0.3
-    q[1, 1:] = torch.tensor(rotation([0, 0, 1], angle)).T
-    cs.rot_strength[1] = 1.0
-    assert cs.update(q) == 1                                  # torque 10 · 2·√2·sin(0.15) ≈ 4.2 N·m
+    angle = 0.3                                               # turn body 1 about the anchor: no pull at all
+    rot = torch.tensor(rotation([0, 0, 1], angle))
+    anchor = torch.tensor([0.5, 0.0, 0.0])
+    q[1, 1:] = rot.T
+    q[1, 0] = anchor + rot @ torch.tensor([0.5, 0.0, 0.0])    # x = p + A r, r = (−0.5, 0, 0) in body 1
+    torque = 2 * 10.0 * math.sin(angle)                       # −∂/∂θ of 2 k_rot (1 − cos θ): 5.91 N·m
+    cs.rot_strength[1] = torque * 1.01
+    assert cs.update(q) == 0
+    assert float(cs.feedback["force"][1]) < 1e-9
+    assert float(cs.feedback["torque"][1]) == pytest.approx(torque, rel=1e-9)
     assert float(cs.feedback["angle"][1]) == pytest.approx(angle, rel=1e-9)
+    cs.rot_strength[1] = torque * 0.99
+    assert cs.update(q) == 1
     assert not cs.active.any()
+
+
+def test_breaking_torque_is_the_torque_of_the_energy():
+    """feedback torque = −dV/dθ of the rotation energy (finite differences), and a stretch alone has none."""
+    q = torch.zeros(2, 4, 3)
+    q[:, 1:] = torch.eye(3)
+    q[1, 0, 0] = 1.0
+    cs = ConstraintSet.build(q, [0], [1], [[0.5, 0, 0]], stiffness=0.0, rot_stiffness=7.0)
+
+    def turned(theta):
+        out = q.clone()
+        out[0, 1:] = torch.tensor(rotation([1, 2, 3], theta)).T
+        return out
+
+    for theta in (0.05, 0.4, 1.2):
+        cs.update(turned(theta))
+        eps = 1e-6
+        dv = (cs.value(turned(theta + eps), H) - cs.value(turned(theta - eps), H)) / (2 * eps)
+        assert float(cs.feedback["torque"][0]) == pytest.approx(float(dv), rel=1e-6)
+    stretched = q.clone()
+    stretched[0, 1:] *= 1.01
+    cs.update(stretched)
+    assert float(cs.feedback["torque"][0]) < 1e-6 and float(cs.feedback["angle"][0]) < 1e-6
 
 
 # ------------------------------------------------------------------ dynamics (reference solver, GPU)

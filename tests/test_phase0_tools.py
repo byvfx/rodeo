@@ -30,6 +30,18 @@ def test_voronoi_partitions_box():
     assert total == pytest.approx(0.4 * 0.3 * 0.2, rel=1e-6)
 
 
+def test_voronoi_fracture_with_seeds_closer_than_the_gap():
+    """Seeds 3.8 mm apart with a 5 mm gap: the seed lies outside its own pulled-back cell, which Qhull
+    rejected as its interior point. Every cell must still come out, with the gap kept."""
+    from scipy.spatial import Delaunay
+    from rodeo.scenes.voronoi import voronoi_fracture
+    chunks, bonds = voronoi_fracture(3, (0.02, 0.02, 0.02), seed=1, gap=0.005)
+    assert len(chunks) == 3 and all(len(v) >= 4 for v, _ in chunks)
+    for i, (vi, _) in enumerate(chunks):
+        for vj, _ in chunks[i + 1:]:
+            assert not (Delaunay(vi).find_simplex(vj) >= 0).any()      # no corner of one inside another
+
+
 def test_tetgen_chunk_volume():
     verts, faces = voronoi_box(8, (0.3, 0.3, 0.3), seed=2)[0]
     c = verts.mean(0)

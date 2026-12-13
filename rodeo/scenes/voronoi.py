@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import numpy as np
+from scipy.optimize import linprog
 from scipy.spatial import ConvexHull, HalfspaceIntersection
 
 
@@ -17,6 +18,20 @@ def _outward_hull(points: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     inward = ((tri[:, 0] - centroid) * normal).sum(1) < 0
     faces[inward] = faces[inward][:, [0, 2, 1]]
     return verts, faces
+
+
+def _inside_point(halfspaces: np.ndarray, guess: np.ndarray) -> np.ndarray:
+    """A point strictly inside {x : A x + b <= 0} (rows [A, b]) for Qhull: `guess` when it clearly is,
+    else the centre of the largest ball inside (Chebyshev centre). The cell is the same either way."""
+    a, b = halfspaces[:, :3], halfspaces[:, 3]
+    norm = np.linalg.norm(a, axis=1)
+    if float(((a @ guess + b) / norm).max()) < -1e-6:   # 1 µm clear of every face
+        return guess
+    res = linprog(np.r_[0.0, 0.0, 0.0, -1.0], A_ub=np.c_[a, norm], b_ub=-b,
+                  bounds=[(None, None)] * 3 + [(0.0, None)], method="highs")
+    if not res.success or res.x[3] <= 1e-12:
+        raise ValueError("Voronoi cell vanishes: its seed lies within the gap of its neighbours")
+    return res.x[:3]
 
 
 def voronoi_box(n: int, extents, seed: int) -> list[tuple[np.ndarray, np.ndarray]]:
@@ -78,7 +93,8 @@ def voronoi_fracture(n: int, extents, seed: int, gap: float = 0.005):
         dist = np.linalg.norm(diff, axis=1)
         normal = diff / dist[:, None]
         offset = -(normal * (seeds[other_ids] + s) / 2).sum(1) + gap / 2
-        hs = HalfspaceIntersection(np.vstack([box, np.c_[normal, offset]]), s)
+        halfspaces = np.vstack([box, np.c_[normal, offset]])
+        hs = HalfspaceIntersection(halfspaces, _inside_point(halfspaces, s))   # seeds closer than gap: s is outside
         pts = hs.intersections
         for j, a, b in zip(other_ids, normal, offset):
             on = np.abs(pts @ a + b) < 1e-9

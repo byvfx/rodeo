@@ -1,4 +1,4 @@
-"""Anchor constraints between affine bodies (HANDOFF §3.5 and Phase 3): glue and spring.
+"""Anchor constraints between affine bodies (HANDOFF §3.5 and Phase 3): glue, spring, hard and soft.
 
 A constraint joins anchor point x_a = p_a + A_a r_a on body a to x_b on body b, or to a fixed world point
 (body_b = −1). With d = x_a − x_b, r = ‖d‖, n = d / r and step size h, its potential, in the scaling of the
@@ -8,6 +8,7 @@ step energy (incremental potential divided by h²), is
       + c/(2h) (r − r₀)²        if L > 0              damping along the line (r₀ = r at the step start)
       + c/(2h) ‖d − d₀‖²        if L = 0              damping of the relative anchor velocity
       + ½ k_rot ‖A_a − A_b R‖²_F                      rotation: R = A_b⁻¹ A_a when the constraint was made
+      + c_rot/(2h) ‖E − E₀‖²_F                        rotation damping: E = A_a − A_b R, E₀ at the step start
 
 d and A are linear in q, so only the rest length makes V non-quadratic:
 
@@ -15,9 +16,20 @@ d and A are linear in q, so only the rest length makes V non-quadratic:
     ∂²/∂d² ½k(r − L)² = k [ (1 − L/r) I + (L/r) n nᵀ ]      (indefinite for r < L; `psd` clamps 1 − L/r at 0)
 
 The damping terms are Rayleigh dissipation −c·(rate) under implicit Euler. Constraints change state only
-between time steps (`update`): one breaks when its force k|r − L| or torque k_rot ‖A_a − A_b R‖_F passes its
-strength. `feedback` holds force, distance, torque and angle per constraint, as on a Houdini constraint
-network.
+between time steps (`update`): one breaks when its force k|r − L| or torque 2 k_rot sin θ passes its strength.
+`feedback` holds force, distance, torque and angle per constraint, as on a Houdini constraint network.
+
+For a relative rotation by an angle θ, ‖E‖²_F = 4(1 − cos θ) ≈ 2θ², so the rotation energy is 2 k_rot (1 − cos θ),
+its restoring torque 2 k_rot sin θ, the torsional stiffness 2 k_rot and the torsional damping 2 c_rot. θ is the
+angle between R and the rotation part (polar factor) of the current A_b⁻¹ A_a, so a stretch alone has no torque
+and no angle. Hard and soft constraints are parameter choices of this energy (`rodeo.constraints.types`).
+
+Plasticity (soft constraints; also between time steps, in `update`): where the position error s = |r − L|
+passes `plastic_threshold`, the rest state moves towards the current one by Δ = min(1, rate·h)(s − threshold):
+the rest length for L > 0, the anchor on body b (or the world anchor) for L = 0. Where the angle passes
+`rot_plastic_threshold`, R moves towards the current relative rotation by the same rule. On a step with flow
+the stiffness is multiplied by hardening^min(1, rate·h) and the damping by its square root (the damping
+ratio is kept). Houdini documents these parameters without a formula; this rule is ours.
 """
 from __future__ import annotations
 
@@ -26,6 +38,29 @@ from dataclasses import dataclass, field
 import torch
 
 EPS = 1e-12
+
+
+def _skew(w):
+    z = torch.zeros_like(w[:, 0])
+    return torch.stack([torch.stack([z, -w[:, 2], w[:, 1]], 1), torch.stack([w[:, 2], z, -w[:, 0]], 1),
+                        torch.stack([-w[:, 1], w[:, 0], z], 1)], 1)
+
+
+def _rotation(m):
+    """Nearest rotation (K,3,3) to each matrix (polar factor)."""
+    u, _, vt = torch.linalg.svd(m)
+    flip = torch.ones(len(m), 3, dtype=m.dtype, device=m.device)
+    flip[:, 2] = torch.linalg.det(u @ vt)
+    return (u * flip[:, None, :]) @ vt
+
+
+def _fraction_of(rot, t):
+    """exp(t · log(rot)) for rotations (K,3,3) and fractions t (K,) (angles below π)."""
+    cos = ((rot.diagonal(dim1=1, dim2=2).sum(1) - 1.0) / 2.0).clamp(-1.0, 1.0)
+    angle = torch.acos(cos)
+    w = torch.stack([rot[:, 2, 1] - rot[:, 1, 2], rot[:, 0, 2] - rot[:, 2, 0], rot[:, 1, 0] - rot[:, 0, 1]], 1)
+    axis = w / w.norm(dim=1, keepdim=True).clamp_min(EPS)
+    return torch.linalg.matrix_exp(_skew(axis * (t * angle)[:, None]))
 
 
 def _line(d, k, rest, psd):
@@ -54,14 +89,31 @@ class ConstraintSet:
     strength: torch.Tensor      # (K,) breaking force [N] (inf: never)
     rot_strength: torch.Tensor  # (K,) breaking torque [N·m] (inf: never)
     active: torch.Tensor        # (K,) bool
+    rot_damping: torch.Tensor | None = None             # (K,) c_rot [N·m·s]
+    plastic_threshold: torch.Tensor | None = None       # (K,) [m] (inf: no plasticity)
+    plastic_rate: torch.Tensor | None = None            # (K,) [1/s]
+    plastic_hardening: torch.Tensor | None = None       # (K,) stiffness factor for a full step of flow
+    rot_plastic_threshold: torch.Tensor | None = None   # (K,) [rad]
+    rot_plastic_rate: torch.Tensor | None = None
+    rot_plastic_hardening: torch.Tensor | None = None
     d_start: torch.Tensor | None = None
+    e_start: torch.Tensor | None = None
     feedback: dict = field(default_factory=dict)
+
+    def __post_init__(self):
+        for name, value in (("rot_damping", 0.0), ("plastic_threshold", float("inf")), ("plastic_rate", 0.0),
+                            ("plastic_hardening", 1.0), ("rot_plastic_threshold", float("inf")),
+                            ("rot_plastic_rate", 0.0), ("rot_plastic_hardening", 1.0)):
+            if getattr(self, name) is None:
+                setattr(self, name, torch.full_like(self.stiffness, value))
 
     # ---------------------------------------------------------------- construction
 
     @classmethod
     def build(cls, q, body_a, body_b, points_a, points_b=None, *, stiffness, rest_length=None, damping=0.0,
-              rot_stiffness=0.0, strength=float("inf"), rot_strength=float("inf")):
+              rot_stiffness=0.0, strength=float("inf"), rot_strength=float("inf"), rot_damping=0.0,
+              plastic_threshold=float("inf"), plastic_rate=0.0, plastic_hardening=1.0,
+              rot_plastic_threshold=float("inf"), rot_plastic_rate=0.0, rot_plastic_hardening=1.0):
         """Constraints at the pose q. points_a (K,3) are world points attached to body a; points_b the
         points attached to body b (default: the same points, i.e. glue). rest_length defaults to the
         current distance. body_b = −1 attaches to the world at points_b."""
@@ -86,7 +138,9 @@ class ConstraintSet:
         rest = (pa - pb).norm(dim=1) if rest_length is None else full(rest_length)
         return cls(a, b, local(a, pa), local(bs, pb), pb.clone(), full(stiffness), rest, full(damping),
                    full(rot_stiffness), rot_rest, full(strength), full(rot_strength),
-                   torch.ones(k, dtype=torch.bool, device=dev))
+                   torch.ones(k, dtype=torch.bool, device=dev), full(rot_damping), full(plastic_threshold),
+                   full(plastic_rate), full(plastic_hardening), full(rot_plastic_threshold),
+                   full(rot_plastic_rate), full(rot_plastic_hardening))
 
     def __len__(self):
         return len(self.body_a)
@@ -108,7 +162,16 @@ class ConstraintSet:
         return x * self.active.to(x.dtype)
 
     def begin_step(self, q):
-        self.d_start = self._state(q)[0].clone()
+        d, e, _, _ = self._state(q)
+        self.d_start, self.e_start = d.clone(), e.clone()
+
+    def _rot(self, e, h):
+        """Rotation part: ∂V/∂E (K,3,3) and the factor of the identity in its Hessian (K,)."""
+        kr, cr = self._on(self.rot_stiffness), self._on(self.rot_damping) / h
+        g = kr[:, None, None] * e
+        if self.e_start is None:
+            return g, kr
+        return g + cr[:, None, None] * (e - self.e_start), kr + cr
 
     def _terms(self, q, h, psd):
         """f = ∂V/∂d (K,3), H_d (K,3,3), e, masks."""
@@ -136,15 +199,17 @@ class ConstraintSet:
             v = v + 0.5 * c * torch.where(axial, (r - self.d_start.norm(dim=1)) ** 2,
                                           ((d - self.d_start) ** 2).sum(1))
         v = v + 0.5 * self._on(self.rot_stiffness) * (e * e).sum((1, 2))
+        if self.e_start is not None:
+            v = v + 0.5 * self._on(self.rot_damping) / h * ((e - self.e_start) ** 2).sum((1, 2))
         return v.sum()
 
     def gradient(self, q, h):
         f, _, e, two, bs = self._terms(q, h, False)
-        kr = self._on(self.rot_stiffness)[:, None, None]
+        ge, _ = self._rot(e, h)
         ga = self.ua[:, :, None] * f[:, None, :]
-        ga[:, 1:] += kr * e
+        ga[:, 1:] += ge
         gb = -self.ub[:, :, None] * f[:, None, :]
-        gb[:, 1:] -= kr * (self.rot_rest @ e)
+        gb[:, 1:] -= self.rot_rest @ ge
         out = torch.zeros_like(q)
         out.index_add_(0, self.body_a, ga)
         out.index_add_(0, bs[two], gb[two])
@@ -152,10 +217,10 @@ class ConstraintSet:
 
     def hessian(self, q, h, *, psd=True):
         """(diag (B,12,12), off_index (P,2) with a<b, off_blocks (P,12,12)); pairs may repeat."""
-        _, hd, _, two, bs = self._terms(q, h, psd)
+        _, hd, e, two, bs = self._terms(q, h, psd)
         k, nb = len(self), q.shape[0]
         eye = torch.eye(3, dtype=q.dtype, device=q.device)
-        kr = self._on(self.rot_stiffness)
+        kr = self._rot(e, h)[1]
 
         def blocks(u, w, sign, rot):
             blk = sign * torch.einsum("nk,nl,ncd->nkcld", u, w, hd)
@@ -169,7 +234,8 @@ class ConstraintSet:
         diag = torch.zeros(nb, 12, 12, dtype=q.dtype, device=q.device)
         diag.index_add_(0, self.body_a, haa)
         diag.index_add_(0, bs[two], hbb[two])
-        pair = two & (self.body_a != self.body_b)
+        # broken bonds have zero blocks: leave them out, or the solvers still see their bodies as coupled
+        pair = self.active & two & (self.body_a != self.body_b)
         a, b, blk = self.body_a[pair], self.body_b[pair], hab[pair]
         swap = a > b
         blk = torch.where(swap[:, None, None], blk.transpose(1, 2), blk)
@@ -178,18 +244,58 @@ class ConstraintSet:
     # ---------------------------------------------------------------- state changes (between steps)
 
     @torch.no_grad()
-    def update(self, q) -> int:
-        """Measure every constraint at q, then break the active ones over their strength. Returns the count."""
-        d, e, _, _ = self._state(q)
+    def update(self, q, h: float | None = None) -> int:
+        """Measure every constraint at q, break the active ones over their strength, then let the plastic
+        ones flow (needs the step size h). Returns the number broken."""
+        d, _, two, bs = self._state(q)
         r = d.norm(dim=1)
-        en = torch.linalg.matrix_norm(e)
         force = self._on(self.stiffness) * (r - self.rest_length).abs()
-        torque = self._on(self.rot_stiffness) * en
-        self.feedback = {"force": force, "distance": r, "torque": torque,
-                         "angle": torch.acos((1.0 - en * en / 4.0).clamp(-1.0, 1.0))}
+        eye = torch.eye(3, dtype=q.dtype, device=q.device)
+        rows_b = torch.where(two[:, None, None], q[bs, 1:], eye.expand(len(self), 3, 3))
+        rest, step, angle = self._relative_rotation(q, rows_b)
+        torque = 2.0 * self._on(self.rot_stiffness) * torch.sin(angle)     # −∂/∂θ of 2 k_rot (1 − cos θ)
+        self.feedback = {"force": force, "distance": r, "torque": torque, "angle": angle}
         broken = self.active & ((force > self.strength) | (torque > self.rot_strength))
         self.active = self.active & ~broken
+        if h is not None:
+            self._flow(h, d, r, rows_b, rest, step, angle)
         return int(broken.sum())
+
+    def _relative_rotation(self, q, rows_b):
+        """Polar factor of R (K,3,3), the turn from it to the current relative rotation (K,3,3), and its angle (K,)."""
+        current = _rotation(torch.linalg.solve(rows_b.transpose(1, 2), q[self.body_a, 1:].transpose(1, 2)))
+        rest = _rotation(self.rot_rest)
+        step = rest.transpose(1, 2) @ current
+        angle = torch.acos(((step.diagonal(dim1=1, dim2=2).sum(1) - 1.0) / 2.0).clamp(-1.0, 1.0))
+        return rest, step, angle
+
+    def _flow(self, h, d, r, rows_b, rest, step, angle):
+        # position
+        fraction = (self.plastic_rate * h).clamp(0.0, 1.0)
+        error = r - self.rest_length
+        delta = self._on(fraction * (error.abs() - self.plastic_threshold).clamp_min(0.0))
+        flowing = delta > 0
+        if bool(flowing.any()):
+            axial = self.rest_length > 0
+            zero = torch.zeros_like(delta)
+            self.rest_length = self.rest_length + torch.where(axial, torch.sign(error) * delta, zero)
+            move = torch.where(axial, zero, delta)[:, None] * d / r.clamp_min(EPS)[:, None]
+            self.world = self.world + move                       # x_b moves towards x_a (d = x_a − x_b)
+            self.ub = self.ub.clone()
+            self.ub[:, 1:] += torch.linalg.solve(rows_b.transpose(1, 2), move[:, :, None])[:, :, 0]
+            factor = torch.where(flowing, self.plastic_hardening ** fraction, torch.ones_like(delta))
+            self.stiffness, self.damping = self.stiffness * factor, self.damping * factor.sqrt()
+        # rotation
+        if not bool(torch.isfinite(self.rot_plastic_threshold).any()):
+            return
+        fraction = (self.rot_plastic_rate * h).clamp(0.0, 1.0)
+        delta = self._on(fraction * (angle - self.rot_plastic_threshold).clamp_min(0.0))
+        flowing = delta > 0
+        if bool(flowing.any()):
+            turned = rest @ _fraction_of(step, delta / angle.clamp_min(EPS))
+            self.rot_rest = torch.where(flowing[:, None, None], turned, self.rot_rest)
+            factor = torch.where(flowing, self.rot_plastic_hardening ** fraction, torch.ones_like(delta))
+            self.rot_stiffness, self.rot_damping = self.rot_stiffness * factor, self.rot_damping * factor.sqrt()
 
 
 def coalesce(num_bodies, off_index, off_blocks):

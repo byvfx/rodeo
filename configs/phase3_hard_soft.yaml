@@ -1,0 +1,43 @@
+# Phase 3: hard and soft constraints with the reference solver. Run: python experiments/phase3_hard_soft.py
+# Hard = penalty stiff against the step's inertia (factor · reduced mass / h²); soft = frequency and damping
+# ratio, independent of mass, with optional plasticity (rodeo/constraints/types.py, anchor.py).
+name: phase3_hard_soft
+seed: 0
+fps: 120                 # dt = 1/fps
+steps: 240               # 2 s
+density: 1000.0
+gravity: 9.81
+kappa: 1.0e8             # orthogonality stiffness [Pa]
+contact:
+  radius: 0.002
+  stiffness: 1.0e6
+  friction: 0.6
+  query_radius: 0.01
+  dat_gamma: 0.85
+  ee_mollifier: 1.0e-3
+lagged_friction: true
+save_stride: 2           # stored frames at 60 fps
+solvers:
+  newton: {kind: newton, max_iters: 300, rel_tol: 1.0e-6}
+scenes:
+  chain_hard:            # 6 boxes on rods, released horizontal
+    kind: hard_chain
+    args: {links: 6}
+    constraints:
+      hard: {kind: position, factor: 1.0e3}
+  beam_hard:             # cantilever of 6 planks, a 6.9 kg box dropped on its end
+    kind: soft_beam
+    args: {joint: hard}
+    constraints:
+      hard: {kind: all, factor: 1.0e3}
+  beam_soft:
+    kind: soft_beam
+    args: {}
+    constraints:
+      soft: {kind: all, frequency: 60.0, damping_ratio: 0.3, angular_frequency: 120.0, angular_damping_ratio: 0.3}
+  beam_plastic:          # the same joints, yielding past 1.5 degrees
+    kind: soft_beam
+    args: {}
+    constraints:
+      soft: {kind: all, frequency: 60.0, damping_ratio: 0.3, angular_frequency: 120.0, angular_damping_ratio: 0.3,
+             angular_plasticity: {threshold_degrees: 1.5, rate: 30.0, hardening: 1.0}}

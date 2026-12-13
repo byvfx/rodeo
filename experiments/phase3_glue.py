@@ -31,7 +31,8 @@ from rodeo.scenes import fracture  # noqa: E402
 from rodeo.solvers.problem import AbdParams, AbdProblem  # noqa: E402
 from rodeo.solvers.simulate import simulate  # noqa: E402
 
-SCENE_KINDS = {"glued_wall": fracture.glued_wall, "spring_rig": fracture.spring_rig}
+SCENE_KINDS = {"glued_wall": fracture.glued_wall, "spring_rig": fracture.spring_rig,
+               "hard_chain": fracture.hard_chain, "soft_beam": fracture.soft_beam}
 
 
 def plot_constraints(record, path):
@@ -91,7 +92,7 @@ def main(argv=None):
         sdir.mkdir(exist_ok=True)
         mpath = sdir / "metrics.json"
         record = json.loads(mpath.read_text()) if mpath.exists() else {}
-        count = len(fracture.make_constraints(q0, meta, spec["constraints"]))
+        count = len(fracture.make_constraints(q0, meta, spec["constraints"], bodies, dt))
         record.update({"scene": scene, "bodies": bodies.num_bodies, "vertices": len(bodies.xbar),
                        "triangles": len(bodies.faces), "constraints": count, "dt": dt, "steps": cfg["steps"],
                        "gpu": gpu, "contact": cfg["contact"], "kappa": float(cfg["kappa"]), "seed": cfg["seed"],
@@ -107,7 +108,7 @@ def main(argv=None):
             return None
 
         for name in solvers:
-            cs = fracture.make_constraints(q0, meta, spec["constraints"])
+            cs = fracture.make_constraints(q0, meta, spec["constraints"], bodies, dt)
             problem = AbdProblem(bodies, q0, params, cs)
             solve, kw, _ = make_solver(cfg["solvers"][name], problem, cfg)
             series = {"active": [], "force_max": [], "distance_max_mm": []}

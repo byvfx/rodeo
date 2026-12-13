@@ -78,7 +78,7 @@ class AbdProblem:
     @torch.no_grad()
     def end_step(self, q: torch.Tensor) -> torch.Tensor:
         if self.constraints is not None:
-            self.counters["broken"] = self.counters.get("broken", 0) + self.constraints.update(q)
+            self.counters["broken"] = self.counters.get("broken", 0) + self.constraints.update(q, self.params.dt)
         return (q - self.q_start) / self.params.dt
 
     # ---------------------------------------------------------------- objective
