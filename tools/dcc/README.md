@@ -14,6 +14,7 @@ compares what the application shows with the file:
     pwsh tools/dcc/godot_all.ps1 -Set reference -Movies "*_newton"
     pwsh tools/dcc/compare.ps1                           # side-by-side videos per scene
     pwsh tools/dcc/summarize.ps1                         # metrics.json + summary.md from the check files
+    pwsh tools/dcc/visual_record.ps1 -App godot          # contact sheet + grid video (tracked); also -App houdini
 
 Outputs go to `results/2026-12-11_phase1_dcc/<application>/`. Videos, scenes and glTFs are not tracked
 by git (see `.gitignore`); `metrics.json` and `summary.md` are.
@@ -41,5 +42,7 @@ by git (see `.gitignore`); `metrics.json` and `summary.md` are.
   float32 accuracy; `--player` shows the stock behaviour.
 - **Camera.** Blender frames every rollout of a scene on that scene's projected-Newton reference, so the
   videos of different solvers line up. The glTF carries that camera; the Godot viewer uses it.
-- **Godot viewer keys.** Space pauses, Left/Right step a frame, R restarts, Esc quits.
+- **Godot viewer.** Plays in real time at the file's frame rate whatever the display rate; recordings
+  (`--quit` or `--write-movie`) show one stored frame per rendered frame. Space pauses, Left/Right step a
+  frame, R restarts, Esc quits.
   `godot --path tools/godot -- --glb <file.glb>`

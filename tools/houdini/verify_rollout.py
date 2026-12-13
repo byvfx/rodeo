@@ -78,6 +78,13 @@ def build_network(npz, data):
     return geo, apply, unpack
 
 
+def non_finite_frames(data):
+    """Stored frames whose positions or matrices hold a NaN or an infinity (a diverged rollout)."""
+    frames = len(data["p"])
+    bad = ~(np.isfinite(data["p"]).reshape(frames, -1).all(1) & np.isfinite(data["A"]).reshape(frames, -1).all(1))
+    return np.flatnonzero(bad).tolist()
+
+
 def check_frames(data, apply, unpack, frames):
     names = [str(n) for n in data["names"]]
     vb = data["vertex_body"]
@@ -109,6 +116,10 @@ def check_frames(data, apply, unpack, frames):
             if len(have) != len(ref):
                 raise RuntimeError(f"{name}: {len(have)} points in Houdini, {len(ref)} in the file")
             # Nearest-point distance both ways, so the check does not rely on Houdini keeping the point order.
+            # A NaN must not slip through: Python's max(0.0, nan) is 0.0, and a row of NaN distances has no
+            # meaningful nearest point either.
+            if not (np.isfinite(have).all() and np.isfinite(ref).all()):
+                raise RuntimeError(f"{name}: non-finite point positions at stored frame {frame}")
             d = np.linalg.norm(ref[:, None, :] - have[None, :, :], axis=-1)
             worst = max(worst, float(d.min(1).max()), float(d.min(0).max()))
             moved = max(moved, float(np.linalg.norm(ref - data["rest_points"][vb == b], axis=1).max()))
@@ -134,7 +145,9 @@ def check_winding(apply):
 
 
 def render(geo, data, out_dir, name, size):
-    pts = np.concatenate([expected_points(data, f) for f in range(0, len(data["p"]), 10)])
+    # Every stored frame, not a sample: a piece thrown through the edge of the picture between two samples
+    # would be cropped there.
+    pts = np.concatenate([expected_points(data, f) for f in range(len(data["p"]))])
     lo, hi = pts.min(0), pts.max(0)
     centre, span = (lo + hi) / 2, float((hi - lo).max())
     ground = hou.node("/obj").createNode("geo", "ground")
@@ -175,6 +188,9 @@ def render(geo, data, out_dir, name, size):
     fill.parm("light_intensity").set(0.55)
     hou.node("/obj").layoutChildren()
     frames_dir = out_dir / f"{name}_frames"
+    # A run that failed while encoding leaves its frames behind; a shorter rollout rendered over them would
+    # get the old tail appended. Start from an empty folder.
+    shutil.rmtree(frames_dir, ignore_errors=True)
     frames_dir.mkdir(parents=True, exist_ok=True)
     rop = hou.node("/out").createNode("opengl", "viewport_video")
     rop.parm("camera").set(cam.path())
@@ -198,13 +214,28 @@ def _look_at(eye, target):
                         (eye[0], eye[1], eye[2], 1)))
 
 
-def encode(frames_dir, out_path, fps):
+def find_ffmpeg():
+    """Path of ffmpeg, which turns the rendered frames into the video; without it --render cannot deliver."""
     ffmpeg = shutil.which("ffmpeg")
     if ffmpeg is None:
-        return None
-    subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-framerate", str(fps), "-start_number", "1",
-                    "-i", str(frames_dir / "f.%04d.png"), "-pix_fmt", "yuv420p", "-crf", "18", str(out_path)],
-                   check=True)
+        raise RuntimeError("ffmpeg was not found on PATH: --render needs it to write the video")
+    return ffmpeg
+
+
+def encode(frames_dir, out_path, fps):
+    ffmpeg = find_ffmpeg()
+    # Encode to a side file and move it into place on success: a failed encode must neither leave a partial
+    # video under the final name nor destroy the one from an earlier run.
+    partial = out_path.with_name(out_path.stem + ".partial" + out_path.suffix)
+    try:
+        subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-framerate", str(fps), "-start_number", "1",
+                        "-i", str(frames_dir / "f.%04d.png"), "-pix_fmt", "yuv420p", "-crf", "18", str(partial)],
+                       check=True)
+    except BaseException:
+        if partial.is_file():
+            partial.unlink()
+        raise
+    partial.replace(out_path)
     return out_path
 
 
@@ -219,31 +250,41 @@ def main():
     args = ap.parse_args()
     npz = args.npz.resolve()
     data = {k: v for k, v in np.load(npz, allow_pickle=False).items()}
+    if args.render:
+        find_ffmpeg()   # fail now, not after the whole render
     name = args.name or f"{npz.parent.name}_{npz.stem}"
     args.out_dir.mkdir(parents=True, exist_ok=True)
     count = len(data["p"])
+    # A diverged rollout is not something to load: say so in the report, whichever frames would be sampled.
+    bad = non_finite_frames(data)
+    if bad:
+        report = {"houdini": hou.applicationVersionString(), "npz": str(npz), "stored_frames": int(count),
+                  "passed": False, "non_finite_frames": len(bad),
+                  "error": f"non-finite positions or matrices in {len(bad)} of {count} stored frames (first: {bad[0]})"}
+        (args.out_dir / f"{name}_houdini_check.json").write_text(json.dumps(report, indent=2))
+        print(json.dumps(report, indent=2))
+        return 1
     frames = [int(f) for f in args.frames.split(",")] if args.frames else \
         sorted(set(np.linspace(0, count - 1, 5).round().astype(int).tolist()))
 
     geo, apply, unpack = build_network(npz, data)
     rows = check_frames(data, apply, unpack, frames)
     outward = check_winding(apply)
-    worst = max(r["max_error_m"] for r in rows)
+    worst = float(np.max([r["max_error_m"] for r in rows]))   # np.max: Python's max() can skip a NaN
     report = {
         "houdini": hou.applicationVersionString(), "npz": str(npz), "pieces": int(len(data["names"])),
         "triangles": int(len(data["faces"])), "stored_frames": int(count), "fps": float(data["fps"]),
         "frames": rows, "max_error_m": worst, "tolerance_m": POSITION_TOL,
         "outward_normal_fraction": outward,
-        "passed": bool(worst <= POSITION_TOL and outward > 0.99),
+        "passed": bool(np.isfinite(worst) and worst <= POSITION_TOL and outward > 0.99),
     }
     hou.setFrame(1)
     if args.render:
         size = tuple(int(v) for v in args.size.split("x"))
         frames_dir = render(geo, data, args.out_dir, name, size)
         video = encode(frames_dir, args.out_dir / f"{name}.mp4", float(data["fps"]))
-        report["video"] = None if video is None else video.name
-        if video is not None:
-            shutil.rmtree(frames_dir)
+        report["video"] = video.name
+        shutil.rmtree(frames_dir)
     hou.hipFile.save(str(args.out_dir / f"{name}.hip").replace("\\", "/"))
     (args.out_dir / f"{name}_houdini_check.json").write_text(json.dumps(report, indent=2))
     print(json.dumps(report, indent=2))
