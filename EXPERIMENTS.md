@@ -883,3 +883,65 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   its case is scenes of hundreds of bodies, not yet run with glue. The hybrid (network, then this finisher)
   is not run: the network has no constraint input yet. The spring rig costs 340–520 ms/step for 7 bodies,
   still unexplained.
+
+## 2026-12-13 · Phase 3 · Body network retrained with constraints as input (run `glue4`)
+- `configs/phase3_body_gnn.yaml` run `glue4`, `experiments/phase2_train.py`, output
+  `results/2026-12-12_phase3_body_gnn/glue4/` (`train.jsonl`, `training.png`, `eval.json`, `metrics.json`,
+  one mp4 per evaluation scene). Width 96, depth 4, constraint channels on (21 node, 6 edge channels);
+  100,000 iterations, 2 batches of 16 worlds, 35% of worlds glued slabs or spring rigs
+  (`rodeo/scenes/worlds.py`), contact stiffness 1e6, step scale per island, seed 0. 5,931 s on the
+  RTX 4000 Ada Laptop, 0 bad worlds. Batches of 240–540 bodies, 43k–123k triangles. 71 tests pass.
+- Glue scenes, `configs/phase3_glue.yaml` solvers `gnn20` (network, 20 iterations) and `hybrid10` (network 20,
+  then `block_cg` up to 10), added to `results/2026-12-12_phase3_glue/` (240 steps, dt 1/120, one run each;
+  61 bodies / 31,050 triangles / 225 constraints for the walls, 7 bodies / 7 constraints for the springs):
+
+| scene | solver | ms/step | iterations | median residual | broken |
+|---|---|---|---|---|---|
+| wall_break | newton | 1592 | 27.3 | 7.7e-7 | 189 of 225 |
+| wall_break | block_cg | 2278 | 29.0 | 1.4e-6 | 187 |
+| wall_break | gnn20 | 448 | 20 | 2.6e-2 | 123 |
+| wall_break | hybrid10 | 1110 | 27.1 | 8.5e-7 | 213 |
+| wall_hold | newton | 418 | 6.3 | 2.1e-8 | 0 |
+| wall_hold | block_cg | 612 | 8.0 | 4.2e-7 | 0 |
+| wall_hold | gnn20 | 440 | 20 | 1.7e-2 | 0 |
+| wall_hold | hybrid10 | 815 | 23.5 | 2.3e-7 | 0 |
+| springs | newton | 339 | 13.5 | 3.8e-8 | 0 |
+| springs | gnn20 | 656 | 20 | 2.3e-4 | 0 |
+| springs | hybrid10 | 759 | 22.1 | 3.3e-8 | 0 |
+
+  Zero penetration everywhere. The network alone does not resolve stiff glue: its residual equals the old
+  sweep's (2e-2) and it breaks 123 bonds where the converged solvers break 187–189. The hybrid reaches the
+  reference residual on all three scenes. It breaks 213 bonds on `wall_break`, outside the 182–189 seen from
+  Newton; one run, cause not examined. Speed: the hybrid beats Newton only on `wall_break` (1110 against
+  1592 ms); on `wall_hold` and the springs Newton is about twice as fast, because 20 network iterations cost
+  about 440 ms at this size, as much as a whole Newton step. Rows from the earlier entry (newton, block_cg)
+  were timed in a different session.
+- Gate scenes at stiffness 1e6, `configs/phase3_stacks.yaml`, `experiments/phase3_stacks.py`, output
+  `results/2026-12-12_phase3_stacks/` (240 steps; `gnn20_p2` = Phase 2 weights `fresh4`, trained at 1e5;
+  `h20_10` = network 20 + sweep 10; `h20_cg10` = network 20 + `block_cg` 10; stack20 20 bodies / 7,680
+  triangles, pile50 50 / 18,874). ms/step · iterations · median residual · creep (mm/s) · top drift (mm):
+
+| solver | stack20 | pile50 |
+|---|---|---|
+| newton | 459 · 3.8 · 5.8e-7 · 0.8 · 0.58 | 804 · 19.1 · 3.6e-8 · 4.2 |
+| gnn20_p2 | 389 · 20 · 8.1e3 · 6140 · 415 (falls) | 252 · 20 · 2.1e-3 · 31 |
+| gnn20 | 337 · 20 · 1.9e-3 · 22 · 3.54 | 268 · 20 · 5.0e-3 · 25 |
+| h20_10 | 722 · 30.0 · 1.0e-3 · 55 · 17.8 | 552 · 27.2 · 9.6e-7 · 67 |
+| h20_cg10 | 519 · 23.6 · 3.2e-7 · 12 · 2.52 | 371 · 23.3 · 5.9e-8 · 3.0 |
+
+  Zero penetration. The Phase 2 network cannot be used at 1e6 (the stack falls); the retrain was needed.
+- The retrained network alone is not reliable on the 20-stack: it held in this run (3.5 mm drift) and fell
+  in the `--eval` run of the same scene and weights (651 mm drift, 0.217 mm penetration, median residual
+  1e4), and the training checkpoints alternate between residuals of 1e-3 and 1e4 on both stacks. Its
+  largest residual in the run that held is 2.8e3. Other `--eval` scenes (20 iterations): drop 1.9e-7,
+  stack5 1.7e4 (19 mm drift), stack20y 1.0e-3, wall 7.2e-6, pile50 6.5e-3, hulls50 1.1e-2.
+- With the CG finisher the hybrid holds the stack at Newton's residual (2.5 mm drift, 12 mm/s creep; Phase 2
+  hybrid at 1e5: 3.6 mm, 5.3 mm/s) and is the better finisher on both scenes; the sweep finisher leaves
+  the stack at 1e-3. On pile50 the hybrid takes 371 ms against Newton's 804 at the same residual; on
+  stack20 Newton is faster (459 ms, 3.8 iterations at this stiffness).
+- Open: the network's bimodal behaviour on stacks at 1e6 (not examined; the hybrid was run once per scene, so
+  whether it always recovers a bad network start is not shown); the 213 bonds; a network iteration costs
+  about 22 ms regardless of scene size, which sets a floor of about 440 ms per step that small scenes do
+  not repay; larger glued scenes (hundreds of bodies), where the hybrid should pay, are not run.
+- `experiments/phase3_glue.py`: `summary.md` now lists every rollout on record, not only the solvers of the
+  last invocation.

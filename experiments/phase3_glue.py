@@ -153,11 +153,18 @@ def main(argv=None):
                   f"res={m['residual_rel_median']:.1e} pen={m['penetration_mm_max']:.3f}mm orth={m['orth_max']:.1e} "
                   f"broken={c['broken_total']}/{count} first={c['first_break_step']} "
                   f"dist_max={max(c['distance_max_mm'] or [0]):.3f}mm", flush=True)
+            mpath.write_text(json.dumps(record, indent=1))
+        # the summary lists every rollout on record, including ones from earlier runs
+        for name, m in record["rollouts"].items():
+            if "constraints" not in m:
+                rows.append(f"| {scene} | {bodies.num_bodies} | {len(bodies.faces)} | {count} | {name} | {m['status']} |"
+                            + " |" * 8)
+                continue
+            c = m["constraints"]
             rows.append(f"| {scene} | {bodies.num_bodies} | {len(bodies.faces)} | {count} | {name} | {m['status']} | "
                         f"{m['ms_per_step_mean']:.1f} | {m['iterations_mean']:.1f} | {m['residual_rel_median']:.1e} | "
                         f"{m['penetration_mm_max']:.3f} | {m['orth_max']:.1e} | {c['broken_total']} | "
                         f"{c['first_break_step']} | {max(c['distance_max_mm'] or [0]):.3f} |")
-            mpath.write_text(json.dumps(record, indent=1))
         plot_constraints(record, sdir / "constraints.png")
 
     head = ("| scene | bodies | tris | constraints | solver | status | ms/step | iters | residual (median) | pen mm | "
