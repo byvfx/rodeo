@@ -28,7 +28,7 @@ From the spec ([HANDOFF.md](HANDOFF.md)), the learned solver has to:
 | Phase | Content | State |
 |---|---|---|
 | 0 | NeDO unchanged on stiff tetrahedral "rigid" bodies | Done. Not viable: wobbly when soft, bouncy when stiff, and the 20-stack never holds. |
-| 1 | Affine-body core, contact, reference solvers, scenes, export, benchmark | Done, except that the Houdini loader has not been run inside Houdini. |
+| 1 | Affine-body core, contact, reference solvers, scenes, export, benchmark | Done. Rollouts are checked inside Houdini, Blender and Godot. |
 | 2 | Trained body network with contact and glue edges | Not started. This is the go/no-go gate. |
 | 3 | Voronoi pre-fracture with breakable glue | Not started. |
 | 4 | Houdini solver SOP | Not started. |
@@ -79,6 +79,9 @@ results/      <date>_<name>/ with metrics.json, summary tables and plots (videos
 tests/        unit tests and finite-difference gradient checks
 tools/wsl/    wrappers that run scripts in the right environment
 tools/houdini/ Python SOP scripts that load an exported rollout onto packed primitives
+tools/blender/ importer: one object per piece, video, animated glTF
+tools/godot/   viewer project for the glTF
+tools/dcc/     batch scripts and notes for the three applications
 third_party/nedo   NeDO, as a git submodule (never edited)
 ```
 
@@ -118,6 +121,7 @@ From Windows, prefix with `wsl -d Ubuntu -- bash /mnt/c/<checkout>/`.
 - [EXPERIMENTS.md](EXPERIMENTS.md): the append-only lab log. Every number above comes from an entry there.
 - [IDEAS.md](IDEAS.md): parked ideas.
 - [tools/houdini/README.md](tools/houdini/README.md): loading a rollout in Houdini.
+- [tools/dcc/README.md](tools/dcc/README.md): rollouts in Houdini, Blender and Godot, and what to watch for.
 
 ## References
 
