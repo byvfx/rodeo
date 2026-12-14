@@ -39,11 +39,12 @@ class AbdParams:
 
 class AbdProblem:
     def __init__(self, bodies: AffineBodies, q0: torch.Tensor, params: AbdParams,
-                 constraints: ConstraintSet | None = None, joints: JointSet | None = None, no_collide=(), gears=None):
+                 constraints: ConstraintSet | None = None, joints: JointSet | None = None, no_collide=(), gears=None, switches=None):
         self.bodies = bodies
         self.constraints = constraints      # glue, springs (Phase 3); state changes in `end_step`
         self.joints = joints                # cone twist, slider (`rodeo.constraints.joint`)
         self.gears = gears                  # `rodeo.constraints.gear.GearSet`
+        self.switches = switches            # `rodeo.constraints.switch.Switches`: successors of broken constraints
         self.extra = [c for c in (constraints, joints, gears) if c is not None]
         self.params = params
         self.dtype = q0.dtype
@@ -91,6 +92,8 @@ class AbdProblem:
     def end_step(self, q: torch.Tensor) -> torch.Tensor:
         for extra in self.extra:
             self.counters["broken"] = self.counters.get("broken", 0) + extra.update(q, self.params.dt)
+        if self.switches is not None:
+            self.counters["switched"] = self.counters.get("switched", 0) + self.switches.apply(q)
         return (q - self.q_start) / self.params.dt
 
     # ---------------------------------------------------------------- objective

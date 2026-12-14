@@ -261,6 +261,27 @@ class ConstraintSet:
             self._flow(h, d, r, rows_b, rest, step, angle)
         return int(broken.sum())
 
+    @torch.no_grad()
+    def reset(self, q, index):
+        """Give the constraints `index` their rest shape from the pose q (for one that takes over from a broken
+        constraint). The rest rotation becomes the current relative rotation. A zero-length constraint (glue,
+        hard, soft) gets body b's anchor moved to body a's; one with a rest length keeps its anchors and takes
+        the current distance as its rest length."""
+        a, b = self.body_a[index], self.body_b[index]
+        two, bs = b >= 0, b.clamp_min(0)
+        n = len(a)
+        eye = torch.eye(3, dtype=q.dtype, device=q.device).expand(n, 3, 3)
+        rows_b = torch.where(two[:, None, None], q[bs, 1:], eye)
+        d = self._state(q)[0][index]
+        xa = torch.einsum("nk,nkc->nc", self.ua[index], q[a])
+        glue = self.rest_length[index] == 0
+        r = torch.linalg.solve(rows_b.transpose(1, 2), (xa - q[bs, 0])[:, :, None])[:, :, 0]
+        ub = torch.cat([torch.ones(n, 1, dtype=q.dtype, device=q.device), r], 1)
+        self.ub[index] = torch.where((glue & two)[:, None], ub, self.ub[index])
+        self.world[index] = torch.where((glue & ~two)[:, None], xa, self.world[index])
+        self.rest_length[index] = torch.where(glue, self.rest_length[index], d.norm(dim=1))
+        self.rot_rest[index] = torch.linalg.solve(rows_b.transpose(1, 2), q[a, 1:].transpose(1, 2))
+
     def _relative_rotation(self, q, rows_b):
         """Polar factor of R (K,3,3), the turn from it to the current relative rotation (K,3,3), and its angle (K,)."""
         current = _rotation(torch.linalg.solve(rows_b.transpose(1, 2), q[self.body_a, 1:].transpose(1, 2)))

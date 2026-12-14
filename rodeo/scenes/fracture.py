@@ -135,7 +135,8 @@ def constraint_arrays(meta, spec, *, first_body=0, shift=0.0, bodies=None, dt=No
                 strength=strength, rot_strength=strength * np.sqrt(r2) / 2)
     if "springs" in meta:
         g, p = meta["springs"], {k: float(v) for k, v in spec["spring"].items()}
-        add(g["a"], g["b"], g["points_a"], g["points_b"], stiffness=p["stiffness"], damping=p.get("damping", 0.0))
+        add(g["a"], g["b"], g["points_a"], g["points_b"], stiffness=p["stiffness"], damping=p.get("damping", 0.0),
+            strength=p.get("strength", inf))
     if "hard" in meta or "soft" in meta:
         from ..constraints import types
         mass, inertia = types.mass_and_inertia(bodies)
@@ -144,11 +145,14 @@ def constraint_arrays(meta, spec, *, first_body=0, shift=0.0, bodies=None, dt=No
         g, p = meta["hard"], dict(spec["hard"])
         add(g["a"], g["b"], g["points_a"], g["points_b"],
             **types.hard(mass, inertia, ids(g["a"]), ids(g["b"]), dt, kind=p.get("kind", "all"),
-                         factor=float(p.get("factor", 1.0e3))))
+                         factor=float(p.get("factor", 1.0e3))),
+            strength=float(p.get("strength", inf)), rot_strength=float(p.get("rot_strength", inf)))
     if "soft" in meta:
         g, p = meta["soft"], dict(spec["soft"])
         flow, turn = p.pop("plasticity", None) or {}, p.pop("angular_plasticity", None) or {}
+        breaking = {key: float(p.pop(key, inf)) for key in ("strength", "rot_strength")}
         columns = types.soft(mass, inertia, ids(g["a"]), ids(g["b"]), **p)
+        columns.update(breaking)
         if flow:
             columns.update(plastic_threshold=float(flow["threshold"]), plastic_rate=float(flow["rate"]),
                            plastic_hardening=float(flow.get("hardening", 1.0)))
@@ -285,6 +289,7 @@ def make_joints(q0, meta, spec, bodies, dt):
         p = dict(spec.get(g["kind"], spec.get("six_axis", {}) if g["kind"] in SIX_AXIS else {}))
         n, a, b = len(g["a"]), list(g["a"]), list(g["b"])
         motor = p.pop("motor", None) or {}
+        put("strength", float(p.pop("strength", np.inf)), n), put("rot_strength", float(p.pop("rot_strength", np.inf)), n)
         p.pop("collide", None)          # see `no_collide`
         if g["kind"] == "cone_twist":
             lim = joint.cone_twist(*(joint.degrees(p.pop(key, None)) for key in ("max_twist", "max_up", "max_out")))
@@ -343,11 +348,50 @@ def make_gears(q0, meta, spec, bodies, dt):
     if not groups:
         return None
     p = dict(spec.get("gear", {}))
-    hold = bool(p.pop("hold", True))
+    hold, strength = bool(p.pop("hold", True)), float(p.pop("strength", np.inf))
     _, inertia = types.mass_and_inertia(bodies)
     a = np.concatenate([np.asarray(g["a"], np.int64) for g in groups])
     b = np.concatenate([np.asarray(g["b"], np.int64) for g in groups])
     stack = lambda key, *shape: np.concatenate([np.broadcast_to(np.asarray(g[key], np.float64), (len(g["a"]), *shape))  # noqa: E731
                                                 for g in groups])
-    return GearSet.build(q0, a, b, stack("axis_a", 3), stack("axis_b", 3), ratio=stack("ratio"), hold=hold,
+    return GearSet.build(q0, a, b, stack("axis_a", 3), stack("axis_b", 3), ratio=stack("ratio"), hold=hold, strength=strength,
                          **types.gear(inertia, a, b, dt, **{k: float(v) for k, v in p.items()}))
+
+
+# ---------------------------------------------------------------------------------------------- switching
+
+
+def breaking_beam(links=6, weight=0.12, **kw) -> tuple[list[Mesh], dict]:
+    """The cantilever of `soft_beam` with hard joints, and behind each of them a cone twist joint (twist axis
+    along the beam) that takes over when the hard joint breaks: the beam bends where it broke instead of
+    coming apart. Whether anything breaks, and whether the cone twist joints break in turn, is set by the
+    strengths in the config."""
+    meshes, meta = soft_beam(links=links, weight=weight, joint="hard", **kw)
+    g = meta["hard"]
+    meta["kind"] = "breaking_beam"
+    meta["joints"] = [{"kind": "cone_twist", "a": g["a"], "b": g["b"], "points": g["points_a"],
+                       "twist_axis": [1.0, 0, 0], "up_axis": [0, 1.0, 0]}]
+    meta["switches"] = [{"from": "hard", "to": 0}]         # constraint group → joint group, one to one
+    return meshes, meta
+
+
+def make_switches(meta, constraints, joints):
+    """`Switches` from a scene's `meta["switches"]` (None without any): each entry links the constraints of an
+    anchor group ("glue", "pins", "springs", "hard", "soft") to the joints of joint group number `to`."""
+    from ..constraints.switch import Switches
+    entries = meta.get("switches", [])
+    if not entries:
+        return None
+    sizes = {"glue": len(meta["glue"]["a"]) if "glue" in meta else 0,
+             "pins": len(meta["pins"]["a"]) if "glue" in meta else 0,
+             **{key: len(meta[key]["a"]) if key in meta else 0 for key in ("springs", "hard", "soft")}}
+    first, n = {}, 0
+    for key in ("glue", "pins", "springs", "hard", "soft"):     # the order of `constraint_arrays`
+        first[key], n = n, n + sizes[key]
+    joint_first = np.cumsum([0] + [len(g["a"]) for g in meta.get("joints", [])])
+    out = Switches()
+    for e in entries:
+        count = sizes[e["from"]]
+        out.link(constraints, np.arange(first[e["from"]], first[e["from"]] + count),
+                 joints, np.arange(joint_first[e["to"]], joint_first[e["to"]] + count))
+    return out

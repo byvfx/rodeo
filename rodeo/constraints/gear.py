@@ -58,9 +58,10 @@ class GearSet:
     error: torch.Tensor         # (K,) [rad] mismatch carried into the current step
     start: tuple | None = None  # (A_a₀⁻¹, A_b₀⁻¹, n_a, n_b) of the current step
     feedback: dict = field(default_factory=dict)
+    strength: torch.Tensor | None = None    # (K,) breaking torque [N·m] (None: never)
 
     @classmethod
-    def build(cls, q, body_a, body_b, axis_a, axis_b, *, ratio, stiffness, hold=True):
+    def build(cls, q, body_a, body_b, axis_a, axis_b, *, ratio, stiffness, hold=True, strength=float("inf")):
         """Gears at the pose q. `axis_a`, `axis_b` ((3,) or (K,3)) are the world axes of the two bodies now."""
         dt, dev = q.dtype, q.device
         a = torch.as_tensor(body_a, dtype=torch.int64, device=dev)
@@ -77,7 +78,7 @@ class GearSet:
 
         return cls(a, b, local(a, axis_a), local(b, axis_b), full(ratio), full(stiffness),
                    torch.as_tensor(hold, dtype=torch.bool, device=dev).expand(k).clone(),
-                   torch.ones(k, dtype=torch.bool, device=dev), torch.zeros(k, dtype=dt, device=dev))
+                   torch.ones(k, dtype=torch.bool, device=dev), torch.zeros(k, dtype=dt, device=dev), strength=full(strength))
 
     def __len__(self):
         return len(self.body_a)
@@ -121,7 +122,17 @@ class GearSet:
 
     @torch.no_grad()
     def update(self, q, h: float | None = None) -> int:
-        """Measure every gear at q (`feedback`): the mismatch [rad] and the torque k · mismatch. Returns 0."""
+        """Measure every gear at q (`feedback`): the mismatch [rad] and the torque k · mismatch; break the
+        active ones whose torque passes their strength. Returns the number broken."""
         total = self.error + self.mismatch(q)
         self.feedback = {"error": total, "torque": self.active.to(q.dtype) * self.stiffness * total}
-        return 0
+        if self.strength is None:
+            return 0
+        broken = self.active & (self.feedback["torque"].abs() > self.strength)
+        self.active = self.active & ~broken
+        return int(broken.sum())
+
+    @torch.no_grad()
+    def reset(self, q, index):
+        """A gear that takes over starts with no mismatch."""
+        self.error[index] = 0.0

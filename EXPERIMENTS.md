@@ -1243,3 +1243,37 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   (joints and gears).
 - Not mapped: nothing of Bullet's gear beyond ERP/CFM. With this, every Tier 2 joint of the handoff list
   has an energy: point to point, hinge, six-axis and its spring variants, fixed, universal, hinge2, gear.
+- Gear, full suite at that commit (`6103ce6`): 130 passed (2307 s).
+
+## 2026-12-14 · Phase 3 · Breaking and switching of joints
+- Config `configs/phase3_switch.yaml`, script `experiments/phase3_switch.py`, outputs
+  `results/2026-12-14_phase3_switch/`. GPU RTX 4000 Ada 12 GB, dt 1/120, 360 steps, contact stiffness 1e6,
+  seed 0, Newton (cap 300, rel_tol 1e-6, query_growth 10). Scene `breaking_beam`: the cantilever of the hard
+  and soft entry with 3 cm gaps (6 planks and a 6.9 kg box dropped 0.1 m on the end; 7 bodies, 2064 tris),
+  6 hard joints, and behind each a cone twist joint (25° up, 5° out, 5° twist, motor following the pose).
+- Breaking: `JointSet` and `GearSet` have strengths like `ConstraintSet` (force of the position limits,
+  torque of the rotation limits; a joint inside its limits carries no load and cannot break). Checked
+  between steps, in `update`.
+- Switching, `rodeo/constraints/switch.py`: a successor is built with the scene, switched off, and linked to
+  the constraint it waits for (Houdini: `next_constraint_name`, `next_constraint_type`). After the sets'
+  updates at the end of a step, `Switches.apply` turns on the successors of what broke and gives them their
+  rest shape from that pose (`reset` on each set: a joint's anchor and frame on the goal body become those of
+  the constrained body; glue-like anchors move, springs take the current length). Links fire once, chains
+  move one link a step, a waiting successor does not count as broken. "Broken" = was active and no longer
+  is, so a caller's own rule can break a constraint by clearing `active`.
+- Results (ms/step · iterations · median residual; all complete, zero penetration):
+  `hold` (no strength) 418 · 2.9 · 8.4e-9, nothing breaks, no joint switches on.
+  `bend` (hard joints break at 170 N·m) 558 · 4.9 · 1.1e-7: first break at step 17, when the box lands; 3 of
+  6 hard joints break and their cone twist joints take over, bend to 25.0° and hold (0.00° past the limit).
+  `snap` (cone twist joints break at 20 N·m, weaker brake) 447 · 3.8 · 3.8e-8: 4 hard joints break, 4 cone
+  twist joints switch on, 1 of them breaks at its limit; 3 active at the end.
+  Strengths were tuned by hand to get these three behaviours: at 90 N·m the hard joints broke at step 3,
+  from the start-up swing of the beam, before the box arrived.
+- Not done: Houdini attribute names and the `broken` group on export; switching to or from gears in a scene
+  (the mechanism is the same, only tested for breaking); glue half-life and propagation; a break rule on
+  impact. The network still has no joint input.
+- Tests, `tests/test_switch.py` (7): a joint breaks just above its force or torque strength and not below, a
+  gear over its torque; reset of joints (exact for rigid bodies) and of anchors; a successor waits, takes
+  over with zero energy at the pose of the break and fires once; a chain glue → cone twist → hinge; and a
+  glued box too heavy for its glue that ends hanging at the 40° limit of its cone twist joint.
+- Full suite: 137 passed (2450 s).

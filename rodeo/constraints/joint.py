@@ -219,6 +219,13 @@ class JointSet:
     target_velocity: torch.Tensor   # (K, 6) [m/s], [rad/s]
     start: tuple | None = None
     feedback: dict = field(default_factory=dict)
+    strength: torch.Tensor | None = None       # (K,) breaking force of the position limits [N] (inf: never)
+    rot_strength: torch.Tensor | None = None   # (K,) breaking torque of the rotation limits [N·m]
+
+    def __post_init__(self):
+        for name in ("strength", "rot_strength"):
+            if getattr(self, name) is None:
+                setattr(self, name, torch.full_like(self.lin_stiffness, INF))
 
     # ---------------------------------------------------------------- construction
 
@@ -226,7 +233,7 @@ class JointSet:
     def build(cls, q, body_a, body_b, points, *, twist_axis, up_axis, lin_lo, lin_hi, lin_stiffness, ang_stiffness,
               cone=(INF, INF), twist=INF, ang_lo=None, ang_hi=None, spring_stiffness=0.0, spring_damping=0.0,
               spring_rest=0.0, target_velocity=0.0, lin_damping=0.0, ang_damping=0.0, motor_stiffness=0.0,
-              motor_damping=0.0, motor_target=None, motor_follow=False, points_b=None,
+              motor_damping=0.0, motor_target=None, motor_follow=False, points_b=None, strength=INF, rot_strength=INF,
               constrained_twist_axis=None, constrained_up_axis=None):
         """Joints at the pose q. `points` (K,3) are the world anchors on body a (`points_b` on b; default the
         same). `twist_axis`, `up_axis` ((3,) or (K,3), world, perpendicular) give the goal frame on b; the
@@ -283,7 +290,8 @@ class JointSet:
                    full(ang_stiffness), full(ang_damping), full(motor_stiffness), full(motor_damping), target,
                    torch.as_tensor(motor_follow, dtype=torch.bool, device=dev).expand(k).clone(),
                    torch.ones(k, dtype=torch.bool, device=dev), euler, alo, ahi, ks, cs,
-                   full(spring_rest, 6), vel)
+                   full(spring_rest, 6), vel,
+                   strength=full(strength), rot_strength=full(rot_strength))
 
     def __len__(self):
         return len(self.body_a)
@@ -345,14 +353,37 @@ class JointSet:
 
     @torch.no_grad()
     def update(self, q, h: float | None = None) -> int:
-        """Measure every joint at q (`feedback`). Joints do not break by themselves; returns 0."""
+        """Measure every joint at q (`feedback`; force, torque, distance and angle are those of the limits and
+        0 for inactive joints), then break the active ones whose limit force or torque passes its strength.
+        Returns the number broken."""
         v, sigma, t, _, delta, theta, tau, alpha, u = self.measure(q)
         on = self.active.to(q.dtype)
         past = torch.sqrt(sigma ** 2 + t ** 2 + (u * u).sum(1))
-        self.feedback = {"force": on * self.lin_stiffness * v.norm(dim=1), "distance": v.norm(dim=1),
-                         "torque": on * self.ang_stiffness * past, "angle": past, "offset": delta, "swing": theta,
+        self.feedback = {"force": on * self.lin_stiffness * v.norm(dim=1), "distance": on * v.norm(dim=1),
+                         "torque": on * self.ang_stiffness * past, "angle": on * past, "offset": delta, "swing": theta,
                          "twist": tau, "angles": alpha}
-        return 0
+        broken = self.active & ((self.feedback["force"] > self.strength) | (self.feedback["torque"] > self.rot_strength))
+        self.active = self.active & ~broken
+        return int(broken.sum())
+
+    @torch.no_grad()
+    def reset(self, q, index):
+        """Give the joints `index` their rest shape from the pose q (for a joint that takes over from a broken
+        constraint): body b's anchor moves to body a's, and b's frame becomes a's, so that the offset is zero,
+        the relative rotation the identity (for a rigid body a; F_aᵀ F_a otherwise), and every limit is measured
+        from this pose."""
+        a, b = self.body_a[index], self.body_b[index]
+        two, bs = b >= 0, b.clamp_min(0)
+        n = len(a)
+        eye = torch.eye(3, dtype=q.dtype, device=q.device).expand(n, 3, 3)
+        rows_b = torch.where(two[:, None, None], q[bs, 1:], eye)
+        origin_b = torch.where(two[:, None], q[bs, 0], torch.zeros(n, 3, dtype=q.dtype, device=q.device))
+        xa = torch.einsum("nk,nkc->nc", self.ua[index], q[a])
+        fa = q[a, 1:].transpose(1, 2) @ self.ca[index]
+        r = torch.linalg.solve(rows_b.transpose(1, 2), (xa - origin_b)[:, :, None])[:, :, 0]
+        self.ub[index] = torch.cat([torch.ones(n, 1, dtype=q.dtype, device=q.device), r], 1)
+        self.cb[index] = torch.linalg.solve(rows_b.transpose(1, 2), fa)
+        self.motor_target[index] = eye
 
 
 def degrees(x):

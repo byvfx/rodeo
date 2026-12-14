@@ -36,7 +36,8 @@ SCENE_KINDS = {"glued_wall": fracture.glued_wall, "spring_rig": fracture.spring_
                "hard_chain": fracture.hard_chain, "soft_beam": fracture.soft_beam,
                "cone_chain": fracture.cone_chain, "slider_rig": fracture.slider_rig,
                "joint_gallery": fracture.joint_gallery,
-               "gear_train": fracture.gear_train}
+               "gear_train": fracture.gear_train,
+               "breaking_beam": fracture.breaking_beam}
 
 
 def plot_constraints(record, path):
@@ -119,16 +120,17 @@ def main(argv=None):
             cs = fracture.make_constraints(q0, meta, spec["constraints"], bodies, dt)
             js = fracture.make_joints(q0, meta, spec["constraints"], bodies, dt)
             gs = fracture.make_gears(q0, meta, spec["constraints"], bodies, dt)
+            sw = fracture.make_switches(meta, cs, js)
             sspec = dict(cfg["solvers"][name])
             growth = sspec.pop("query_growth", None)      # a contact setting, compared here like a solver
             sparams = params if growth is None else replace(
                 params, contact=replace(params.contact, query_growth=float(growth)))
-            problem = AbdProblem(bodies, q0, sparams, cs, js, fracture.no_collide(meta, spec["constraints"]), gears=gs)
+            problem = AbdProblem(bodies, q0, sparams, cs, js, fracture.no_collide(meta, spec["constraints"]), gears=gs, switches=sw)
             solve, kw, _ = make_solver(sspec, problem, cfg)
             series = {"active": [], "force_max": [], "distance_max_mm": []}
             active_frames = [cs.active.cpu().numpy().copy()] if cs is not None else []
             jseries = {"position_error_mm": [], "angle_excess_deg": [], "swing_max_deg": [], "twist_max_deg": [],
-                       "offset_max_m": []}
+                       "offset_max_m": [], "active": []}
 
             gear_error = []
 
@@ -144,6 +146,7 @@ def main(argv=None):
                     jseries["swing_max_deg"].append(float(torch.rad2deg(fb["swing"]).max()))
                     jseries["twist_max_deg"].append(float(torch.rad2deg(fb["twist"].abs()).max()))
                     jseries["offset_max_m"].append(float(fb["offset"].abs().max()))
+                    jseries["active"].append(int(js.active.sum()))
                 if cs is None:
                     series["active"].append(0), series["force_max"].append(0.0), series["distance_max_mm"].append(0.0)
                     return
@@ -172,6 +175,9 @@ def main(argv=None):
             m["settings"] = cfg["solvers"][name]
             if js is not None:
                 m["joints"] = jseries
+            if sw is not None:
+                m["switches"] = {"links": len(sw), "switched": problem.counters.get("switched", 0),
+                                 "joints_active_end": int(js.active.sum()) if js is not None else 0}
             if gs is not None:
                 m["gears"] = {"count": len(gs), "error_deg": gear_error}
             m["constraints"] = {**series, "broken_total": count - (int(cs.active.sum()) if cs is not None else 0),
@@ -191,6 +197,9 @@ def main(argv=None):
                   f"res={m['residual_rel_median']:.1e} pen={m['penetration_mm_max']:.3f}mm orth={m['orth_max']:.1e} "
                   f"broken={c['broken_total']}/{count} first={c['first_break_step']} "
                   f"dist_max={max(c['distance_max_mm'] or [0]):.3f}mm", flush=True)
+            if sw is not None:
+                print(f"           switches: {m['switches']['switched']} of {len(sw)} links fired, "
+                      f"{m['switches']['joints_active_end']} joints active at the end", flush=True)
             if gs is not None:
                 print(f"           gears: {len(gs)}, angle mismatch max {max(gear_error):.4f} deg (end {gear_error[-1]:.4f})",
                       flush=True)
