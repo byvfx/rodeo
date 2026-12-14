@@ -1,0 +1,51 @@
+# Phase 3, the pieces left at the boundary report: the glue impact rule (strength as an impulse, half-life,
+# propagation) and animated bodies. Run: python experiments/phase3_finish.py
+name: phase3_finish
+seed: 0
+fps: 120                 # dt = 1/fps
+steps: 240               # 2 s
+density: 1000.0
+gravity: 9.81
+kappa: 1.0e8             # orthogonality stiffness [Pa]
+contact:
+  radius: 0.002
+  stiffness: 1.0e6
+  friction: 0.6
+  query_radius: 0.01
+  dat_gamma: 0.85
+  ee_mollifier: 1.0e-3
+lagged_friction: true
+save_stride: 2           # stored frames at 60 fps
+solvers:
+  newton: {kind: newton, max_iters: 300, rel_tol: 1.0e-6}
+scenes:
+  impact_probe:          # the wall of configs/phase3_glue.yaml, unbreakable: what impact do its bonds see?
+    kind: glued_wall
+    args: {ball_speed: 6.0, ball_radius: 0.1, ball_density: 3000.0}
+    constraints:
+      glue: {stiffness_per_area: 2.0e8, half_life: 0.02, track_impact: true}
+  # The same wall with glue that breaks on impact alone (no force strength). In the probe above the largest
+  # impact on a bond is 11 N·s (about 700 N·s/m² of bond area); the strength is a fifth of that.
+  impact_short:          # half-life 0.02 s: only the blow itself counts
+    kind: glued_wall
+    args: {ball_speed: 6.0}
+    constraints:
+      glue: {stiffness_per_area: 2.0e8, impact_strength_per_area: 150.0, half_life: 0.02}
+  impact_long:           # half-life 0.5 s: impact adds up over the collapse
+    kind: glued_wall
+    args: {ball_speed: 6.0}
+    constraints:
+      glue: {stiffness_per_area: 2.0e8, impact_strength_per_area: 150.0, half_life: 0.5}
+  impact_spread:         # short half-life, impact spread to neighbouring bonds
+    kind: glued_wall
+    args: {ball_speed: 6.0}
+    constraints:
+      glue: {stiffness_per_area: 2.0e8, impact_strength_per_area: 150.0, half_life: 0.02,
+             propagation_rate: 0.5, propagation_iterations: 3}
+  # Animated body: the ball is moved through the wall at 2 m/s for 80 steps (0.67 s), then released.
+  # Glue as in configs/phase3_glue.yaml (breaks on force and torque).
+  ram:
+    kind: rammed_wall
+    args: {speed: 2.0, animated_steps: 80}
+    constraints:
+      glue: {stiffness_per_area: 2.0e8, strength_per_area: 2.0e4}

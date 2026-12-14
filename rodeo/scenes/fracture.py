@@ -101,7 +101,8 @@ def soft_beam(links=6, extents=(0.2, 0.05, 0.2), gap=0.005, height=1.0, max_edge
 COLUMNS = {"stiffness": 0.0, "rest": None, "damping": 0.0, "rot_stiffness": 0.0, "strength": float("inf"),
            "rot_strength": float("inf"), "rot_damping": 0.0, "plastic_threshold": float("inf"), "plastic_rate": 0.0,
            "plastic_hardening": 1.0, "rot_plastic_threshold": float("inf"), "rot_plastic_rate": 0.0,
-           "rot_plastic_hardening": 1.0}
+           "rot_plastic_hardening": 1.0, "impact_strength": float("inf"), "half_life": float("inf"),
+           "propagation_rate": 0.0}
 
 
 def constraint_arrays(meta, spec, *, first_body=0, shift=0.0, bodies=None, dt=None) -> dict:
@@ -129,10 +130,12 @@ def constraint_arrays(meta, spec, *, first_body=0, shift=0.0, bodies=None, dt=No
             ar = areas if areas is not None else np.full(n, float(np.median(area)))
             r2 = ar / np.pi
             strength = p.get("strength_per_area", inf) * ar * (p.get("pin_strength_factor", inf) if areas is None else 1.0)
+            blow = p.get("impact_strength_per_area", inf) * ar * (p.get("pin_strength_factor", inf) if areas is None else 1.0)
             add(group["a"], body_b, group["points"], group["points"], stiffness=p["stiffness_per_area"] * ar,
                 rest=0.0, damping=p.get("damping", 0.0),
                 rot_stiffness=p["stiffness_per_area"] * ar * r2 / 4,   # bending stiffness of a disc of springs
-                strength=strength, rot_strength=strength * np.sqrt(r2) / 2)
+                strength=strength, rot_strength=strength * np.sqrt(r2) / 2, impact_strength=blow,
+                half_life=p.get("half_life", inf), propagation_rate=p.get("propagation_rate", 0.0))
     if "springs" in meta:
         g, p = meta["springs"], {k: float(v) for k, v in spec["spring"].items()}
         add(g["a"], g["b"], g["points_a"], g["points_b"], stiffness=p["stiffness"], damping=p.get("damping", 0.0),
@@ -179,8 +182,42 @@ def build_constraints(q0, arrays: list[dict]):
 
 
 def make_constraints(q0, meta, spec, bodies=None, dt=None):
-    """ConstraintSet from a scene's `meta` and the config's constraint parameters (`spec`)."""
-    return build_constraints(q0, [constraint_arrays(meta, spec, bodies=bodies, dt=dt)])
+    """ConstraintSet from a scene's `meta` and the config's constraint parameters (`spec`). Glue takes, beside
+    stiffness and strength per area, the impact rule of `anchor`: `impact_strength_per_area` [N·s/m²], `half_life`
+    [s], `propagation_rate`, `propagation_iterations`, and `track_impact` (measure it without a strength)."""
+    cs = build_constraints(q0, [constraint_arrays(meta, spec, bodies=bodies, dt=dt)])
+    glue = spec.get("glue") or {}
+    if cs is not None:
+        cs.propagation_iterations = int(glue.get("propagation_iterations", 0))
+        cs.track_impact = bool(glue.get("track_impact", False))
+    return cs
+
+
+def rammed_wall(speed=2.0, animated_steps=80, **kw) -> tuple[list[Mesh], dict]:
+    """The glued wall with its ball animated: it moves at `speed` along −z for `animated_steps` steps, whatever
+    is in its way, and is then released."""
+    meshes, meta = glued_wall(ball_speed=0.0, **kw)
+    meta["kind"] = "rammed_wall"
+    meta["animation"] = [{"body": len(meshes) - 1, "velocity": [0.0, 0.0, -float(speed)], "steps": int(animated_steps)}]
+    return meshes, meta
+
+
+def make_animation(q0, meta, bodies, dt, weight=1.0e4):
+    """`AnimationSet` from a scene's `meta["animation"]` (None without any): each entry moves one body at a
+    constant `velocity` for `steps` steps and then releases it."""
+    import torch
+
+    from ..constraints.animation import AnimationSet, rigid_path
+    entries = meta.get("animation")
+    if not entries:
+        return None
+    total = max(int(e["steps"]) for e in entries)
+    t = torch.arange(1, total + 1, dtype=q0.dtype, device=q0.device)[:, None] * dt
+    eye = torch.eye(3, dtype=q0.dtype, device=q0.device).expand(total, 3, 3)
+    poses = [rigid_path(q0[int(e["body"])], eye, t.clamp(max=int(e["steps"]) * dt)
+                        * torch.as_tensor(e["velocity"], dtype=q0.dtype, device=q0.device)) for e in entries]
+    return AnimationSet.build(bodies, [int(e["body"]) for e in entries], torch.stack(poses, 1), weight=weight,
+                              release=[int(e["steps"]) for e in entries])
 
 
 # ---------------------------------------------------------------------------------------------- joints

@@ -38,7 +38,7 @@ SCENE_KINDS = {"glued_wall": fracture.glued_wall, "spring_rig": fracture.spring_
                "joint_gallery": fracture.joint_gallery,
                "gear_train": fracture.gear_train,
                "breaking_beam": fracture.breaking_beam, "glued_glass": fracture.glued_glass,
-               "loaded_slab": fracture.loaded_slab}
+               "loaded_slab": fracture.loaded_slab, "rammed_wall": fracture.rammed_wall}
 
 
 def plot_constraints(record, path):
@@ -123,11 +123,13 @@ def main(argv=None):
             js = fracture.make_joints(q0, meta, spec["constraints"], bodies, dt)
             gs = fracture.make_gears(q0, meta, spec["constraints"], bodies, dt)
             sw = fracture.make_switches(meta, cs, js)
+            an = fracture.make_animation(q0, meta, bodies, dt)
             sspec = dict(cfg["solvers"][name])
             growth = sspec.pop("query_growth", None)      # a contact setting, compared here like a solver
             sparams = params if growth is None else replace(
                 params, contact=replace(params.contact, query_growth=float(growth)))
-            problem = AbdProblem(bodies, q0, sparams, cs, js, fracture.no_collide(meta, spec["constraints"]), gears=gs, switches=sw)
+            problem = AbdProblem(bodies, q0, sparams, cs, js, fracture.no_collide(meta, spec["constraints"]), gears=gs, switches=sw,
+                                 animation=an)
             solve, kw, _ = make_solver(sspec, problem, cfg)
             series = {"active": [], "force_max": [], "distance_max_mm": []}
             active_frames = [cs.active.cpu().numpy().copy()] if cs is not None else []
@@ -135,8 +137,14 @@ def main(argv=None):
                        "offset_max_m": [], "active": []}
 
             gear_error = []
+            anim = {"error_mm": [], "speed": []}       # animated bodies: distance from the key, speed of the first one
 
             def on_step(step, q, log):
+                if an is not None:
+                    anim["error_mm"].append(float(an.error(q).max()) * 1e3)
+                    anim["speed"].append(float(((q - problem.q_start)[an.body[0], 0] / dt).norm()))
+                if cs is not None and cs.wants_impact:
+                    series.setdefault("impact_max", []).append(float(cs.feedback["impact"].max()))
                 if gs is not None:      # gears: how far the two angles are from their ratio
                     gs.update(q)
                     gear_error.append(float(torch.rad2deg(gs.feedback["error"].abs().max())))
@@ -180,6 +188,8 @@ def main(argv=None):
             if sw is not None:
                 m["switches"] = {"links": len(sw), "switched": problem.counters.get("switched", 0),
                                  "joints_active_end": int(js.active.sum()) if js is not None else 0}
+            if an is not None:
+                m["animation"] = {**anim, "released": problem.counters.get("released", 0)}
             if gs is not None:
                 m["gears"] = {"count": len(gs), "error_deg": gear_error}
             m["constraints"] = {**series, "broken_total": count - (int(cs.active.sum()) if cs is not None else 0),
@@ -199,6 +209,12 @@ def main(argv=None):
                   f"res={m['residual_rel_median']:.1e} pen={m['penetration_mm_max']:.3f}mm orth={m['orth_max']:.1e} "
                   f"broken={c['broken_total']}/{count} first={c['first_break_step']} "
                   f"dist_max={max(c['distance_max_mm'] or [0]):.3f}mm", flush=True)
+            if an is not None:
+                k = int(an.release[0])
+                print(f"           animated: off its keys by at most {max(anim['error_mm']):.3f} mm, {m['animation']['released']} released; "
+                      f"speed on its last animated step {anim['speed'][k - 1]:.3f} m/s, on the next {anim['speed'][min(k, len(anim['speed']) - 1)]:.3f}", flush=True)
+            if "impact_max" in series:
+                print(f"           impact: largest on a bond {max(series['impact_max']):.3f} N·s", flush=True)
             if sw is not None:
                 print(f"           switches: {m['switches']['switched']} of {len(sw)} links fired, "
                       f"{m['switches']['joints_active_end']} joints active at the end", flush=True)
