@@ -37,3 +37,8 @@ scenes:
     args: {}
     constraints:
       spring: {stiffness: 400.0, damping: 2.0}               # N/m, N·s/m
+  cone_free:             # the same chain; joined bars do not collide with each other
+    kind: cone_chain
+    args: {links: 8}
+    constraints:
+      cone_twist: {max_twist: 5.0, max_up: 20.0, max_out: 10.0, factor: 1.0e3, collide: false}

@@ -1153,3 +1153,36 @@ per cell; a range is given where they differ, and collapses differ in detail bet
 - Tests: `tests/test_line_search.py` (4 for the inertial start), `tests/test_constraints.py` (a thrown box on
   a spring hitting a second box: the same in-plane motion to 1e-6 m with either option, fewer iterations with
   the larger ball). Full suite: 108 passed.
+
+## 2026-12-13 · Phase 3 · Cone chain profile: neighbour collisions and the cost of the joint derivatives
+- Same config and output folder as the entry above (`configs/phase3_newton_start.yaml`, new scene `cone_free`;
+  `results/2026-12-13_phase3_newton_start/`). GPU RTX 4000 Ada 12 GB, dt 1/120, 240 steps, 8 bodies, 96 tris,
+  8 joints, seed 0, Newton (cap 300, rel_tol 1e-6).
+- Profile of cone_hard with query_growth 10, steps 45 to 51 (5 to 6 m/s): 10 to 17 s a step, 24 to 38
+  iterations, truncation fraction from 0.04. The bars are 1 cm apart, so each is a contact candidate of the
+  next (560 vertex–triangle and 1183 edge–edge pairs) and the division planes between them cut every move,
+  although the bars move together. 350 to 400 gradient evaluations a step from failed line searches; the
+  joint gradient is 15 ms of each 23 ms.
+- Fix 1: `AbdProblem(..., no_collide=pairs)` adds those body pairs to the contact filters; config key
+  `collide: false` on a joint kind (`fracture.no_collide`). Default: joined bodies collide, as before.
+  Step 45: 9.9 s, 24 iterations → 0.48 s, 6 iterations.
+- Fix 2: joint derivatives by reverse mode (`grad`, `jacrev(grad)`) instead of forward mode. Same values to
+  1e-16; Hessian 41 → 18 ms, gradient 12 → 10 ms per call, flat from 8 to 512 joints (fixed overhead of
+  `torch.func`; the CPU is no faster).
+- Results, 240 steps (ms/step · iterations · median residual), with fix 2 in all rows:
+
+  | scene | Newton | + query_growth 10 | + inertial start too |
+  |---|---|---|---|
+  | cone_hard (neighbours collide) | 3689 · 15.9 · 2.5e-6 | 2400 · 12.4 · 3.4e-6 | 1582 · 10.7 · 4.5e-6 |
+  | cone_free (`collide: false`) | 2577 · 13.3 · 9.3e-9 | 463 · 6.2 · 1.7e-8 | 484 · 6.5 · 8.7e-9 |
+
+  Against the first cone chain run (4022 to 4879 ms/step): 463 ms, about 10×. The `newton_start` row of
+  cone_hard in this folder is from before fix 2.
+- The motion is not the same without neighbour collisions: twist max 0.0° instead of 5.0°, position error
+  0.05 mm instead of 0.37 mm, swing max 21.1° (20.9°). At the 20° limit the bar corners come within 1.1 mm of
+  the next bar, inside the 2 mm contact radius, so in cone_hard the bars push on each other and twist the
+  chain. Which one a scene wants is a modelling choice.
+- Open: joined bodies that do collide and move fast together are still slow (the truncation is per body
+  against absolute motion; a fix would need a truncation relative to the neighbour's motion). Joint Hessian
+  18 ms and gradient 10 ms per call remain a fixed cost on small scenes.
+- Tests: `tests/test_contact_bridge.py` (filter keys of a no-collide pair). Full suite: 109 passed.

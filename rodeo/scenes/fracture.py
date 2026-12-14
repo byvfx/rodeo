@@ -220,6 +220,13 @@ def slider_rig(size=0.1, seed=0) -> tuple[list[Mesh], dict]:
     return meshes, meta
 
 
+def no_collide(meta, spec):
+    """Body pairs of the joints whose config says `collide: false`: the two bodies of such a joint do not
+    collide with each other (Bullet's "disable collisions between linked bodies")."""
+    return [(a, b) for g in meta.get("joints", []) if spec.get(g["kind"], {}).get("collide", True) is False
+            for a, b in zip(g["a"], g["b"]) if min(a, b) >= 0]
+
+
 def make_joints(q0, meta, spec, bodies, dt):
     """JointSet from a scene's `meta["joints"]` groups and the config's parameters, or None without joints.
     `spec[kind]`: limits in degrees (cone twist: max_twist, max_up, max_out; null = free), the stiffness
@@ -241,6 +248,7 @@ def make_joints(q0, meta, spec, bodies, dt):
         p = dict(spec.get(g["kind"], {}))
         n, a, b = len(g["a"]), list(g["a"]), list(g["b"])
         motor = p.pop("motor", None) or {}
+        p.pop("collide", None)          # see `no_collide`
         if g["kind"] == "cone_twist":
             lim = joint.cone_twist(*(joint.degrees(p.pop(key, None)) for key in ("max_twist", "max_up", "max_out")))
             lim = {key: np.broadcast_to(np.asarray(v), (n, *np.shape(v))) for key, v in lim.items()}

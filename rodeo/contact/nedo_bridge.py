@@ -54,8 +54,9 @@ class ContactParams:
     ee_mollifier: float = 1e-3       # IPC edge–edge mollifier ε× (relative to |e1|²|e2|²); 0 = off (NeDO)
 
 
-def _same_body_filters(faces: np.ndarray, edges: np.ndarray, vertex_body: np.ndarray):
-    """Sorted int64 keys v*nf+f (vt) and ea*ne+eb (ee, both orders) for all same-body pairs."""
+def _same_body_filters(faces: np.ndarray, edges: np.ndarray, vertex_body: np.ndarray, no_collide=()):
+    """Sorted int64 keys v*nf+f (vt) and ea*ne+eb (ee, both orders) for all same-body pairs, and for the
+    body pairs in `no_collide` (bodies that never collide with each other, e.g. the two sides of a joint)."""
     nf, ne = len(faces), len(edges)
     face_body = vertex_body[faces[:, 0]]
     edge_body = vertex_body[edges[:, 0]]
@@ -67,6 +68,12 @@ def _same_body_filters(faces: np.ndarray, edges: np.ndarray, vertex_body: np.nda
         vt.append((verts[:, None] * nf + fids[None, :]).ravel())
         e = (eids[:, None] * ne + eids[None, :])
         ee.append(e[~np.eye(len(eids), dtype=bool)].ravel())
+    for a, b in {(int(a), int(b)) for a, b in no_collide if a != b and min(a, b) >= 0}:
+        for i, j in ((a, b), (b, a)):
+            vt.append((np.flatnonzero(vertex_body == i)[:, None] * nf + np.flatnonzero(face_body == j)[None, :]).ravel())
+            ee.append((np.flatnonzero(edge_body == i)[:, None] * ne + np.flatnonzero(edge_body == j)[None, :]).ravel())
+    if len(no_collide):
+        return np.unique(np.concatenate(vt)), np.unique(np.concatenate(ee))
     return _sorted_keys(vt), _sorted_keys(ee)
 
 
@@ -120,7 +127,7 @@ def _friction(lam, ut, eps):
 
 
 class ContactBridge:
-    def __init__(self, bodies: AffineBodies, q0: torch.Tensor, params: ContactParams, dt: float):
+    def __init__(self, bodies: AffineBodies, q0: torch.Tensor, params: ContactParams, dt: float, no_collide=()):
         wp.init()
         self.bodies = bodies
         self.params = params
@@ -141,7 +148,7 @@ class ContactBridge:
         material = Material(density=0.0, tri_ke=0.0, tri_ka=0.0, edge_ke=0.0, friction=params.friction)
         model = ModelBuilder(rest, bodies.faces.to(device)).build(material, physics, filter_rings=1)
         vt, ee = _same_body_filters(model.faces.cpu().numpy(), model.edges.cpu().numpy(),
-                                    bodies.vertex_body.cpu().numpy())
+                                    bodies.vertex_body.cpu().numpy(), no_collide)
         self.model = replace(model,
                              vertex_triangle_filter=torch.as_tensor(vt, device=device),
                              edge_edge_filter=torch.as_tensor(ee, device=device))
