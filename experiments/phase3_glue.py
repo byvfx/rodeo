@@ -37,7 +37,8 @@ SCENE_KINDS = {"glued_wall": fracture.glued_wall, "spring_rig": fracture.spring_
                "cone_chain": fracture.cone_chain, "slider_rig": fracture.slider_rig,
                "joint_gallery": fracture.joint_gallery,
                "gear_train": fracture.gear_train,
-               "breaking_beam": fracture.breaking_beam}
+               "breaking_beam": fracture.breaking_beam, "glued_glass": fracture.glued_glass,
+               "loaded_slab": fracture.loaded_slab}
 
 
 def plot_constraints(record, path):
@@ -86,6 +87,7 @@ def main(argv=None):
         spec = cfg["scenes"][scene]
         meshes, meta = SCENE_KINDS[spec["kind"]](seed=cfg["seed"], **spec.get("args", {}))
         bodies, q0 = AffineBodies.from_meshes(meshes, density=meta.get("density", float(cfg["density"])),
+                                              static=meta.get("static"),
                                               device="cuda", dtype=torch.float64)
         v0 = torch.zeros_like(q0)
         if "velocity" in meta:

@@ -1,0 +1,38 @@
+# Phase 3, the handoff's remaining glue tests (HANDOFF §Phase 3): a glass dropped on the floor and a slab under
+# a heavy weight (the wall hit by a ball is configs/phase3_glue.yaml). Run: python experiments/phase3_handoff.py
+name: phase3_handoff
+seed: 0
+fps: 120                 # dt = 1/fps
+steps: 240               # 2 s
+density: 1000.0
+gravity: 9.81
+kappa: 1.0e8             # orthogonality stiffness [Pa]
+contact:
+  radius: 0.002
+  stiffness: 1.0e6
+  friction: 0.6
+  query_radius: 0.01
+  dat_gamma: 0.85
+  ee_mollifier: 1.0e-3
+lagged_friction: true
+save_stride: 2           # stored frames at 60 fps
+solvers:
+  newton: {kind: newton, max_iters: 300, rel_tol: 1.0e-6}
+scenes:
+  glass_drop:            # 50 pieces, 3 m/s (a 0.46 m drop), tilted 25 degrees
+    kind: glued_glass
+    constraints:
+      glue: {stiffness_per_area: 2.0e9, strength_per_area: 2.0e5}   # N/m³, Pa (10 × the wall's glue in both)
+  glass_hold:            # the same with unbreakable glue
+    kind: glued_glass
+    constraints:
+      glue: {stiffness_per_area: 2.0e9}
+  slab_break:            # 40 pieces across two supports, 125 kg set down on the middle
+    kind: loaded_slab
+    constraints:
+      glue: {stiffness_per_area: 2.0e9, strength_per_area: 4.0e5}
+  slab_hold:             # the same slab under a 12 kg box: the same glue carries it
+    kind: loaded_slab
+    args: {weight_density: 800.0}
+    constraints:
+      glue: {stiffness_per_area: 2.0e9, strength_per_area: 4.0e5}

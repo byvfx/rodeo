@@ -395,3 +395,81 @@ def make_switches(meta, constraints, joints):
         out.link(constraints, np.arange(first[e["from"]], first[e["from"]] + count),
                  joints, np.arange(joint_first[e["to"]], joint_first[e["to"]] + count))
     return out
+
+
+# ---------------------------------------------------------------------------------------------- handoff tests
+
+
+def glued_glass(segments=10, rows=4, radius=0.12, height=0.32, wall=0.025, gap=0.005, max_edge=0.04, drop=0.05,
+                speed=3.0, tilt_degrees=25.0, density=2500.0, seed=0) -> tuple[list[Mesh], dict]:
+    """A drinking glass (large: `radius` to the outside of the wall), pre-fractured into `rows` rings of
+    `segments` wall pieces and `segments` wedges of the base, glued across every gap, tilted and moving down at
+    `speed` with its lowest point `drop` above the floor. Every piece is convex."""
+    from .primitives import convex_hull
+    step = 2 * np.pi / segments
+    inner = radius - wall
+    row = (height - wall) / rows
+
+    def sector(r0, r1, k, y0, y1):
+        """Piece between radii r0, r1, angles k·step and (k+1)·step, heights y0, y1, pulled back gap/2."""
+        pts = []
+        for r in (r0 + gap / 2, r1):
+            trim = gap / 2 / r
+            for t in (k * step + trim, (k + 0.5) * step, (k + 1) * step - trim):
+                pts += [[r * np.cos(t), y, r * np.sin(t)] for y in (y0 + gap / 2, y1 - gap / 2)]
+        return convex_hull(np.array(pts), max_edge)
+
+    polar = lambda r, t, y: np.array([r * np.cos(t), y, r * np.sin(t)])   # noqa: E731
+    meshes, bonds = [], []
+    hole = 0.15 * radius                                       # the base's wedges stop short of the centre
+    base = lambda k: k % segments                              # noqa: E731
+    piece = lambda j, k: segments * (1 + j) + k % segments     # noqa: E731
+    for k in range(segments):
+        meshes.append(sector(hole, radius, k, -gap / 2, wall))
+        bonds.append((base(k), base(k + 1), polar((hole + radius) / 2, (k + 1) * step, wall / 2), (radius - hole) * wall))
+    mid = (inner + radius) / 2
+    for j in range(rows):
+        y0, y1 = wall + j * row, wall + (j + 1) * row
+        for k in range(segments):
+            meshes.append(sector(inner, radius, k, y0, y1))
+            bonds.append((piece(j, k), piece(j, k + 1), polar(mid, (k + 1) * step, (y0 + y1) / 2), wall * row))
+            below = base(k) if j == 0 else piece(j - 1, k)
+            bonds.append((below, piece(j, k), polar(mid, (k + 0.5) * step, y0), wall * mid * step))
+    t = np.radians(tilt_degrees)
+    turn = np.array([[np.cos(t), -np.sin(t), 0], [np.sin(t), np.cos(t), 0], [0, 0, 1.0]])
+    meshes = [transform(m, turn) for m in meshes]
+    lift = np.array([0.0, drop - min(float(v[:, 1].min()) for v, _ in meshes), 0.0])
+    meshes = [transform(m, None, lift) for m in meshes]
+    velocity = np.zeros((len(meshes), 3))
+    velocity[:, 1] = -speed
+    meta = {"kind": "glued_glass", "top_body": None, "velocity": velocity, "density": [density] * len(meshes),
+            "glue": {"a": [b[0] for b in bonds], "b": [b[1] for b in bonds],
+                     "points": np.array([b[2] for b in bonds]) @ turn.T + lift, "area": np.array([b[3] for b in bonds])},
+            "pins": {"a": [], "points": np.zeros((0, 3))}}
+    return meshes, meta
+
+
+def loaded_slab(count=40, extents=(1.2, 0.1, 0.5), gap=0.005, max_edge=0.05, support=0.12, support_height=0.3,
+                weight=(0.25, 0.25, 0.25), weight_density=8000.0, weight_drop=0.01, density=2300.0,
+                clearance=0.004, seed=0) -> tuple[list[Mesh], dict]:
+    """A Voronoi-fractured slab lying across two fixed supports at its ends, glued across every gap, with a
+    heavy box set down on its middle from `weight_drop` above it."""
+    chunks, bonds = voronoi_fracture(count, extents, seed, gap)
+    top = support_height + clearance + extents[1]
+    lift = np.array([0.0, top - extents[1] / 2, 0.0])
+    meshes = [transform(refine(v, f, max_edge), None, lift) for v, f in chunks]
+    for side in (-1.0, 1.0):
+        block = box([support, support_height, extents[2]])
+        meshes.append(transform(refine(block[0], block[1], max_edge), None,
+                                [side * (extents[0] - support) / 2, support_height / 2, 0.0]))
+    block = box(list(weight))
+    meshes.append(transform(refine(block[0], block[1], max_edge), None,
+                            [0.0, top + clearance + weight_drop + weight[1] / 2, 0.0]))
+    static = np.zeros(len(meshes), bool)
+    static[len(chunks):len(chunks) + 2] = True
+    meta = {"kind": "loaded_slab", "top_body": None, "static": static,
+            "density": [density] * len(chunks) + [density, density, weight_density],
+            "glue": {"a": [b[0] for b in bonds], "b": [b[1] for b in bonds],
+                     "points": np.array([b[2] for b in bonds]) + lift, "area": np.array([b[3] for b in bonds])},
+            "pins": {"a": [], "points": np.zeros((0, 3))}}
+    return meshes, meta

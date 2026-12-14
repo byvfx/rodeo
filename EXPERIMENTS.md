@@ -1277,3 +1277,28 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   over with zero energy at the pose of the break and fires once; a chain glue → cone twist → hinge; and a
   glued box too heavy for its glue that ends hanging at the 40° limit of its cone twist joint.
 - Full suite: 137 passed (2450 s).
+
+## 2026-12-14 · Phase 3 · Handoff tests: glass drop and slab under a heavy weight
+- Config `configs/phase3_handoff.yaml`, script `experiments/phase3_handoff.py`, outputs
+  `results/2026-12-14_phase3_handoff/`. GPU RTX 4000 Ada 12 GB, dt 1/120, 240 steps, contact stiffness 1e6,
+  seed 0, Newton (cap 300, rel_tol 1e-6, query growth off). Glue stiffness 2e9 N/m³ in all four scenes.
+- Scenes (`rodeo/scenes/fracture.py`): `glued_glass`, a cup 0.24 m across and 0.32 m tall of 4 rings of 10
+  wall pieces and 10 base wedges (50 bodies, 3048 tris, 90 glue bonds, 5 mm gaps; not Voronoi: Voronoi cells
+  of a box cannot make a hollow shape), tilted 25°, moving down at 3 m/s from 5 cm. `loaded_slab`, a 40-piece
+  Voronoi slab 1.2 × 0.1 × 0.5 m (138 kg) across two fixed supports with a 0.25 m box set down on its middle
+  from 1 cm (43 bodies, 13440 tris, 109 bonds). The experiment now passes a scene's fixed bodies on.
+- Results (ms/step · iterations · median residual; all complete, zero penetration):
+  `glass_drop` (strength 2e5 Pa) 427 · 6.1 · 2.2e-8: 22 of 90 bonds break from the step of the impact; the
+  base and rim on the struck side come off in pieces, the rest of the wall stays in one piece on its side.
+  `glass_hold` (no strength) 133 · 1.6 · 8.1e-7: bounces, ends standing; bonds stretch at most 0.42 mm.
+  `slab_break` (4e5 Pa, 125 kg box) 510 · 7.6 · 2.4e-7: first break at step 6, 35 of 109 bonds; the slab
+  folds in the middle and the box ends on the floor between the supports, the two ends lean on the supports.
+  `slab_hold` (same glue, 12.5 kg box) 123 · 2.1 · 4.0e-8: nothing breaks, bonds stretch at most 0.085 mm.
+- Strengths chosen by a scan on 60 steps, not from a material: with the wall's glue (2e8 N/m³, 2e4 Pa)
+  every bond of the glass broke at the impact and the slab broke under its own weight (beam estimate of its
+  bending stress: 2.4e5 Pa). Glass at 1e6 Pa: 1 bond breaks. Slab at 3e5: 51 break; at 1e6: none under 125 kg.
+- "Plausible" is judged by eye from the videos; no reference solver or experiment to compare with. The pieces
+  are large and few, so nothing here looks like real glass shattering. Reference solver only, no network.
+- Tests, `tests/test_handoff_scenes.py` (3, CPU): pieces closed and convex, glued pieces face each other
+  across the gap with the anchor in it, tilt moves pieces and anchors together, supports fixed and under the
+  slab. Full suite not rerun for this entry (scene and experiment additions only; last full run 137 passed).
