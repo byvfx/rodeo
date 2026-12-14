@@ -1320,3 +1320,4 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   chains (1,250 vs 2,280 to 3,190 for Newton at base radius). `newton_ball` (query_growth 10) took 10,201
   on the wall against 331 without: do not use the growth on dense scenes.
 - `glue5` stays the network to use. Not tried: gears, motors and axis springs in the training worlds.
+- Full suite after the joint-input commits: 145 passed (2,082 s).
