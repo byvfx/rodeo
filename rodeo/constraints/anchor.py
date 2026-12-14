@@ -16,8 +16,18 @@ d and A are linear in q, so only the rest length makes V non-quadratic:
     ∂²/∂d² ½k(r − L)² = k [ (1 − L/r) I + (L/r) n nᵀ ]      (indefinite for r < L; `psd` clamps 1 − L/r at 0)
 
 The damping terms are Rayleigh dissipation −c·(rate) under implicit Euler. Constraints change state only
-between time steps (`update`): one breaks when its force k|r − L| or torque 2 k_rot sin θ passes its strength.
-`feedback` holds force, distance, torque and angle per constraint, as on a Houdini constraint network.
+between time steps (`update`): one breaks when its force k|r − L| or torque 2 k_rot sin θ passes its strength,
+or its accumulated impact passes its impact strength. `feedback` holds force, distance, torque, angle and impact
+per constraint, as on a Houdini constraint network.
+
+Impact (Houdini glue: strength as an impulse, half-life, propagation; the docs give no formula, this rule is
+ours): `update` is given the contact impulse on every body over the step, J_b = h Σ ‖contact force on a vertex
+of b‖ [N·s]. Each body shares its impulse equally among its active constraints; a constraint adds what its two
+bodies give it to its `impact`, which decays between steps by 0.5^(h / half_life) (half-life inf: it never
+fades; 0: only this step counts). Propagation then runs `propagation_iterations` times: each constraint moves
+by `propagation_rate` towards the mean impact of the active constraints on its two bodies, so a blow spreads
+to the neighbouring bonds. A body at rest on something feeds its bonds m g h a step: with half-life T that
+settles near m g T / ln 2, which the impact strength has to exceed.
 
 For a relative rotation by an angle θ, ‖E‖²_F = 4(1 − cos θ) ≈ 2θ², so the rotation energy is 2 k_rot (1 − cos θ),
 its restoring torque 2 k_rot sin θ, the torsional stiffness 2 k_rot and the torsional damping 2 c_rot. θ is the
@@ -96,6 +106,12 @@ class ConstraintSet:
     rot_plastic_threshold: torch.Tensor | None = None   # (K,) [rad]
     rot_plastic_rate: torch.Tensor | None = None
     rot_plastic_hardening: torch.Tensor | None = None
+    impact_strength: torch.Tensor | None = None         # (K,) breaking impact [N·s] (inf: never)
+    half_life: torch.Tensor | None = None               # (K,) [s] of the accumulated impact (inf: no decay)
+    propagation_rate: torch.Tensor | None = None        # (K,) share moved towards the neighbours per iteration
+    impact: torch.Tensor | None = None                  # (K,) accumulated impact [N·s]
+    propagation_iterations: int = 0
+    track_impact: bool = False                          # measure impact (one more contact gradient a step) with no impact strength set
     d_start: torch.Tensor | None = None
     e_start: torch.Tensor | None = None
     feedback: dict = field(default_factory=dict)
@@ -103,7 +119,8 @@ class ConstraintSet:
     def __post_init__(self):
         for name, value in (("rot_damping", 0.0), ("plastic_threshold", float("inf")), ("plastic_rate", 0.0),
                             ("plastic_hardening", 1.0), ("rot_plastic_threshold", float("inf")),
-                            ("rot_plastic_rate", 0.0), ("rot_plastic_hardening", 1.0)):
+                            ("rot_plastic_rate", 0.0), ("rot_plastic_hardening", 1.0), ("impact_strength", float("inf")),
+                            ("half_life", float("inf")), ("propagation_rate", 0.0), ("impact", 0.0)):
             if getattr(self, name) is None:
                 setattr(self, name, torch.full_like(self.stiffness, value))
 
@@ -113,7 +130,8 @@ class ConstraintSet:
     def build(cls, q, body_a, body_b, points_a, points_b=None, *, stiffness, rest_length=None, damping=0.0,
               rot_stiffness=0.0, strength=float("inf"), rot_strength=float("inf"), rot_damping=0.0,
               plastic_threshold=float("inf"), plastic_rate=0.0, plastic_hardening=1.0,
-              rot_plastic_threshold=float("inf"), rot_plastic_rate=0.0, rot_plastic_hardening=1.0):
+              rot_plastic_threshold=float("inf"), rot_plastic_rate=0.0, rot_plastic_hardening=1.0,
+              impact_strength=float("inf"), half_life=float("inf"), propagation_rate=0.0, propagation_iterations=0):
         """Constraints at the pose q. points_a (K,3) are world points attached to body a; points_b the
         points attached to body b (default: the same points, i.e. glue). rest_length defaults to the
         current distance. body_b = −1 attaches to the world at points_b."""
@@ -140,7 +158,8 @@ class ConstraintSet:
                    full(rot_stiffness), rot_rest, full(strength), full(rot_strength),
                    torch.ones(k, dtype=torch.bool, device=dev), full(rot_damping), full(plastic_threshold),
                    full(plastic_rate), full(plastic_hardening), full(rot_plastic_threshold),
-                   full(rot_plastic_rate), full(rot_plastic_hardening))
+                   full(rot_plastic_rate), full(rot_plastic_hardening), full(impact_strength), full(half_life),
+                   full(propagation_rate), propagation_iterations=int(propagation_iterations))
 
     def __len__(self):
         return len(self.body_a)
@@ -244,9 +263,10 @@ class ConstraintSet:
     # ---------------------------------------------------------------- state changes (between steps)
 
     @torch.no_grad()
-    def update(self, q, h: float | None = None) -> int:
+    def update(self, q, h: float | None = None, body_impulse=None) -> int:
         """Measure every constraint at q, break the active ones over their strength, then let the plastic
-        ones flow (needs the step size h). Returns the number broken."""
+        ones flow (needs the step size h). `body_impulse` (B,): the contact impulse on each body over the
+        step, for the impact rule (see the module text). Returns the number broken."""
         d, _, two, bs = self._state(q)
         r = d.norm(dim=1)
         force = self._on(self.stiffness) * (r - self.rest_length).abs()
@@ -254,8 +274,9 @@ class ConstraintSet:
         rows_b = torch.where(two[:, None, None], q[bs, 1:], eye.expand(len(self), 3, 3))
         rest, step, angle = self._relative_rotation(q, rows_b)
         torque = 2.0 * self._on(self.rot_stiffness) * torch.sin(angle)     # −∂/∂θ of 2 k_rot (1 − cos θ)
-        self.feedback = {"force": force, "distance": r, "torque": torque, "angle": angle}
-        broken = self.active & ((force > self.strength) | (torque > self.rot_strength))
+        self._strike(h, body_impulse)
+        self.feedback = {"force": force, "distance": r, "torque": torque, "angle": angle, "impact": self.impact.clone()}
+        broken = self.active & ((force > self.strength) | (torque > self.rot_strength) | (self.impact > self.impact_strength))
         self.active = self.active & ~broken
         if h is not None:
             self._flow(h, d, r, rows_b, rest, step, angle)
@@ -281,6 +302,38 @@ class ConstraintSet:
         self.world[index] = torch.where((glue & ~two)[:, None], xa, self.world[index])
         self.rest_length[index] = torch.where(glue, self.rest_length[index], d.norm(dim=1))
         self.rot_rest[index] = torch.linalg.solve(rows_b.transpose(1, 2), q[a, 1:].transpose(1, 2))
+        self.impact[index] = 0.0
+
+    @property
+    def wants_impact(self) -> bool:
+        return self.track_impact or bool(torch.isfinite(self.impact_strength).any())
+
+    def _strike(self, h, body_impulse):
+        """Decay, add this step's impulses, propagate (see the module text)."""
+        on = self.active.to(self.impact.dtype)
+        two, bs = self.body_b >= 0, self.body_b.clamp_min(0)
+        both = on * two.to(on.dtype)
+        if h is not None:
+            self.impact = self.impact * torch.where(self.half_life > 0, 0.5 ** (h / self.half_life.clamp_min(EPS)),
+                                                    torch.zeros_like(self.impact))
+        if body_impulse is None:
+            self.impact = self.impact * on
+            return
+        nb = len(body_impulse)
+
+        def per_body(x):
+            out = torch.zeros(nb, dtype=x.dtype, device=x.device)
+            out.index_add_(0, self.body_a, x * on)
+            out.index_add_(0, bs, x * both)
+            return out
+
+        count = per_body(torch.ones_like(self.impact)).clamp_min(1.0)
+        share = body_impulse.to(self.impact.dtype) / count
+        self.impact = (self.impact + share[self.body_a] + share[bs] * two.to(on.dtype)) * on
+        for _ in range(self.propagation_iterations):
+            mean = per_body(self.impact) / count
+            near = torch.where(two, 0.5 * (mean[self.body_a] + mean[bs]), mean[self.body_a])
+            self.impact = (self.impact + self.propagation_rate * (near - self.impact)) * on
 
     def _relative_rotation(self, q, rows_b):
         """Polar factor of R (K,3,3), the turn from it to the current relative rotation (K,3,3), and its angle (K,)."""
