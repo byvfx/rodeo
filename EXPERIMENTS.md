@@ -1114,3 +1114,42 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   or switch yet; a hard stop is fully inelastic with this integrator (the twist test stops, no bounce).
 - Tests: `tests/test_joints.py` (14: measures, gradient and Hessian against finite differences, PSD clamp,
   world and inactive joints, motor, parameters, three dynamics tests). Full suite: 103 passed.
+
+## 2026-12-13 · Phase 3 · Why small fast scenes were slow: the trust ball, not the Newton start
+- Config `configs/phase3_newton_start.yaml`, script `experiments/phase3_newton_start.py`, outputs
+  `results/2026-12-13_phase3_newton_start/`. GPU RTX 4000 Ada 12 GB, dt 1/120, 240 steps, contact stiffness
+  1e6, seed 0, Newton (cap 300, rel_tol 1e-6). Scenes: `chain_hard` (6 bodies, 72 tris), `cone_hard` (8 bodies,
+  96 tris, 8 joints), `springs` (7 bodies, 84 tris).
+- The earlier diagnosis (hard chain and joints entries: "start Newton from a move toward the inertial target")
+  was wrong. Built and measured first (`common.inertial_start`, option `start_passes`): on the first 60 steps
+  cone_hard 6546 → 6265 ms/step, chain_hard 2712 → 2691. With stiff constraints the inertial target stretches
+  them, raises the energy, and the move is dropped.
+- Profile of one chain step at 5 m/s (4.4 to 6.2 s, 21 to 30 iterations): the truncation fraction starts at
+  0.09 and climbs for 10 to 15 iterations with nothing in contact. Cause: a truncated move stays inside a
+  ball of γ·query_radius/2 = 4.25 mm around the last detection, and a body at 5 m/s travels 41 mm a step.
+  The cut steps fail the line search (step lengths down to 0.016): 160 to 200 energy and gradient
+  evaluations a step, 75 % of the time.
+- Fix: `ContactParams.query_growth` (default 1 = off). At the start of a step the query radius is set from
+  the predicted travel (ball = 1.1 × the largest vertex displacement to the inertial target), between the
+  base radius and query_growth × it; detection and the trust ball follow. The contact energy does not change
+  (pairs beyond the 2 mm contact radius carry none). The same three steps: 0.44 to 1.0 s, 10 to 11 iterations.
+- Results, 240 steps (ms/step · iterations; all complete, zero penetration, residuals as before):
+
+  | scene | Newton | + inertial start (8 passes) | + query_growth 10 | both |
+  |---|---|---|---|---|
+  | chain_hard | 1590 · 13.8 | 1380 · 11.7 | 362 · 6.4 | 400 · 7.1 |
+  | cone_hard | 4879 · 15.7 | 3872 · 13.9 | 3102 · 12.2 | 2211 · 10.4 |
+  | springs | 913 · 14.7 | 760 · 11.5 | 472 · 7.6 | 533 · 8.4 |
+
+- Same motion? Body positions against plain Newton: chain_hard within 6e-8 m for every variant; springs within
+  7e-7 m at 1 s and 0.6 mm at 2 s; cone_hard 0.3 to 1.5 mm at 0.5 s and 9 to 33 mm at 2 s (the chain rests on
+  its hard stops; which run is closer to the exact solution was not checked). Joint errors are the same
+  (position 0.35 to 0.46 mm, angle past the limit 0.86 to 0.91°).
+- Still open: cone_hard costs about 250 ms per iteration for 8 bodies (chain_hard about 57), so most of its
+  remaining cost is per iteration, not iteration count. Not profiled yet. `query_growth` is not yet tried on
+  dense scenes (wall, pile), where a larger query radius means more candidate pairs; default stays off until
+  it is. The baseline timings differ from earlier entries (chain_hard 1291 then, 1590 now): machine load was
+  not controlled.
+- Tests: `tests/test_line_search.py` (4 for the inertial start), `tests/test_constraints.py` (a thrown box on
+  a spring hitting a second box: the same in-plane motion to 1e-6 m with either option, fewer iterations with
+  the larger ball). Full suite: 108 passed.

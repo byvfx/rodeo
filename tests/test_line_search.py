@@ -1,8 +1,9 @@
-"""Globalized update: the per-group fallback when per-body truncation turns a descent step into an ascent."""
+"""Globalized update (the per-group fallback when per-body truncation turns a descent step into an ascent)
+and the inertial start."""
 import torch
 
 from rodeo.contact.truncation import Truncation
-from rodeo.solvers.common import coupled_groups, globalized_update
+from rodeo.solvers.common import coupled_groups, globalized_update, inertial_start
 
 
 class Quadratic:
@@ -76,3 +77,70 @@ def test_fallback_is_not_used_when_the_plain_step_is_accepted():
     a = globalized_update(problem, q, g, d)
     b = globalized_update(problem, q, g, d, groups=coupled_groups(3, torch.tensor([[0, 1]])))
     assert a[4] and b[4] and torch.equal(a[0], b[0]) and torch.equal(a[2], b[2])
+
+
+# ------------------------------------------------------------------ inertial start
+
+
+class Mover:
+    """Stub with an inertial target: every truncated move covers `alpha` of what is asked. The energy is the
+    squared distance to `goal` (the inertial target unless told otherwise)."""
+
+    def __init__(self, alpha, target, goal=None):
+        self.alpha = torch.tensor(alpha, dtype=torch.float64)
+        self.q_tilde = target
+        self.goal = target if goal is None else goal
+        self.free = torch.ones_like(target)
+        self.refreshed = []
+
+    def value(self, q):
+        return float(((q - self.goal) ** 2).sum())
+
+    def truncate(self, q, d):
+        return Truncation(q + self.alpha[:, None, None] * d, self.alpha, bool((self.alpha < 1).any()))
+
+    def refresh(self, q):
+        self.refreshed.append(q.clone())
+
+
+def _target():
+    t = torch.zeros(2, 4, 3, dtype=torch.float64)
+    t[0, 0, 0], t[1, 0, 1] = 0.04, -0.08
+    return t
+
+
+def test_inertial_start_reaches_a_free_target_in_one_pass():
+    target = _target()
+    q, used = inertial_start(Mover([1.0, 1.0], target), torch.zeros_like(target))
+    assert used == 1 and torch.equal(q, target)
+
+
+def test_inertial_start_repeats_truncated_moves():
+    target = _target()
+    problem = Mover([1.0, 0.5], target)
+    q, used = inertial_start(problem, torch.zeros_like(target), passes=3)
+    assert used == 3 and len(problem.refreshed) == 3
+    assert torch.equal(q[0], target[0])                              # the free body arrived in the first pass
+    assert abs(float(q[1, 0, 1]) - (-0.08 * (1 - 0.5 ** 3))) < 1e-15  # the other covers half of the rest each pass
+
+
+def test_inertial_start_stops_when_blocked_and_respects_fixed_bodies():
+    target = _target()
+    q0 = torch.zeros_like(target)
+    q, used = inertial_start(Mover([0.0, 0.0], target), q0)
+    assert used == 1 and torch.equal(q, q0)
+    problem = Mover([1.0, 1.0], target)
+    problem.free[1] = 0.0
+    q, used = inertial_start(problem, q0)
+    assert used == 1 and torch.equal(q[0], target[0]) and torch.equal(q[1], q0[1])
+    q, used = inertial_start(Mover([1.0, 1.0], q0), q0)              # at rest: nothing to do
+    assert used == 0 and q is q0
+
+
+def test_inertial_start_is_dropped_when_it_raises_the_energy():
+    target = _target()
+    q0 = torch.zeros_like(target)
+    problem = Mover([1.0, 0.5], target, goal=-target)                # the energy grows toward the target
+    q, used = inertial_start(problem, q0)
+    assert used == 0 and q is q0
+    assert torch.equal(problem.refreshed[-1], q0)                    # contacts are detected again at the start

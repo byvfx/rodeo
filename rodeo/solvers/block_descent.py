@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import torch
 
-from .common import SolveLog, coupled_groups, globalized_update, now
+from .common import SolveLog, coupled_groups, globalized_update, inertial_start, now
 from .problem import AbdProblem
 
 
@@ -184,7 +184,8 @@ def cg_direction(problem: AbdProblem, q, g, *, iters=30, tol=1e-2, clusters=True
 
 @torch.no_grad()
 def solve_step(problem: AbdProblem, q, *, max_iters=50, rel_tol=1e-6, abs_tol=0.0, sweeps=1,
-               line_search=True, inner="sweep", cg_iters=30, cg_tol=1e-2, clusters=True) -> tuple:
+               line_search=True, inner="sweep", cg_iters=30, cg_tol=1e-2, clusters=True,
+               start_passes=0) -> tuple:
     """inner = "sweep": one coloured Gauss–Seidel pass per iteration (Phases 1–2).
     inner = "cg": preconditioned conjugate gradients with the cluster correction, for glued bodies, where
     the sweep needs hundreds of passes (EXPERIMENTS.md, Phase 3)."""
@@ -193,6 +194,11 @@ def solve_step(problem: AbdProblem, q, *, max_iters=50, rel_tol=1e-6, abs_tol=0.
     g = problem.gradient(q)
     log.record(problem.residual(g), t0)
     target = max(rel_tol * max(log.residual[0], problem.force_scale), abs_tol)
+    if start_passes:          # see `newton.solve_step`
+        q, used = inertial_start(problem, q, passes=start_passes)
+        if used:
+            g = problem.gradient(q)
+            log.record(problem.residual(g), t0)
     for _ in range(max_iters):
         if log.residual[-1] <= target:
             log.status = "converged"

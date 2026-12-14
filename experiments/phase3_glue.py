@@ -11,6 +11,7 @@ import argparse
 import json
 import sys
 import time
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
@@ -112,8 +113,12 @@ def main(argv=None):
         for name in solvers:
             cs = fracture.make_constraints(q0, meta, spec["constraints"], bodies, dt)
             js = fracture.make_joints(q0, meta, spec["constraints"], bodies, dt)
-            problem = AbdProblem(bodies, q0, params, cs, js)
-            solve, kw, _ = make_solver(cfg["solvers"][name], problem, cfg)
+            sspec = dict(cfg["solvers"][name])
+            growth = sspec.pop("query_growth", None)      # a contact setting, compared here like a solver
+            sparams = params if growth is None else replace(
+                params, contact=replace(params.contact, query_growth=float(growth)))
+            problem = AbdProblem(bodies, q0, sparams, cs, js)
+            solve, kw, _ = make_solver(sspec, problem, cfg)
             series = {"active": [], "force_max": [], "distance_max_mm": []}
             active_frames = [cs.active.cpu().numpy().copy()] if cs is not None else []
             jseries = {"position_error_mm": [], "angle_excess_deg": [], "swing_max_deg": [], "twist_max_deg": [],

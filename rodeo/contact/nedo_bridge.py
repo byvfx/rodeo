@@ -47,6 +47,7 @@ class ContactParams:
     friction: float = 0.6
     friction_eps: float = 0.01       # NeDO: slip ε = friction_eps · dt
     query_radius: float = 0.005
+    query_growth: float = 1.0        # on steps with fast bodies the query radius may grow to this multiple (AbdProblem.begin_step)
     dat_gamma: float = 0.85
     ground_y: float | None = 0.0     # None: no ground
     edge_eps: float = 1e-5
@@ -147,6 +148,7 @@ class ContactBridge:
         self.energy = Energy(self.model, self.solver_config)
         self.detector = Detector(self.model, self.solver_config)
         self.dat = DAT(self.model, query_radius=params.query_radius, gamma=params.dat_gamma)
+        self.query_radius = params.query_radius      # current value, see `set_query_radius`
         self.faces_i32 = self.model.faces.int().contiguous()
         self.edges_i32 = self.model.edges.int().contiguous()
         self.edge_body = bodies.vertex_body[self.model.edges[:, 0]]
@@ -167,10 +169,14 @@ class ContactBridge:
 
     # ---------------------------------------------------------------- detection
 
+    def set_query_radius(self, radius: float):
+        """Detection distance for the next `detect`; the truncation's trust ball (γ·radius/2) follows it."""
+        self.query_radius = self.dat.query_radius = float(radius)
+
     @torch.no_grad()
     def detect(self, x: torch.Tensor) -> ContactSnapshot:
         x = x.float().contiguous()
-        pairs = self.detector.detect(x, self.params.query_radius, capture=False)
+        pairs = self.detector.detect(x, self.query_radius, capture=False)
         return ContactSnapshot(x.clone(), pairs)
 
     # ---------------------------------------------------------------- NeDO's own float32 evaluation

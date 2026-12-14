@@ -67,6 +67,14 @@ class AbdProblem:
         self.q_start = q.clone()
         self.q_tilde = q + self.params.dt * v * self.free
         self.x_start = self.bodies.positions(q)
+        c = self.params.contact
+        if c.query_growth > 1.0:
+            # A truncated move stays inside a ball of γ·query_radius/2 around the last detection, so at the
+            # base radius a body covers a few mm per iteration, in contact or not. Size the ball to this
+            # step's predicted travel (with 10 % to spare), up to query_growth × the base radius.
+            travel = float((self.bodies.positions(self.q_tilde) - self.x_start).norm(dim=1).max())
+            self.bridge.set_query_radius(min(max(c.query_radius, 2.2 * travel / c.dat_gamma),
+                                             c.query_growth * c.query_radius))
         for extra in self.extra:
             extra.begin_step(q)
         self.refresh(q)

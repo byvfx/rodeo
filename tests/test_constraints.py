@@ -298,3 +298,31 @@ def test_glued_pair_falls_as_one_and_breaks_when_weak():
     assert problem.counters["broken"] == 1
     assert float(q0[1, 0, 1] - out.q[-1, 1, 0, 1]) > 0.5                     # body 1 fell
     assert float((out.q[-1, 0] - q0[0]).abs().max()) < 1e-3                  # body 0 still held
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="contact bridge needs the GPU")
+def test_newton_inertial_start_gives_the_same_motion():
+    """A box on a spring thrown at a second box: started from the inertial move or not, with the trust ball
+    following the speed or not, Newton converges to the same steps."""
+    from rodeo.solvers import newton
+    from rodeo.solvers.simulate import simulate
+    ends = []
+    from rodeo.contact.nedo_bridge import ContactParams
+    iterations = []
+    for passes, growth in ((0, 1.0), (8, 1.0), (0, 10.0)):
+        bodies, q0, cs, problem = _problem(
+            [_box([0, 1.0, 0]), _box([0.25, 1.0, 0])],
+            lambda q: ConstraintSet.build(q, [0], [-1], [[0, 1.0, 0]], [[0, 1.3, 0]], stiffness=400.0, damping=2.0),
+            contact=ContactParams(stiffness=1.0e6, query_growth=growth))
+        v0 = torch.zeros_like(q0)
+        v0[0, 0, 0] = 1.5
+        out = simulate(problem, q0, 40, newton.solve_step, v0=v0, max_iters=100, rel_tol=1e-9, start_passes=passes)
+        assert out.status == "complete" and all(log.status == "converged" for log in out.logs.values())
+        ends.append(out.q[-1])
+        iterations.append(sum(out.iterations))
+    assert float(ends[0][1, 0, 0]) > 0.3                                  # the second box was hit and moved
+    # The motion is in the xy plane; a face-on hit amplifies round-off out of the plane (about 1e-2 after 40
+    # steps, different with a different trust ball), so the positions are compared in the plane.
+    assert max(float((ends[0] - e)[:, 0, :2].abs().max()) for e in ends[1:]) < 1e-6
+    assert iterations[2] < iterations[0]                 # 1.5 m/s is 12 mm a step, the base ball 2 mm
+    assert problem.bridge.dat.query_radius <= 10 * 0.005 + 1e-12

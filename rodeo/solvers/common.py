@@ -52,6 +52,35 @@ def coupled_groups(num_bodies: int, off_index: torch.Tensor) -> torch.Tensor:
 
 
 @torch.no_grad()
+def inertial_start(problem: AbdProblem, q, *, passes: int = 8):
+    """Truncated moves from the step-start state toward the inertial target q̃ = q + h v.
+
+    One truncated move covers at most the contact trust ball (a few mm near other bodies), so a fast body
+    needs several; each pass costs one truncation and one contact detection, against a Hessian, a linear
+    solve and a line search for a Newton iteration over the same distance. Every pass moves along a straight
+    truncated segment, so the result is as collision-free as any other iterate. The move is kept only if it
+    does not raise the step's energy (it can with stiff constraints); otherwise the start state is returned.
+    Returns (q, passes used); 0 passes = no move.
+    """
+    q0, used = q, 0
+    for _ in range(passes):
+        dq = (problem.q_tilde - q) * problem.free
+        size = dq.flatten(1).norm(dim=1)
+        if float(size.max()) == 0.0:
+            break
+        res = problem.truncate(q, dq)
+        if res.needs_refresh:
+            problem.refresh(res.q)
+        q, used = res.q, used + 1
+        if float((res.alpha * size).max()) <= 1e-9 * float(size.max()):   # every moving body is blocked
+            break
+    if used and not problem.value(q) <= problem.value(q0):
+        problem.refresh(q0)
+        return q0, 0
+    return q, used
+
+
+@torch.no_grad()
 def globalized_update(problem: AbdProblem, q, g, d, *, armijo=1e-4, max_backtracks=12, line_search=True,
                       groups=None):
     """q ← q + s · (α_b d_b): body-level DAT truncation, then backtracking on the merit.
