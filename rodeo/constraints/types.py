@@ -100,3 +100,37 @@ def motor(inertia, a, b, *, frequency: float, damping_ratio: float = 1.0) -> dic
     Stiffness as a frequency, Target Angular Damping Ratio)."""
     j, w = reduced(inertia, a, b), 2.0 * math.pi * frequency
     return {"motor_stiffness": j * w ** 2, "motor_damping": 2.0 * damping_ratio * j * w}
+
+
+def axes(mass, inertia, a, b, dt: float, *, springs: dict | None = None, motors: dict | None = None) -> dict:
+    """Per-axis `spring_stiffness`, `spring_damping`, `spring_rest`, `target_velocity` ((K,6): axes 0–2 along
+    the joint frame's x, y, z, axes 3–5 about them) of `joint.JointSet`.
+
+    `springs[axis] = {frequency, damping_ratio=0, rest=0}`: k = m ω², c = 2 ζ m ω with m the reduced mass
+    (linear axes) or inertia (angular axes), or `{stiffness, damping=0, rest=0}` directly, as Bullet's spring
+    joints take them. `motors[axis] = {velocity, factor=100}`: a drive to that velocity [m/s, rad/s] of
+    strength c = factor · m / h (added to the axis damping; it reaches the target velocity within about
+    1/factor of a step's change, whatever the load: there is no maximum force)."""
+    mu, j = reduced(mass, a, b), reduced(inertia, a, b)
+    k = len(mu)
+    out = {key: np.zeros((k, 6)) for key in ("spring_stiffness", "spring_damping", "spring_rest", "target_velocity")}
+    for axis, s in (springs or {}).items():
+        axis, s = int(axis), dict(s)
+        m = mu if axis < 3 else j
+        if "frequency" in s:
+            w = 2.0 * math.pi * float(s.pop("frequency"))
+            stiffness, damping = m * w ** 2, 2.0 * float(s.pop("damping_ratio", 0.0)) * m * w
+        else:
+            stiffness, damping = float(s.pop("stiffness")) + 0 * m, float(s.pop("damping", 0.0)) + 0 * m
+        out["spring_stiffness"][:, axis], out["spring_damping"][:, axis] = stiffness, damping
+        out["spring_rest"][:, axis] = float(s.pop("rest", 0.0))
+        if s:
+            raise ValueError(f"unknown spring options {sorted(s)}")
+    for axis, d in (motors or {}).items():
+        axis, d = int(axis), dict(d)
+        m = mu if axis < 3 else j
+        out["target_velocity"][:, axis] = float(d.pop("velocity"))
+        out["spring_damping"][:, axis] += float(d.pop("factor", 100.0)) * m / dt
+        if d:
+            raise ValueError(f"unknown motor options {sorted(d)}")
+    return out

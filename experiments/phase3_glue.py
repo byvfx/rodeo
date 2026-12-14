@@ -34,7 +34,8 @@ from rodeo.solvers.simulate import simulate  # noqa: E402
 
 SCENE_KINDS = {"glued_wall": fracture.glued_wall, "spring_rig": fracture.spring_rig,
                "hard_chain": fracture.hard_chain, "soft_beam": fracture.soft_beam,
-               "cone_chain": fracture.cone_chain, "slider_rig": fracture.slider_rig}
+               "cone_chain": fracture.cone_chain, "slider_rig": fracture.slider_rig,
+               "joint_gallery": fracture.joint_gallery}
 
 
 def plot_constraints(record, path):
@@ -87,6 +88,9 @@ def main(argv=None):
         v0 = torch.zeros_like(q0)
         if "velocity" in meta:
             v0[:, 0] = torch.as_tensor(meta["velocity"], dtype=q0.dtype, device=q0.device)
+        if "spin" in meta:                  # angular velocity ω per body: dA/dt = [ω]× A
+            w = torch.as_tensor(meta["spin"], dtype=q0.dtype, device=q0.device)
+            v0[:, 1:] = torch.linalg.cross(w[:, None, :], q0[:, 1:], dim=2)
         params = AbdParams(dt=dt, gravity=float(cfg["gravity"]), kappa=float(cfg["kappa"]),
                            lagged_friction=bool(cfg["lagged_friction"]),
                            contact=ContactParams(**{k: float(v) for k, v in cfg["contact"].items()}))

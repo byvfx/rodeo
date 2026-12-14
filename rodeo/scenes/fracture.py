@@ -220,10 +220,47 @@ def slider_rig(size=0.1, seed=0) -> tuple[list[Mesh], dict]:
     return meshes, meta
 
 
+SIX_AXIS = ("ball", "hinge", "fixed", "universal", "hinge2", "six_dof")
+
+
+def joint_gallery(size=0.1, spacing=0.7, height=1.5, seed=0) -> tuple[list[Mesh], dict]:
+    """One mechanism per six-axis preset, each on the world, in a row along x; nothing touches anything.
+    0 ball: a box swinging round on an arm. 1 hinge with a limit: an arm that falls to −60° and stops.
+    2 hinge with a motor: a bar turning at 3 rad/s. 3 fixed: a box held beside its anchor. 4 universal: a
+    pendulum that swings both ways but cannot turn about the vertical. 5 hinge2: a wheel on a suspension
+    spring, driven at 8 rad/s, thrown into a steering turn that ±20° stops. 6 six-axis with springs: a box
+    bobbing on a vertical spring (2 Hz) and twisting on a torsion spring (1 Hz)."""
+    from ..constraints import joint as J
+    inf = float("inf")
+    cube, bar = box([size] * 3), box([3 * size, size / 2, size / 2])
+    anchor = np.array([[i * spacing, height, 0.0] for i in range(7)])
+    offset = np.array([[0.2, 0, 0], [0.2, 0, 0], [0, 0, 0], [0.2, 0, 0], [0, -0.25, 0], [0, 0, 0], [0, 0, 0]])
+    meshes = [transform(bar if i == 2 else cube, None, anchor[i] + offset[i]) for i in range(7)]
+    velocity, spin = np.zeros((7, 3)), np.zeros((7, 3))
+    velocity[0], velocity[4] = [0, 0, 1.0], [0.8, 0, 0.5]
+    spin[5], spin[6] = [0, 3.0, 0], [0, 2.0, 0]
+    x, y, z = [1.0, 0, 0], [0, 1.0, 0], [0, 0, 1.0]
+
+    def group(kind, i, limits, twist, up, **extra):
+        return {"kind": kind, "a": [i], "b": [-1], "points": anchor[[i]], "twist_axis": twist, "up_axis": up,
+                "limits": limits, **extra}
+
+    joints = [group("ball", 0, J.ball(), x, y),
+              group("hinge", 1, J.hinge(-np.radians(60), np.radians(10)), z, x),
+              group("hinge", 2, J.hinge(), z, x, motors={3: {"velocity": 3.0}}),
+              group("fixed", 3, J.fixed(), x, y),
+              group("universal", 4, J.universal(), x, [0, -1.0, 0]),          # z (in the body) is horizontal too
+              group("hinge2", 5, J.hinge2((-np.radians(20), np.radians(20)), (-0.2, 0.2)), [0, -1.0, 0], x,
+                    springs={0: {"frequency": 3.0, "damping_ratio": 0.3}}, motors={5: {"velocity": 8.0}}),
+              group("six_dof", 6, J.six_dof(((0, 0), (-inf, inf), (0, 0)), ((0, 0), (-inf, inf), (0, 0))), x, y,
+                    springs={1: {"frequency": 2.0}, 4: {"frequency": 1.0}})]
+    return meshes, {"kind": "joint_gallery", "top_body": None, "velocity": velocity, "spin": spin, "joints": joints}
+
+
 def no_collide(meta, spec):
     """Body pairs of the joints whose config says `collide: false`: the two bodies of such a joint do not
     collide with each other (Bullet's "disable collisions between linked bodies")."""
-    return [(a, b) for g in meta.get("joints", []) if spec.get(g["kind"], {}).get("collide", True) is False
+    return [(a, b) for g in meta.get("joints", []) if spec.get(g["kind"], spec.get("six_axis", {})).get("collide", True) is False
             for a, b in zip(g["a"], g["b"]) if min(a, b) >= 0]
 
 
@@ -245,7 +282,7 @@ def make_joints(q0, meta, spec, bodies, dt):
         cols.setdefault(key, []).append(np.broadcast_to(np.asarray(values, dtype=np.float64), (n, *shape)).copy())
 
     for g in groups:
-        p = dict(spec.get(g["kind"], {}))
+        p = dict(spec.get(g["kind"], spec.get("six_axis", {}) if g["kind"] in SIX_AXIS else {}))
         n, a, b = len(g["a"]), list(g["a"]), list(g["b"])
         motor = p.pop("motor", None) or {}
         p.pop("collide", None)          # see `no_collide`
@@ -257,12 +294,18 @@ def make_joints(q0, meta, spec, bodies, dt):
             turns = np.broadcast_to(np.asarray(g["max_rotation"], dtype=np.float64), (n,))
             each = [joint.slider(r, np.radians(t)) for r, t in zip(ranges, turns)]
             lim = {key: np.array([x[key] for x in each]) for key in each[0]}
+        elif g["kind"] in SIX_AXIS:          # limits come with the scene (`joint.six_dof` and its presets)
+            lim = {key: np.broadcast_to(np.asarray(v, dtype=np.float64), (n, 3)) for key, v in g["limits"].items()}
         else:
             raise ValueError(f"joint kind {g['kind']!r}")
+        six = g["kind"] in SIX_AXIS
+        put("ang_lo", lim["ang_lo"] if six else np.nan, n, (3,)), put("ang_hi", lim["ang_hi"] if six else np.nan, n, (3,))
+        for key, v in types.axes(mass, inertia, a, b, dt, springs=g.get("springs"), motors=g.get("motors")).items():
+            put(key, v, n, (6,))
         put("a", a, n), put("b", b, n), put("points", g["points"], n, (3,))
         put("twist_axis", g["twist_axis"], n, (3,)), put("up_axis", g["up_axis"], n, (3,))
         put("lin_lo", lim["lin_lo"], n, (3,)), put("lin_hi", lim["lin_hi"], n, (3,))
-        put("cone", lim["cone"], n, (2,)), put("twist", lim["twist"], n)
+        put("cone", np.inf if six else lim["cone"], n, (2,)), put("twist", np.inf if six else lim["twist"], n)
         for key, v in types.joint(mass, inertia, a, b, dt, **{k: float(x) for k, x in p.items()}).items():
             put(key, v, n)
         follow = bool(motor.pop("follow", False))

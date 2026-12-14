@@ -115,14 +115,14 @@ def one(q, limits, **kw):
 def test_swing_is_limited_by_an_ellipse_and_twist_by_a_range():
     q = identity_q(1)
     js = one(q, cone_twist(0.2, 0.3, 0.1))
-    v, sigma, t, _, _, theta, tau = js.measure(turned(q, 0, rotation([0, 0, 1], 0.4)))      # tilt towards up
+    v, sigma, t, _, _, theta, tau = js.measure(turned(q, 0, rotation([0, 0, 1], 0.4)))[:7]      # tilt towards up
     assert float(theta) == pytest.approx(0.4) and float(sigma) == pytest.approx(0.1) and abs(float(t)) < 1e-12
-    _, sigma, _, _, _, _, _ = js.measure(turned(q, 0, rotation([0, 1, 0], 0.4)))            # tilt towards out
+    _, sigma, _, _, _, _, _ = js.measure(turned(q, 0, rotation([0, 1, 0], 0.4)))[:7]            # tilt towards out
     assert float(sigma) == pytest.approx(0.3)
-    _, sigma, _, _, _, _, _ = js.measure(turned(q, 0, rotation([0, 1, 0], 0.09)))           # inside
+    _, sigma, _, _, _, _, _ = js.measure(turned(q, 0, rotation([0, 1, 0], 0.09)))[:7]           # inside
     assert float(sigma) == 0.0
     for angle in (0.5, -0.5):
-        _, sigma, t, _, _, _, tau = js.measure(turned(q, 0, rotation([1, 0, 0], angle)))
+        _, sigma, t, _, _, _, tau = js.measure(turned(q, 0, rotation([1, 0, 0], angle)))[:7]
         assert float(tau) == pytest.approx(angle) and float(t) == pytest.approx(math.copysign(0.3, angle))
         assert float(sigma) < 1e-9
     assert float(v.abs().max()) < 1e-12
@@ -132,7 +132,7 @@ def test_twist_is_measured_after_the_swing():
     q = identity_q(1)
     js = one(q, cone_twist(INF, INF, INF))
     both = rotation([0, 0, 1], 0.7) @ rotation([1, 0, 0], 0.3)      # twist about the body's own axis, then swing
-    _, sigma, t, _, _, theta, tau = js.measure(turned(q, 0, both))
+    _, sigma, t, _, _, theta, tau = js.measure(turned(q, 0, both))[:7]
     assert float(theta) == pytest.approx(0.7) and float(tau) == pytest.approx(0.3)
     assert float(sigma) == 0.0 and float(t) == 0.0
 
@@ -144,13 +144,13 @@ def test_slider_range_and_locks():
                         **slider((-0.1, 0.2), 0.3), lin_stiffness=1.0, ang_stiffness=1.0)
     p = q.clone()
     p[0, 0] += torch.tensor([0.02, 0.3, 0.0])                        # slid 0.3 along y, 0.02 off the axis
-    v, sigma, t, _, delta, _, _ = js.measure(p)
+    v, sigma, t, _, delta, _, _ = js.measure(p)[:7]
     assert delta.tolist()[0] == pytest.approx([0.3, 0.0, 0.02]) and v.tolist()[0] == pytest.approx([0.1, 0.0, 0.02])
     p[0, 0] = q[0, 0] + torch.tensor([0.0, -0.05, 0.0])
     assert float(js.measure(p)[0].abs().max()) < 1e-12
-    _, sigma, t, _, _, _, _ = js.measure(turned(q, 0, rotation([0, 1, 0], 0.25), about=(0.5, 0, 0)))
+    _, sigma, t, _, _, _, _ = js.measure(turned(q, 0, rotation([0, 1, 0], 0.25), about=(0.5, 0, 0)))[:7]
     assert float(sigma) < 1e-9 and float(t) == 0.0                   # turning about the hinge, inside the range
-    _, sigma, t, _, _, _, _ = js.measure(turned(q, 0, rotation([1, 0, 0], 0.25), about=(0.5, 0, 0)))
+    _, sigma, t, _, _, _, _ = js.measure(turned(q, 0, rotation([1, 0, 0], 0.25), about=(0.5, 0, 0)))[:7]
     assert float(sigma) == pytest.approx(0.25)                       # any other turn is locked
 
 
@@ -185,7 +185,7 @@ def test_gradient_matches_finite_differences():
     js = mixed_set(q0)
     js.begin_step(moved(q0, seed=3, size=0.05))
     q = moved(q0)
-    v, sigma, t, _, _, _, _ = js.measure(q)
+    v, sigma, t = js.measure(q)[:3]
     assert int((sigma > 0).sum()) >= 4 and int((t != 0).sum()) >= 3 and int((v.abs() > 0).any(1).sum()) >= 5
     g = js.gradient(q, H)
     fd = fd_gradient(lambda x: js.value(x, H), q.clone())

@@ -1,4 +1,5 @@
-"""Joints with limits between affine bodies (Phase 3): cone twist and slider.
+"""Joints with limits between affine bodies (Phase 3): cone twist, slider, and the six-axis joint with its
+presets (ball, hinge, fixed, universal, double hinge).
 
 A joint has a frame on each body, made when the joint is built: columns (twist, up, out = twist × up) in the
 body's rest coordinates, C_a on the constrained body a and C_b on the goal body b (or the world, body_b = −1).
@@ -22,6 +23,22 @@ Limits are one-sided penalties on how far a coordinate is outside its range (zer
       + ¼ k_m ‖M − T‖²_F + c_m/(4h) ‖M − M₀‖²_F          motor towards the relative rotation T
 
 (₀: value at the step start; h the step size; V in the scaling of the step energy, as in `anchor.py`.)
+
+Six-axis joints (`euler`, Bullet's generic 6-DOF) measure the rotation per axis instead of as swing and twist:
+M = R_x(α_x) R_y(α_y) R_z(α_z), so the x axis is fixed in the goal body, the z axis in the constrained body and
+y is the axis between them (|α_y| < 90°; angles in (−180°, 180°]):
+
+    α_x = atan2(−M_23, M_33),  α_y = atan2(M_13, ‖(M_11, M_12)‖),  α_z = atan2(−M_12, M_11)
+    u_i = α_i − clamp(α_i, lo_i, hi_i)        lo = hi locks the axis, (−∞, ∞) frees it
+
+and add ½ k_ang ‖u‖² + c_ang/(2h) ‖u − u₀‖² to V. Every joint also has, on each of its six axes
+x = (δ, α) (zero by default; the angular ones only on six-axis joints), a spring and a drive:
+
+    ½ k_i w(x_i − rest_i)² + c_i/(2h) w(x_i − x_i₀ − h ω_i)²       w wraps angle differences to (−π, π]
+
+c_i is a damper when the target velocity ω_i is 0 and a velocity motor otherwise (a dissipation potential:
+the force is c_i times the difference to the target velocity). A servo to a position is the spring.
+Presets: `ball`, `hinge`, `fixed`, `universal`, `hinge2`, `six_dof`.
 k_ang and k_m are torsional stiffnesses [N·m/rad]: ‖M − T‖²_F ≈ 2φ² for a turn φ away from T. A motor with
 `motor_follow` takes T = M₀ every step (Houdini's "Target Current Pose": it resists change, with no memory).
 
@@ -35,7 +52,8 @@ the negative eigenvalues of each joint's 24×24 block. With affine bodies M is o
 angles above are then smooth functions of q that agree with the rigid ones to first order in the stretch.
 
 Not mapped from Bullet (velocity-level parameters without an energy counterpart): softness, bias factor,
-relaxation factor, CFM, ERP, the motor's max impulse and correction time, and a motor target position.
+relaxation factor, CFM, ERP (also the per-axis stop values of the six-axis joints), the bounce of a limit, the
+motors' max impulse or force and correction time, and a cone twist motor's target position.
 """
 from __future__ import annotations
 
@@ -61,13 +79,58 @@ def slider(slide_range, max_rotation) -> dict:
             "cone": [0.0, 0.0], "twist": float(max_rotation)}
 
 
-def _measure(x, ua, ub, ca, cb, lo, hi, cone, twist):
-    """One joint: x (24,) = (q_a, q_b). → v (3,), σ, t, M (3,3), δ (3,), θ, τ."""
+def six_dof(linear=((0.0, 0.0),) * 3, angular=((-INF, INF),) * 3) -> dict:
+    """Limits of a six-axis joint: (lo, hi) per axis; lo = hi locks it, (−inf, inf) frees it. `linear` along
+    the goal frame's x (twist), y (up), z (out) [m]; `angular` about x (fixed in the goal body), y, z (fixed in
+    the constrained body) [rad]."""
+    return {"lin_lo": [float(r[0]) for r in linear], "lin_hi": [float(r[1]) for r in linear],
+            "ang_lo": [float(r[0]) for r in angular], "ang_hi": [float(r[1]) for r in angular]}
+
+
+def ball() -> dict:
+    """Point to point: the anchors coincide, rotation is free."""
+    return six_dof()
+
+
+def fixed() -> dict:
+    return six_dof(angular=((0.0, 0.0),) * 3)
+
+
+def hinge(lo=-INF, hi=INF) -> dict:
+    """Rotation about the frame's x (twist) axis only, optionally in [lo, hi]."""
+    return six_dof(angular=((lo, hi), (0.0, 0.0), (0.0, 0.0)))
+
+
+def universal(first=(-INF, INF), second=(-INF, INF)) -> dict:
+    """Two perpendicular hinge axes: x, fixed in the goal body, and z, fixed in the constrained body."""
+    return six_dof(angular=(first, (0.0, 0.0), second))
+
+
+def hinge2(steer=(-math.pi / 4, math.pi / 4), travel=(-INF, INF)) -> dict:
+    """Bullet's hinge2 (a steered wheel on a suspension): the body moves along the goal body's x axis within
+    `travel` and turns about it within `steer`; it spins freely about its own z axis (the axle). The
+    suspension spring is the linear spring of axis 0."""
+    return six_dof(linear=(travel, (0.0, 0.0), (0.0, 0.0)), angular=(steer, (0.0, 0.0), (-INF, INF)))
+
+
+def _wrap(d):
+    return torch.atan2(torch.sin(d), torch.cos(d))
+
+
+def _measure(x, ua, ub, ca, cb, lo, hi, cone, twist, euler, alo, ahi):
+    """One joint: x (24,) = (q_a, q_b). → v (3,), σ, t, M (3,3), δ (3,), θ, τ, α (3,), u (3,)."""
     qa, qb = x[:12].reshape(4, 3), x[12:].reshape(4, 3)
     fa, fb = qa[1:].T @ ca, qb[1:].T @ cb
     delta = fb.T @ (ua @ qa - ub @ qb)
     v = delta - torch.minimum(torch.maximum(delta, lo), hi)
-    m = fb.T @ fa
+    m_all = fb.T @ fa
+    eye = torch.eye(3, dtype=x.dtype, device=x.device)
+    m = torch.where(euler, eye, m_all)              # each joint is measured one way; the other sees no rotation
+    e3 = torch.where(euler, m_all, eye)
+    alpha = torch.stack([torch.atan2(-e3[1, 2], e3[2, 2]),
+                         torch.atan2(e3[0, 2], torch.sqrt(e3[0, 0] ** 2 + e3[0, 1] ** 2 + TINY)),
+                         torch.atan2(-e3[0, 1], e3[0, 0])])
+    u = alpha - torch.minimum(torch.maximum(alpha, alo), ahi)
     c = m[:, 0]
     rho = torch.sqrt(c[1] ** 2 + c[2] ** 2 + TINY)
     theta = torch.atan2(rho, c[0])
@@ -76,16 +139,24 @@ def _measure(x, ua, ub, ca, cb, lo, hi, cone, twist):
     sigma = torch.where((cone > 0).any(), theta * torch.relu(1.0 - 1.0 / e), theta)
     tau = 2.0 * torch.atan2(m[2, 1] - m[1, 2], 1.0 + m[0, 0] + m[1, 1] + m[2, 2])
     t = tau - torch.minimum(torch.maximum(tau, -twist), twist)
-    return v, sigma, t, m, delta, theta, tau
+    return v, sigma, t, m_all, delta, theta, tau, alpha, u
 
 
-def _energy(x, geometry, k, start, target):
-    """One joint's V. k = (k_lin, c_lin/h, k_ang, c_ang/h, k_m, c_m/h); start = (v₀, σ₀, t₀, M₀)."""
-    v, sigma, t, m, _, _, _ = _measure(x, *geometry)
-    v0, s0, t0, m0 = start
+def _energy(x, geometry, k, start, target, axis):
+    """One joint's V. k = (k_lin, c_lin/h, k_ang, c_ang/h, k_m, c_m/h); start = (v₀, σ₀, t₀, M₀, x₀, u₀);
+    axis = (spring stiffness, damping/h, rest, h · target velocity), each (6,)."""
+    v, sigma, t, m, delta, _, _, alpha, u = _measure(x, *geometry)
+    v0, s0, t0, m0, x0, u0 = start
+    ks, cs, rest, drive = axis
+    xi = torch.cat([delta, alpha])
+    off, rate = xi - rest, xi - x0 - drive
+    off = torch.cat([off[:3], _wrap(off[3:])])
+    rate = torch.cat([rate[:3], _wrap(rate[3:])])
+    axes = (0.5 * k[2] * (u * u).sum() + 0.5 * k[3] * ((u - u0) ** 2).sum()
+            + 0.5 * (ks * off * off).sum() + 0.5 * (cs * rate * rate).sum())
     return (0.5 * k[0] * (v * v).sum() + 0.5 * k[1] * ((v - v0) ** 2).sum()
             + 0.5 * k[2] * (sigma ** 2 + t ** 2) + 0.5 * k[3] * ((sigma - s0) ** 2 + (t - t0) ** 2)
-            + 0.25 * k[4] * ((m - target) ** 2).sum() + 0.25 * k[5] * ((m - m0) ** 2).sum())
+            + 0.25 * k[4] * ((m - target) ** 2).sum() + 0.25 * k[5] * ((m - m0) ** 2).sum() + axes)
 
 
 @dataclass
@@ -109,20 +180,30 @@ class JointSet:
     motor_target: torch.Tensor      # (K, 3, 3) T
     motor_follow: torch.Tensor      # (K,) bool: T = M at every step start
     active: torch.Tensor            # (K,) bool
+    euler: torch.Tensor             # (K,) bool: six-axis joint (rotation per axis instead of swing and twist)
+    ang_lo: torch.Tensor            # (K, 3) [rad] range of α about x, y, z (six-axis joints)
+    ang_hi: torch.Tensor
+    spring_stiffness: torch.Tensor  # (K, 6) per axis (δ, α): [N/m], [N·m/rad]
+    spring_damping: torch.Tensor    # (K, 6) [N·s/m], [N·m·s/rad]; with a target velocity: the motor's strength
+    spring_rest: torch.Tensor       # (K, 6) [m], [rad]
+    target_velocity: torch.Tensor   # (K, 6) [m/s], [rad/s]
     start: tuple | None = None
     feedback: dict = field(default_factory=dict)
 
     # ---------------------------------------------------------------- construction
 
     @classmethod
-    def build(cls, q, body_a, body_b, points, *, twist_axis, up_axis, lin_lo, lin_hi, cone, twist,
-              lin_stiffness, ang_stiffness, lin_damping=0.0, ang_damping=0.0, motor_stiffness=0.0,
+    def build(cls, q, body_a, body_b, points, *, twist_axis, up_axis, lin_lo, lin_hi, lin_stiffness, ang_stiffness,
+              cone=(INF, INF), twist=INF, ang_lo=None, ang_hi=None, spring_stiffness=0.0, spring_damping=0.0,
+              spring_rest=0.0, target_velocity=0.0, lin_damping=0.0, ang_damping=0.0, motor_stiffness=0.0,
               motor_damping=0.0, motor_target=None, motor_follow=False, points_b=None,
               constrained_twist_axis=None, constrained_up_axis=None):
         """Joints at the pose q. `points` (K,3) are the world anchors on body a (`points_b` on b; default the
         same). `twist_axis`, `up_axis` ((3,) or (K,3), world, perpendicular) give the goal frame on b; the
         frame on a is the same unless the constrained axes are given. The motor target defaults to the
-        relative rotation at q."""
+        relative rotation at q. `ang_lo`, `ang_hi` ((3,) or (K,3); a row of nan = not for that joint) make a
+        six-axis joint, whose `cone` and `twist` are not used. The per-axis springs and target velocities
+        ((6,) or (K,6)) apply to the angular axes of six-axis joints only."""
         dt, dev = q.dtype, q.device
         t = lambda x: torch.as_tensor(x, dtype=dt, device=dev)  # noqa: E731
         a = torch.as_tensor(body_a, dtype=torch.int64, device=dev)
@@ -154,12 +235,25 @@ class JointSet:
                                                              up_axis if constrained_up_axis is None else constrained_up_axis)
         ca = torch.linalg.solve(rows_a.transpose(1, 2), wa)         # F = A C, A = rowsᵀ
         cb = torch.linalg.solve(rows_b.transpose(1, 2), wb)
+        if ang_lo is None:
+            euler = torch.zeros(k, dtype=torch.bool, device=dev)
+            alo = ahi = torch.zeros(k, 3, dtype=dt, device=dev)
+        else:
+            alo, ahi = full(ang_lo, 3), full(ang_hi, 3)
+            euler = ~(alo.isnan() | ahi.isnan()).any(1)
+            alo, ahi = alo.nan_to_num(0.0), ahi.nan_to_num(0.0)
+        ks, cs, vel = full(spring_stiffness, 6), full(spring_damping, 6), full(target_velocity, 6)
+        if bool(((ks[:, 3:] != 0) | (cs[:, 3:] != 0))[~euler].any()):
+            raise ValueError("angular axis springs and drives need a six-axis joint (ang_lo, ang_hi)")
+        cone_, twist_ = full(cone, 2), full(twist)
+        cone_[euler], twist_[euler] = INF, INF
         target = wb.transpose(1, 2) @ wa if motor_target is None else full(motor_target, 3, 3)
         return cls(a, b, local(rows_a, q[a, 0], pa), local(rows_b, origin_b, pb), ca, cb, full(lin_lo, 3),
-                   full(lin_hi, 3), full(cone, 2), full(twist), full(lin_stiffness), full(lin_damping),
+                   full(lin_hi, 3), cone_, twist_, full(lin_stiffness), full(lin_damping),
                    full(ang_stiffness), full(ang_damping), full(motor_stiffness), full(motor_damping), target,
                    torch.as_tensor(motor_follow, dtype=torch.bool, device=dev).expand(k).clone(),
-                   torch.ones(k, dtype=torch.bool, device=dev))
+                   torch.ones(k, dtype=torch.bool, device=dev), euler, alo, ahi, ks, cs,
+                   full(spring_rest, 6), vel)
 
     def __len__(self):
         return len(self.body_a)
@@ -175,10 +269,12 @@ class JointSet:
         return torch.cat([q[self.body_a].reshape(-1, 12), qb.reshape(-1, 12)], 1)
 
     def _geometry(self):
-        return self.ua, self.ub, self.ca, self.cb, self.lin_lo, self.lin_hi, self.cone, self.twist
+        return (self.ua, self.ub, self.ca, self.cb, self.lin_lo, self.lin_hi, self.cone, self.twist,
+                self.euler[:, None, None], self.ang_lo, self.ang_hi)
 
     def measure(self, q):
-        """Per joint: v (K,3), σ, t, M (K,3,3), δ (K,3), swing angle θ, twist angle τ."""
+        """Per joint: v (K,3), σ, t, M (K,3,3), δ (K,3), swing angle θ, twist angle τ, and for six-axis
+        joints the angles α (K,3) and their excess u (K,3)."""
         return vmap(_measure)(self._x(q), *self._geometry())
 
     def _arguments(self, q, h):
@@ -186,16 +282,20 @@ class JointSet:
         k = len(self)
         if self.start is None:
             z = torch.zeros(k, dtype=q.dtype, device=q.device)
-            start, damp = (z[:, None].expand(k, 3), z, z, z[:, None, None].expand(k, 3, 3)), 0.0
+            start = (z[:, None].expand(k, 3), z, z, z[:, None, None].expand(k, 3, 3), z[:, None].expand(k, 6),
+                     z[:, None].expand(k, 3))
+            damp = 0.0
         else:
             start, damp = self.start, 1.0 / h
         coeff = torch.stack([self.lin_stiffness, self.lin_damping * damp, self.ang_stiffness, self.ang_damping * damp,
                              self.motor_stiffness, self.motor_damping * damp], 1) * on[:, None]
-        return self._x(q), self._geometry(), coeff, start, self.motor_target
+        axis = (self.spring_stiffness * on[:, None], self.spring_damping * (damp * on)[:, None], self.spring_rest,
+                self.target_velocity * h)
+        return self._x(q), self._geometry(), coeff, start, self.motor_target, axis
 
     def begin_step(self, q):
-        v, sigma, t, m, _, _, _ = self.measure(q)
-        self.start = (v.clone(), sigma.clone(), t.clone(), m.clone())
+        v, sigma, t, m, delta, _, _, alpha, u = self.measure(q)
+        self.start = (v.clone(), sigma.clone(), t.clone(), m.clone(), torch.cat([delta, alpha], 1), u.clone())
         self.motor_target = torch.where(self.motor_follow[:, None, None], m, self.motor_target)
 
     # ---------------------------------------------------------------- energy and derivatives
@@ -236,11 +336,12 @@ class JointSet:
     @torch.no_grad()
     def update(self, q, h: float | None = None) -> int:
         """Measure every joint at q (`feedback`). Joints do not break by themselves; returns 0."""
-        v, sigma, t, _, delta, theta, tau = self.measure(q)
+        v, sigma, t, _, delta, theta, tau, alpha, u = self.measure(q)
         on = self.active.to(q.dtype)
+        past = torch.sqrt(sigma ** 2 + t ** 2 + (u * u).sum(1))
         self.feedback = {"force": on * self.lin_stiffness * v.norm(dim=1), "distance": v.norm(dim=1),
-                         "torque": on * self.ang_stiffness * torch.sqrt(sigma ** 2 + t ** 2),
-                         "angle": torch.sqrt(sigma ** 2 + t ** 2), "offset": delta, "swing": theta, "twist": tau}
+                         "torque": on * self.ang_stiffness * past, "angle": past, "offset": delta, "swing": theta,
+                         "twist": tau, "angles": alpha}
         return 0
 
 

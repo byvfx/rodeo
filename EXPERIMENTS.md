@@ -1186,3 +1186,38 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   against absolute motion; a fix would need a truncation relative to the neighbour's motion). Joint Hessian
   18 ms and gradient 10 ms per call remain a fixed cost on small scenes.
 - Tests: `tests/test_contact_bridge.py` (filter keys of a no-collide pair). Full suite: 109 passed.
+
+## 2026-12-13 · Phase 3 · Tier 2 joints: the six-axis joint and its presets
+- Config `configs/phase3_joints6.yaml`, script `experiments/phase3_joints6.py`, outputs
+  `results/2026-12-13_phase3_joints6/`. GPU RTX 4000 Ada 12 GB, dt 1/120, 360 steps, seed 0, Newton (cap 300,
+  rel_tol 1e-6, query_growth 10). Scene `joint_gallery`: 7 bodies, 84 tris, 7 joints, all on the world,
+  nothing in contact.
+- The joint energy of `rodeo/constraints/joint.py` gained a second way to measure rotation, per axis:
+  M = R_x R_y R_z (x fixed in the goal body, z in the constrained body, |α_y| < 90°), a range per angle
+  (lo = hi locks, ±inf frees), and on each of the six axes of any joint a spring (stiffness, rest value) and
+  a damper or velocity motor (c/(2h) · (change − h · target velocity)², a dissipation potential). Presets:
+  `ball` (Bullet point to point), `hinge`, `fixed`, `universal`, `hinge2`, `six_dof`; the two Bullet spring
+  joints are `six_dof` with axis springs. Parameters: `types.axes` (spring by frequency and damping ratio or
+  by stiffness; motor strength factor · m / h).
+- Reading of the Bullet joints, from the handoff's plan and not checked line by line in the headers:
+  universal = two free angles with the middle one locked; hinge2 = universal plus travel and a spring along
+  the first axis and a steering limit. Bullet frees a different pair of its Euler angles for the universal
+  joint; here the locked one is always the middle axis.
+- Not mapped (velocity-level, no energy counterpart): per-axis ERP, CFM and stop values, bounce at a limit,
+  a motor's maximum force (ours has a strength, so its speed sags under load instead of saturating), servo
+  motors other than "spring to a rest value". Gear is not built: it couples two angular velocities; a
+  dissipation potential on the two step rotations would do it, to be tried next.
+- Result: gallery 384 ms/step · 4.2 iterations · residual 2.4e-8, all steps complete; position error at most
+  0.010 mm, angle past a limit at most 0.07°, 0.00° at the end.
+- Tests, `tests/test_joints6.py` (16): angles of R_x R_y R_z, which axes each preset locks, a universal joint
+  between two bodies, spring and motor energies, parameters, gradient and Hessian against finite differences
+  on a mixed set (every preset, a cone twist, springs, motors, damping), finiteness at rest; dynamics: a
+  hinge spins through full turns as freely as a ball joint and keeps the other angles under 1e-4 rad, a
+  hinge limit stops a falling arm at −60°, a velocity motor holds 2 rad/s within 0.1 while lifting a box, a
+  ball joint holds its anchor within 0.02 mm, a fixed joint holds a box beside its anchor, a universal joint
+  passes no turn about its locked axis, a 2 Hz axis spring has the implicit-Euler period within 1 %, a
+  hinge2 wheel spins at 8 rad/s, steers to its ±20° limit and settles at m g / k on its spring.
+- Limits of the measure: angles live in (−180°, 180°], so a limit range must not straddle ±180°, and α_y
+  must stay inside ±90° (as in Bullet). Implicit Euler slows a free spin (6 rad/s for 2 s turns 9.7 rad, not
+  12, with or without a joint).
+- Full suite: 125 passed (1959 s).
