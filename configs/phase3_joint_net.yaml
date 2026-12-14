@@ -1,0 +1,61 @@
+# Phase 3: the network retrained with joints as input (configs/phase3_body_gnn.yaml run joint6), on joint and
+# glue scenes, alone and as the hybrid, against Newton and the earlier network (glue5, no joint input).
+# Run: python experiments/phase3_joint_net.py
+name: phase3_joint_net
+seed: 0
+fps: 120                 # dt = 1/fps
+steps: 240               # 2 s
+density: 1000.0
+gravity: 9.81
+kappa: 1.0e8             # orthogonality stiffness [Pa]
+contact:
+  radius: 0.002
+  stiffness: 1.0e6
+  friction: 0.6
+  query_radius: 0.01
+  dat_gamma: 0.85
+  ee_mollifier: 1.0e-3
+lagged_friction: true
+save_stride: 2           # stored frames at 60 fps
+solvers:
+  newton: {kind: newton, max_iters: 300, rel_tol: 1.0e-6}
+  newton_ball: {kind: newton, max_iters: 300, rel_tol: 1.0e-6, query_growth: 10.0}
+  block_cg: {kind: block, inner: cg, cg_iters: 30, cg_tol: 1.0e-2, max_iters: 300, rel_tol: 1.0e-6}
+  j6: {kind: gnn, weights: &j6 results/2026-12-14_phase3_body_gnn/joint6/weights.pt, scale_by: island, max_iters: 20}
+  j6_h10: {kind: hybrid, weights: *j6, scale_by: island, network_iters: 20, inner: cg, cg_iters: 30, cg_tol: 1.0e-2,
+           max_iters: 10, rel_tol: 1.0e-6}
+  g5: {kind: gnn, weights: &g5 results/2026-12-13_phase3_body_gnn/glue5/weights.pt, scale_by: island, max_iters: 20}
+  g5_h10: {kind: hybrid, weights: *g5, scale_by: island, network_iters: 20, inner: cg, cg_iters: 30, cg_tol: 1.0e-2,
+           max_iters: 10, rel_tol: 1.0e-6}
+scenes:
+  cone_free:             # 8 bars on cone twist joints, neighbours do not collide
+    kind: cone_chain
+    args: {links: 8}
+    constraints:
+      cone_twist: {max_twist: 5.0, max_up: 20.0, max_out: 10.0, factor: 1.0e3, collide: false}
+  cone_hard:             # the same, neighbours collide
+    kind: cone_chain
+    args: {links: 8}
+    constraints:
+      cone_twist: {max_twist: 5.0, max_up: 20.0, max_out: 10.0, factor: 1.0e3}
+  sliders:
+    kind: slider_rig
+    args: {}
+    constraints:
+      slider: {factor: 1.0e3}
+  gallery:               # seven mechanisms, one per six-axis preset (springs and motors: not in the training worlds)
+    kind: joint_gallery
+    args: {}
+    constraints:
+      six_axis: {factor: 1.0e3}
+  gears:                 # gears were not in the training worlds
+    kind: gear_train
+    args: {}
+    constraints:
+      six_axis: {factor: 1.0e3}
+      gear: {factor: 1.0e3}
+  wall_hold:             # glue, to see what the retrain cost on the earlier scenes
+    kind: glued_wall
+    args: {count: 60, ball_speed: 6.0}
+    constraints:
+      glue: {stiffness_per_area: 2.0e8}
