@@ -159,6 +159,36 @@ def _energy(x, geometry, k, start, target, axis):
             + 0.25 * k[4] * ((m - target) ** 2).sum() + 0.25 * k[5] * ((m - m0) ** 2).sum() + axes)
 
 
+def pair_gradient(q, body_a, body_b, g):
+    """Scatter per-constraint gradients g (K, 24) = (∂/∂q_a, ∂/∂q_b) to the bodies; body_b = −1 is the world."""
+    two = body_b >= 0
+    out = torch.zeros_like(q)
+    out.index_add_(0, body_a, g[:, :12].reshape(-1, 4, 3))
+    out.index_add_(0, body_b[two], g[two, 12:].reshape(-1, 4, 3))
+    return out
+
+
+def pair_hessian(q, body_a, body_b, active, hm, psd):
+    """Per-constraint Hessians hm (K, 24, 24) → (diag (B,12,12), off_index (P,2) with a<b, off_blocks (P,12,12));
+    `psd` clamps the negative eigenvalues of each 24×24 block."""
+    hm = 0.5 * (hm + hm.transpose(1, 2))
+    two = body_b >= 0
+    keep = torch.ones(len(body_a), 24, dtype=q.dtype, device=q.device)
+    keep[~two, 12:] = 0.0                                       # the world does not move
+    hm = hm * keep[:, :, None] * keep[:, None, :]
+    if psd and len(body_a):
+        w, u = torch.linalg.eigh(hm)
+        hm = (u * w.clamp_min(0.0)[:, None, :]) @ u.transpose(1, 2)
+    diag = torch.zeros(q.shape[0], 12, 12, dtype=q.dtype, device=q.device)
+    diag.index_add_(0, body_a, hm[:, :12, :12])
+    diag.index_add_(0, body_b[two], hm[two, 12:, 12:])
+    pair = active & two & (body_a != body_b)
+    a, b, blk = body_a[pair], body_b[pair], hm[pair, :12, 12:]
+    swap = a > b
+    blk = torch.where(swap[:, None, None], blk.transpose(1, 2), blk)
+    return diag, torch.stack([torch.minimum(a, b), torch.maximum(a, b)], 1), blk
+
+
 @dataclass
 class JointSet:
     body_a: torch.Tensor            # (K,) int64 constrained body
@@ -304,32 +334,12 @@ class JointSet:
         return vmap(_energy)(*self._arguments(q, h)).sum()
 
     def gradient(self, q, h):
-        g = vmap(grad(_energy))(*self._arguments(q, h))
-        two = self.body_b >= 0
-        out = torch.zeros_like(q)
-        out.index_add_(0, self.body_a, g[:, :12].reshape(-1, 4, 3))
-        out.index_add_(0, self.body_b[two], g[two, 12:].reshape(-1, 4, 3))
-        return out
+        return pair_gradient(q, self.body_a, self.body_b, vmap(grad(_energy))(*self._arguments(q, h)))
 
     def hessian(self, q, h, *, psd=True):
         """(diag (B,12,12), off_index (P,2) with a<b, off_blocks (P,12,12)), as `ConstraintSet.hessian`."""
         hm = vmap(jacrev(grad(_energy)))(*self._arguments(q, h))     # reverse over reverse: 2.3× faster than forward
-        hm = 0.5 * (hm + hm.transpose(1, 2))
-        two = self.body_b >= 0
-        keep = torch.ones(len(self), 24, dtype=q.dtype, device=q.device)
-        keep[~two, 12:] = 0.0                                       # the world does not move
-        hm = hm * keep[:, :, None] * keep[:, None, :]
-        if psd and len(self):
-            w, u = torch.linalg.eigh(hm)
-            hm = (u * w.clamp_min(0.0)[:, None, :]) @ u.transpose(1, 2)
-        diag = torch.zeros(q.shape[0], 12, 12, dtype=q.dtype, device=q.device)
-        diag.index_add_(0, self.body_a, hm[:, :12, :12])
-        diag.index_add_(0, self.body_b[two], hm[two, 12:, 12:])
-        pair = self.active & two & (self.body_a != self.body_b)
-        a, b, blk = self.body_a[pair], self.body_b[pair], hm[pair, :12, 12:]
-        swap = a > b
-        blk = torch.where(swap[:, None, None], blk.transpose(1, 2), blk)
-        return diag, torch.stack([torch.minimum(a, b), torch.maximum(a, b)], 1), blk
+        return pair_hessian(q, self.body_a, self.body_b, self.active, hm, psd)
 
     # ---------------------------------------------------------------- state (between steps)
 

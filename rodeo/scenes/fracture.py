@@ -316,3 +316,38 @@ def make_joints(q0, meta, spec, bodies, dt):
     c = {key: np.concatenate(v) for key, v in cols.items()}
     return joint.JointSet.build(q0, c.pop("a").astype(np.int64), c.pop("b").astype(np.int64), c.pop("points"),
                                 motor_follow=torch.as_tensor(c.pop("motor_follow") > 0), **c)
+
+
+def gear_train(seed=0) -> tuple[list[Mesh], dict]:
+    """Three wheels (flat boxes) on hinges to the world, not touching. 0: large, driven at 3 rad/s about z.
+    1: half the size, geared to 0 (ratio 0.5): it turns the other way twice as fast. 2: about the y axis,
+    geared to 1 round the corner (ratio −1): the same speed about its own axis."""
+    from ..constraints import joint as J
+    x, y, z = [1.0, 0, 0], [0, 1.0, 0], [0, 0, 1.0]
+    centres = np.array([[0.0, 1.5, 0.0], [0.45, 1.5, 0.0], [0.8, 1.5, 0.0]])
+    meshes = [transform(box([0.3, 0.3, 0.05]), None, centres[0]), transform(box([0.15, 0.15, 0.05]), None, centres[1]),
+              transform(box([0.15, 0.05, 0.15]), None, centres[2])]
+    hinges = [{"kind": "hinge", "a": [i], "b": [-1], "points": centres[[i]], "twist_axis": axis, "up_axis": x,
+               "limits": J.hinge(), **extra}
+              for i, (axis, extra) in enumerate([(z, {"motors": {3: {"velocity": 3.0}}}), (z, {}), (y, {})])]
+    gears = [{"a": [0, 1], "b": [1, 2], "axis_a": [z, z], "axis_b": [z, y], "ratio": [0.5, -1.0]}]
+    return meshes, {"kind": "gear_train", "top_body": None, "joints": hinges, "gears": gears}
+
+
+def make_gears(q0, meta, spec, bodies, dt):
+    """GearSet from a scene's `meta["gears"]` groups, or None. `spec["gear"]`: `factor` (stiffness, see
+    `types.gear`) and `hold` (carry the mismatch between steps; default true)."""
+    from ..constraints import types
+    from ..constraints.gear import GearSet
+    groups = meta.get("gears", [])
+    if not groups:
+        return None
+    p = dict(spec.get("gear", {}))
+    hold = bool(p.pop("hold", True))
+    _, inertia = types.mass_and_inertia(bodies)
+    a = np.concatenate([np.asarray(g["a"], np.int64) for g in groups])
+    b = np.concatenate([np.asarray(g["b"], np.int64) for g in groups])
+    stack = lambda key, *shape: np.concatenate([np.broadcast_to(np.asarray(g[key], np.float64), (len(g["a"]), *shape))  # noqa: E731
+                                                for g in groups])
+    return GearSet.build(q0, a, b, stack("axis_a", 3), stack("axis_b", 3), ratio=stack("ratio"), hold=hold,
+                         **types.gear(inertia, a, b, dt, **{k: float(v) for k, v in p.items()}))

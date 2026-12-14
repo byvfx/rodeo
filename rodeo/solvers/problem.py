@@ -39,11 +39,12 @@ class AbdParams:
 
 class AbdProblem:
     def __init__(self, bodies: AffineBodies, q0: torch.Tensor, params: AbdParams,
-                 constraints: ConstraintSet | None = None, joints: JointSet | None = None, no_collide=()):
+                 constraints: ConstraintSet | None = None, joints: JointSet | None = None, no_collide=(), gears=None):
         self.bodies = bodies
         self.constraints = constraints      # glue, springs (Phase 3); state changes in `end_step`
         self.joints = joints                # cone twist, slider (`rodeo.constraints.joint`)
-        self.extra = [c for c in (constraints, joints) if c is not None]
+        self.gears = gears                  # `rodeo.constraints.gear.GearSet`
+        self.extra = [c for c in (constraints, joints, gears) if c is not None]
         self.params = params
         self.dtype = q0.dtype
         self.bridge = ContactBridge(bodies, q0, params.contact, params.dt, no_collide)   # no_collide: (a, b) body pairs

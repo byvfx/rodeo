@@ -35,7 +35,8 @@ from rodeo.solvers.simulate import simulate  # noqa: E402
 SCENE_KINDS = {"glued_wall": fracture.glued_wall, "spring_rig": fracture.spring_rig,
                "hard_chain": fracture.hard_chain, "soft_beam": fracture.soft_beam,
                "cone_chain": fracture.cone_chain, "slider_rig": fracture.slider_rig,
-               "joint_gallery": fracture.joint_gallery}
+               "joint_gallery": fracture.joint_gallery,
+               "gear_train": fracture.gear_train}
 
 
 def plot_constraints(record, path):
@@ -117,18 +118,24 @@ def main(argv=None):
         for name in solvers:
             cs = fracture.make_constraints(q0, meta, spec["constraints"], bodies, dt)
             js = fracture.make_joints(q0, meta, spec["constraints"], bodies, dt)
+            gs = fracture.make_gears(q0, meta, spec["constraints"], bodies, dt)
             sspec = dict(cfg["solvers"][name])
             growth = sspec.pop("query_growth", None)      # a contact setting, compared here like a solver
             sparams = params if growth is None else replace(
                 params, contact=replace(params.contact, query_growth=float(growth)))
-            problem = AbdProblem(bodies, q0, sparams, cs, js, fracture.no_collide(meta, spec["constraints"]))
+            problem = AbdProblem(bodies, q0, sparams, cs, js, fracture.no_collide(meta, spec["constraints"]), gears=gs)
             solve, kw, _ = make_solver(sspec, problem, cfg)
             series = {"active": [], "force_max": [], "distance_max_mm": []}
             active_frames = [cs.active.cpu().numpy().copy()] if cs is not None else []
             jseries = {"position_error_mm": [], "angle_excess_deg": [], "swing_max_deg": [], "twist_max_deg": [],
                        "offset_max_m": []}
 
+            gear_error = []
+
             def on_step(step, q, log):
+                if gs is not None:      # gears: how far the two angles are from their ratio
+                    gs.update(q)
+                    gear_error.append(float(torch.rad2deg(gs.feedback["error"].abs().max())))
                 if js is not None:      # joints: how far outside their limits, and how far they have moved
                     js.update(q)
                     fb = js.feedback
@@ -165,6 +172,8 @@ def main(argv=None):
             m["settings"] = cfg["solvers"][name]
             if js is not None:
                 m["joints"] = jseries
+            if gs is not None:
+                m["gears"] = {"count": len(gs), "error_deg": gear_error}
             m["constraints"] = {**series, "broken_total": count - (int(cs.active.sum()) if cs is not None else 0),
                                 "first_break_step": next((i for i, a in enumerate(series["active"]) if a < count), None)}
             record["rollouts"][name] = m
@@ -182,6 +191,9 @@ def main(argv=None):
                   f"res={m['residual_rel_median']:.1e} pen={m['penetration_mm_max']:.3f}mm orth={m['orth_max']:.1e} "
                   f"broken={c['broken_total']}/{count} first={c['first_break_step']} "
                   f"dist_max={max(c['distance_max_mm'] or [0]):.3f}mm", flush=True)
+            if gs is not None:
+                print(f"           gears: {len(gs)}, angle mismatch max {max(gear_error):.4f} deg (end {gear_error[-1]:.4f})",
+                      flush=True)
             if js is not None:
                 print(f"           joints: position error max {max(jseries['position_error_mm']):.3f} mm, angle past "
                       f"limit max {max(jseries['angle_excess_deg']):.2f} deg (end {jseries['angle_excess_deg'][-1]:.2f}), "

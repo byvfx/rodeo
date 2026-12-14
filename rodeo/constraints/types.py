@@ -134,3 +134,8 @@ def axes(mass, inertia, a, b, dt: float, *, springs: dict | None = None, motors:
         if d:
             raise ValueError(f"unknown motor options {sorted(d)}")
     return out
+
+
+def gear(inertia, a, b, dt: float, *, factor: float = 1.0e3) -> dict:
+    """`stiffness` of a hard gear (`gear.GearSet`): factor · J / h², J the reduced inertia of the two bodies."""
+    return {"stiffness": reduced(inertia, a, b) * factor / dt ** 2}

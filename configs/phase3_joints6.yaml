@@ -26,3 +26,9 @@ scenes:
     args: {}
     constraints:
       six_axis: {factor: 1.0e3}
+  gears:                 # a driven wheel, a wheel half its size geared to it, a third round the corner
+    kind: gear_train
+    args: {}
+    constraints:
+      six_axis: {factor: 1.0e3}
+      gear: {factor: 1.0e3}

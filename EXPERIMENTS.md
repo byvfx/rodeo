@@ -1221,3 +1221,25 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   must stay inside ±90° (as in Bullet). Implicit Euler slows a free spin (6 rad/s for 2 s turns 9.7 rad, not
   12, with or without a joint).
 - Full suite: 125 passed (1959 s).
+
+## 2026-12-13 · Phase 3 · Tier 2: gear
+- Config `configs/phase3_joints6.yaml` (scene `gears`), script `experiments/phase3_joints6.py`, outputs
+  `results/2026-12-13_phase3_joints6/gears/`. GPU RTX 4000 Ada 12 GB, dt 1/120, 360 steps, seed 0, Newton (cap
+  300, rel_tol 1e-6, query_growth 10). Scene `gear_train`: 3 bodies, 36 tris, 3 hinges to the world, 2 gears;
+  nothing in contact.
+- `rodeo/constraints/gear.py`: Bullet's gear is a velocity condition, ω_a·n_a + ratio·ω_b·n_b = 0. As a step
+  energy: φ = the turn of each body over the step about its own axis (the twist of A A₀⁻¹), and
+  V = ½ k (e + φ_a + ratio·φ_b)², k = factor · J / h². e is the mismatch left by earlier steps (`hold`,
+  default on), so the angles stay in ratio and not only the speeds; `hold: false` is Bullet's velocity gear.
+  A gear is its own set next to constraints and joints (`AbdProblem(..., gears=)`); it applies torque only.
+- Result: 484 ms/step · 4.0 iterations · residual 1.3e-9, all steps complete. Angle mismatch at most 0.017°
+  (while the motor spins the wheels up), 0.0000° at the end; hinges hold within 0.001 mm.
+- Tests, `tests/test_gear.py` (5): the measure (turn about the gear axis only, no position, axes carried by
+  the bodies), carrying the mismatch, gradient and Hessian against finite differences, and three boxes on
+  hinges (driven wheel, 2:1 partner, a third round a corner with ratio −1): angles in ratio within 1e-4 rad
+  over 2 s. With a hard gear the velocity version was as accurate in that test (2.5e-5 rad both); the
+  difference `hold` makes was not shown by any run.
+- Cost: 120 ms per iteration for 3 bodies is the fixed overhead of the automatic derivatives, now paid twice
+  (joints and gears).
+- Not mapped: nothing of Bullet's gear beyond ERP/CFM. With this, every Tier 2 joint of the handoff list
+  has an energy: point to point, hinge, six-axis and its spring variants, fixed, universal, hinge2, gear.
