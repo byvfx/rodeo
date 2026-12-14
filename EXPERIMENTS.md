@@ -1359,3 +1359,4 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   unstoppable); impact is fed by resting contact too (m g h a step, settling near m g T / ln 2 for half-life
   T); joints and gears do not break on impact; the network has no input for animated bodies or impact.
 - Tests: `tests/test_impact.py` (5), `tests/test_animation.py` (6).
+- Full suite with the impact rule and animated bodies (smooth force limit): 156 passed (2,172 s).
