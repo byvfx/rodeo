@@ -72,3 +72,31 @@ def soft(mass, inertia, a, b, *, frequency: float, damping_ratio: float = 0.0, a
     mu, j = reduced(mass, a, b), reduced(inertia, a, b)
     return {"stiffness": mu * w ** 2 * position, "damping": 2.0 * damping_ratio * mu * w * position,
             "rot_stiffness": 0.5 * j * wa ** 2 * rotation, "rot_damping": za * j * wa * rotation}
+
+
+def joint(mass, inertia, a, b, dt: float, *, factor: float = 1.0e3, frequency: float | None = None,
+          damping_ratio: float = 0.0, angular_frequency: float | None = None,
+          angular_damping_ratio: float | None = None) -> dict:
+    """Per-joint `lin_stiffness`, `lin_damping`, `ang_stiffness`, `ang_damping` of the limits of a cone twist
+    or slider (`joint.JointSet`). Hard by default (factor · μ / h², factor · J / h²); a frequency makes that
+    part soft, as "Enable Soft Constraint" does in Houdini (k = μ ω², c = 2 ζ μ ω; J for the angular part).
+    The angular part follows the position part unless `angular_frequency` is given."""
+    mu, j = reduced(mass, a, b), reduced(inertia, a, b)
+
+    def part(m, f, zeta):
+        if f is None:
+            return m * factor / dt ** 2, 0.0 * m
+        w = 2.0 * math.pi * f
+        return m * w ** 2, 2.0 * zeta * m * w
+
+    k_lin, c_lin = part(mu, frequency, damping_ratio)
+    k_ang, c_ang = part(j, frequency if angular_frequency is None else angular_frequency,
+                        damping_ratio if angular_damping_ratio is None else angular_damping_ratio)
+    return {"lin_stiffness": k_lin, "lin_damping": c_lin, "ang_stiffness": k_ang, "ang_damping": c_ang}
+
+
+def motor(inertia, a, b, *, frequency: float, damping_ratio: float = 1.0) -> dict:
+    """`motor_stiffness` J ω² and `motor_damping` 2 ζ J ω of a joint's motor (Houdini: Target Angular
+    Stiffness as a frequency, Target Angular Damping Ratio)."""
+    j, w = reduced(inertia, a, b), 2.0 * math.pi * frequency
+    return {"motor_stiffness": j * w ** 2, "motor_damping": 2.0 * damping_ratio * j * w}

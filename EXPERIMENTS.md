@@ -1085,3 +1085,32 @@ per cell; a range is given where they differ, and collapses differ in detail bet
 - Not rerun: wall_hold, springs, stacks, pile, hard/soft scenes (no bond breaks in them). The network
   (`glue5`) was trained with the old torque rule; breaking strength is not a network input. Not retrained.
 - Tests: 89 passed (full suite, 587 s).
+
+## 2026-12-13 · Phase 3 · Cone twist and slider joints
+- Config `configs/phase3_joints.yaml`, script `experiments/phase3_joints.py`, outputs
+  `results/2026-12-13_phase3_joints/`. GPU RTX 4000 Ada 12 GB, dt 1/120, 360 steps, contact stiffness 1e6,
+  seed 0, Newton (cap 300, rel_tol 1e-6). Scenes: `cone_chain` (8 bars, 96 tris, 8 cone twist joints, the
+  first to the world) and `slider_rig` (4 boxes, 48 tris, 4 sliders, one of them body to body).
+- One joint energy, `rodeo/constraints/joint.py`: a frame on each body; one-sided penalties on the anchor
+  offset in the goal frame (a range per axis), on the swing past an elliptical cone (max up, max out), on
+  the twist past a range, plus an optional motor towards a relative rotation ("target current pose" = the
+  target follows the pose each step). Cone twist and slider are presets. Limits are hard (factor · μ / h²,
+  factor · J / h²) or soft by frequency and damping ratio (`types.joint`). Derivatives by forward-mode
+  automatic differentiation of each joint's 24 coordinates; `psd` clamps each joint's eigenvalues.
+- Not mapped from Bullet (velocity-level, no energy counterpart): softness, bias factor, relaxation factor,
+  CFM, ERP, the motor's max impulse and correction time, a motor target position. How Houdini's goal and
+  constrained axes map to anchor attributes is not on the SideFX pages: to settle with the A/B scenes.
+- Results (ms/step · iterations · median residual; position error max; angle past the limit max / at the
+  end): cone_hard (20° up, 10° out, 5° twist) 4022 · 14.0 · 2.4e-6; 0.36 mm; 0.86° / 0.06°, largest swing
+  20.9°. cone_soft (same limits at 30 Hz, damping ratio 0.5) 6192 · 18.5 · 4.4e-6; 0.34 mm; 47° / 18°: at
+  that frequency the limit is too weak for the weight of seven bars, so it is a spring, not a stop.
+  cone_motor (60° cone, motor 2 Hz, damping ratio 40, following) 4411 · 13.0 · 3.5e-8; 0.79 mm; 0.26° /
+  0.02°, the chain sags until the joints reach 60°. sliders 368 · 2.6 · 7.4e-9; 0.035 mm; 0.13° / 0.00°,
+  rotation stops at 45.1° of 45°, the 0.6 m rail is used to its end. Zero penetration everywhere.
+- Cost: 4 to 6 s per step for 8 bodies. The joint energy itself is 3 ms (value), 14 ms (gradient) and 45 ms
+  (Hessian) per call, so it is not the cause; the scene is the swinging chain again (see the hard chain
+  entry: Newton from the step-start state under contact truncation); probably worse here because the bars are 1 cm apart, not measured.
+- Open: the network has no joint input (joint scenes run with Newton or block descent); joints do not break
+  or switch yet; a hard stop is fully inelastic with this integrator (the twist test stops, no bounce).
+- Tests: `tests/test_joints.py` (14: measures, gradient and Hessian against finite differences, PSD clamp,
+  world and inactive joints, motor, parameters, three dynamics tests). Full suite: 103 passed.

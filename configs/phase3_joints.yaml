@@ -1,0 +1,43 @@
+# Phase 3: cone twist and slider joints with the reference solver. Run: python experiments/phase3_joints.py
+# One joint energy (rodeo/constraints/joint.py): position ranges, an elliptical swing cone, a twist range and
+# an optional motor. Limits are hard (factor · reduced mass or inertia / h²) unless a frequency is given.
+name: phase3_joints
+seed: 0
+fps: 120                 # dt = 1/fps
+steps: 360               # 3 s
+density: 1000.0
+gravity: 9.81
+kappa: 1.0e8             # orthogonality stiffness [Pa]
+contact:
+  radius: 0.002
+  stiffness: 1.0e6
+  friction: 0.6
+  query_radius: 0.01
+  dat_gamma: 0.85
+  ee_mollifier: 1.0e-3
+lagged_friction: true
+save_stride: 2           # stored frames at 60 fps
+solvers:
+  newton: {kind: newton, max_iters: 300, rel_tol: 1.0e-6}
+scenes:
+  cone_hard:             # 8 bars, each joint bends at most 20 degrees (10 sideways), twists at most 5
+    kind: cone_chain
+    args: {links: 8}
+    constraints:
+      cone_twist: {max_twist: 5.0, max_up: 20.0, max_out: 10.0, factor: 1.0e3}
+  cone_soft:             # the same limits as springs (30 Hz, damping ratio 0.5): the chain overshoots and settles
+    kind: cone_chain
+    args: {links: 8}
+    constraints:
+      cone_twist: {max_twist: 5.0, max_up: 20.0, max_out: 10.0, angular_frequency: 30.0, angular_damping_ratio: 0.5}
+  cone_motor:            # free cone with a motor that follows the current pose: the chain sags slowly
+    kind: cone_chain
+    args: {links: 8}
+    constraints:
+      cone_twist: {max_twist: 5.0, max_up: 60.0, max_out: 10.0,
+                   motor: {frequency: 2.0, damping_ratio: 40.0, follow: true}}
+  sliders:
+    kind: slider_rig
+    args: {}
+    constraints:
+      slider: {factor: 1.0e3}

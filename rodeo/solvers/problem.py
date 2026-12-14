@@ -1,7 +1,7 @@
 """One implicit-Euler step of affine body dynamics as an optimization problem (HANDOFF §3.1).
 
     E(q) = 1/(2h²) ‖q − q̃‖²_M + g Σ m_b p_b,y + Σ κ V_b ‖A_bᵀA_b − I‖² + Ψ_contact(x(q)) + D_friction(x(q))
-           + Σ V_constraint(q)        (optional: `rodeo.constraints.anchor`)
+           + Σ V_constraint(q)        (optional: `rodeo.constraints.anchor`, `joint`)
 
 (= the incremental potential divided by h², the same scaling NeDO uses, so its contact terms plug in
 unchanged). Body-space terms are evaluated in float64; NeDO's contact kernels run in float32 on the
@@ -23,6 +23,7 @@ from ..abd import energy_inertia as EI
 from ..abd import energy_orth as EO
 from ..abd.bodies import AffineBodies
 from ..constraints.anchor import ConstraintSet, coalesce
+from ..constraints.joint import JointSet
 from ..contact.nedo_bridge import ContactBridge, ContactParams, body_hessian_blocks
 from ..contact.truncation import Truncation, truncate
 
@@ -38,9 +39,11 @@ class AbdParams:
 
 class AbdProblem:
     def __init__(self, bodies: AffineBodies, q0: torch.Tensor, params: AbdParams,
-                 constraints: ConstraintSet | None = None):
+                 constraints: ConstraintSet | None = None, joints: JointSet | None = None):
         self.bodies = bodies
         self.constraints = constraints      # glue, springs (Phase 3); state changes in `end_step`
+        self.joints = joints                # cone twist, slider (`rodeo.constraints.joint`)
+        self.extra = [c for c in (constraints, joints) if c is not None]
         self.params = params
         self.dtype = q0.dtype
         self.bridge = ContactBridge(bodies, q0, params.contact, params.dt)
@@ -64,8 +67,8 @@ class AbdProblem:
         self.q_start = q.clone()
         self.q_tilde = q + self.params.dt * v * self.free
         self.x_start = self.bodies.positions(q)
-        if self.constraints is not None:
-            self.constraints.begin_step(q)
+        for extra in self.extra:
+            extra.begin_step(q)
         self.refresh(q)
         self.lag = (self.bridge.friction_lag(self.x_start, self.snapshot)
                     if self.params.lagged_friction else None)
@@ -77,8 +80,8 @@ class AbdProblem:
 
     @torch.no_grad()
     def end_step(self, q: torch.Tensor) -> torch.Tensor:
-        if self.constraints is not None:
-            self.counters["broken"] = self.counters.get("broken", 0) + self.constraints.update(q, self.params.dt)
+        for extra in self.extra:
+            self.counters["broken"] = self.counters.get("broken", 0) + extra.update(q, self.params.dt)
         return (q - self.q_start) / self.params.dt
 
     # ---------------------------------------------------------------- objective
@@ -89,8 +92,8 @@ class AbdProblem:
         p = self.params
         body = (EI.inertia_value(q, self.q_tilde, self.m4, p.dt) + EI.gravity_value(q, self.mass, p.gravity)
                 + EO.orth_value(q, self.kv))
-        if self.constraints is not None:
-            body = body + self.constraints.value(q, p.dt)
+        for extra in self.extra:
+            body = body + extra.value(q, p.dt)
         return float(body) + self.bridge.value(self.bodies.positions(q), self.x_start, self.snapshot, self.lag)
 
     @torch.no_grad()
@@ -99,8 +102,8 @@ class AbdProblem:
         p = self.params
         g = (EI.inertia_gradient(q, self.q_tilde, self.m4, p.dt) + EI.gravity_gradient(q, self.mass, p.gravity)
              + EO.orth_gradient(q, self.kv))
-        if self.constraints is not None:
-            g = g + self.constraints.gradient(q, p.dt)
+        for extra in self.extra:
+            g = g + extra.gradient(q, p.dt)
         gx = self.bridge.gradient(self.bodies.positions(q), self.x_start, self.snapshot, self.lag)
         return (g + self.bodies.reduce(gx.to(self.dtype))) * self.free
 
@@ -116,8 +119,8 @@ class AbdProblem:
         cd, off_i, off_b = body_hessian_blocks(self.bodies, self.bodies.positions(q), self.x_start,
                                                self.bridge, self.snapshot, self.lag, dtype=self.dtype)
         diag = diag + cd
-        if self.constraints is not None:
-            kd, k_i, k_b = self.constraints.hessian(q, p.dt, psd=psd)
+        for extra in self.extra:
+            kd, k_i, k_b = extra.hessian(q, p.dt, psd=psd)
             diag = diag + kd
             off_i, off_b = coalesce(self.bodies.num_bodies, torch.cat([off_i, k_i]), torch.cat([off_b, k_b]))
         static = self.bodies.static
@@ -138,8 +141,8 @@ class AbdProblem:
         diag = EI.inertia_hessian(self.m4, p.dt) + EO.project_psd(EO.orth_hessian(q, self.kv))
         diag = diag + body_hessian_blocks(self.bodies, self.bodies.positions(q), self.x_start, self.bridge,
                                           self.snapshot, self.lag, dtype=self.dtype, diagonal_only=True)[0]
-        if self.constraints is not None:
-            diag = diag + self.constraints.hessian(q, p.dt, psd=True)[0]
+        for extra in self.extra:
+            diag = diag + extra.hessian(q, p.dt, psd=True)[0]
         static = self.bodies.static
         if static.any():
             diag[static] = torch.eye(12, dtype=self.dtype, device=q.device)

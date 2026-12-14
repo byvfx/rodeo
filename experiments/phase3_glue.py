@@ -32,7 +32,8 @@ from rodeo.solvers.problem import AbdParams, AbdProblem  # noqa: E402
 from rodeo.solvers.simulate import simulate  # noqa: E402
 
 SCENE_KINDS = {"glued_wall": fracture.glued_wall, "spring_rig": fracture.spring_rig,
-               "hard_chain": fracture.hard_chain, "soft_beam": fracture.soft_beam}
+               "hard_chain": fracture.hard_chain, "soft_beam": fracture.soft_beam,
+               "cone_chain": fracture.cone_chain, "slider_rig": fracture.slider_rig}
 
 
 def plot_constraints(record, path):
@@ -75,7 +76,7 @@ def main(argv=None):
     torch.manual_seed(cfg["seed"])
     np.random.seed(cfg["seed"])
     gpu = torch.cuda.get_device_name(0)
-    rows = []
+    rows, joint_rows = [], []
 
     for scene in scenes:
         spec = cfg["scenes"][scene]
@@ -92,13 +93,14 @@ def main(argv=None):
         sdir.mkdir(exist_ok=True)
         mpath = sdir / "metrics.json"
         record = json.loads(mpath.read_text()) if mpath.exists() else {}
-        count = len(fracture.make_constraints(q0, meta, spec["constraints"], bodies, dt))
+        count = len(fracture.make_constraints(q0, meta, spec["constraints"], bodies, dt) or ())
+        joint_count = len(fracture.make_joints(q0, meta, spec["constraints"], bodies, dt) or ())
         record.update({"scene": scene, "bodies": bodies.num_bodies, "vertices": len(bodies.xbar),
-                       "triangles": len(bodies.faces), "constraints": count, "dt": dt, "steps": cfg["steps"],
+                       "triangles": len(bodies.faces), "constraints": count, "joints": joint_count, "dt": dt, "steps": cfg["steps"],
                        "gpu": gpu, "contact": cfg["contact"], "kappa": float(cfg["kappa"]), "seed": cfg["seed"],
                        "constraint_parameters": spec["constraints"]})
         record.setdefault("rollouts", {})
-        print(f"=== {scene}: {bodies.num_bodies} bodies, {len(bodies.faces)} tris, {count} constraints", flush=True)
+        print(f"=== {scene}: {bodies.num_bodies} bodies, {len(bodies.faces)} tris, {count} constraints, {joint_count} joints", flush=True)
 
         def stop_if(q):
             if float(orth_residual(q).max()) > 5.0:
@@ -109,12 +111,26 @@ def main(argv=None):
 
         for name in solvers:
             cs = fracture.make_constraints(q0, meta, spec["constraints"], bodies, dt)
-            problem = AbdProblem(bodies, q0, params, cs)
+            js = fracture.make_joints(q0, meta, spec["constraints"], bodies, dt)
+            problem = AbdProblem(bodies, q0, params, cs, js)
             solve, kw, _ = make_solver(cfg["solvers"][name], problem, cfg)
             series = {"active": [], "force_max": [], "distance_max_mm": []}
-            active_frames = [cs.active.cpu().numpy().copy()]
+            active_frames = [cs.active.cpu().numpy().copy()] if cs is not None else []
+            jseries = {"position_error_mm": [], "angle_excess_deg": [], "swing_max_deg": [], "twist_max_deg": [],
+                       "offset_max_m": []}
 
             def on_step(step, q, log):
+                if js is not None:      # joints: how far outside their limits, and how far they have moved
+                    js.update(q)
+                    fb = js.feedback
+                    jseries["position_error_mm"].append(float(fb["distance"].max()) * 1e3)
+                    jseries["angle_excess_deg"].append(float(torch.rad2deg(fb["angle"]).max()))
+                    jseries["swing_max_deg"].append(float(torch.rad2deg(fb["swing"]).max()))
+                    jseries["twist_max_deg"].append(float(torch.rad2deg(fb["twist"].abs()).max()))
+                    jseries["offset_max_m"].append(float(fb["offset"].abs().max()))
+                if cs is None:
+                    series["active"].append(0), series["force_max"].append(0.0), series["distance_max_mm"].append(0.0)
+                    return
                 # called after the step and its breaks: measure the constraints still intact
                 d, _, _, _ = cs._state(q)
                 r = d.norm(dim=1)
@@ -138,14 +154,17 @@ def main(argv=None):
                 continue
             m["wall_seconds"] = time.perf_counter() - t0
             m["settings"] = cfg["solvers"][name]
-            m["constraints"] = {**series, "broken_total": count - int(cs.active.sum()),
+            if js is not None:
+                m["joints"] = jseries
+            m["constraints"] = {**series, "broken_total": count - (int(cs.active.sum()) if cs is not None else 0),
                                 "first_break_step": next((i for i, a in enumerate(series["active"]) if a < count), None)}
             record["rollouts"][name] = m
             npz = save_rollout(sdir / f"{name}.npz", bodies, out.q, dt, stride=cfg["save_stride"],
                                meta={"scene": scene, "solver": name})
-            np.savez_compressed(sdir / f"{name}_constraints.npz", body_a=cs.body_a.cpu().numpy(),
-                                body_b=cs.body_b.cpu().numpy(), ua=cs.ua.cpu().numpy(), ub=cs.ub.cpu().numpy(),
-                                world=cs.world.cpu().numpy(), active=np.array(active_frames))
+            if cs is not None:
+                np.savez_compressed(sdir / f"{name}_constraints.npz", body_a=cs.body_a.cpu().numpy(),
+                                    body_b=cs.body_b.cpu().numpy(), ua=cs.ua.cpu().numpy(), ub=cs.ub.cpu().numpy(),
+                                    world=cs.world.cpu().numpy(), active=np.array(active_frames))
             if not args.no_video:
                 from rodeo.io.render import render_npz
                 render_npz(npz, title=f"{scene} / {name}  ({m['status']})")
@@ -154,6 +173,11 @@ def main(argv=None):
                   f"res={m['residual_rel_median']:.1e} pen={m['penetration_mm_max']:.3f}mm orth={m['orth_max']:.1e} "
                   f"broken={c['broken_total']}/{count} first={c['first_break_step']} "
                   f"dist_max={max(c['distance_max_mm'] or [0]):.3f}mm", flush=True)
+            if js is not None:
+                print(f"           joints: position error max {max(jseries['position_error_mm']):.3f} mm, angle past "
+                      f"limit max {max(jseries['angle_excess_deg']):.2f} deg (end {jseries['angle_excess_deg'][-1]:.2f}), "
+                      f"swing max {max(jseries['swing_max_deg']):.1f} deg, twist max {max(jseries['twist_max_deg']):.1f} deg",
+                      flush=True)
             mpath.write_text(json.dumps(record, indent=1))
         # the summary lists every rollout on record, including ones from earlier runs
         for name, m in record["rollouts"].items():
@@ -166,12 +190,22 @@ def main(argv=None):
                         f"{m['ms_per_step_mean']:.1f} | {m['iterations_mean']:.1f} | {m['residual_rel_median']:.1e} | "
                         f"{m['penetration_mm_max']:.3f} | {m['orth_max']:.1e} | {c['broken_total']} | "
                         f"{c['first_break_step']} | {max(c['distance_max_mm'] or [0]):.3f} |")
+            if "joints" in m:
+                j = m["joints"]
+                joint_rows.append(f"| {scene} | {record.get('joints', 0)} | {name} | {max(j['position_error_mm']):.3f} | "
+                                  f"{max(j['angle_excess_deg']):.2f} | {j['angle_excess_deg'][-1]:.2f} | "
+                                  f"{max(j['swing_max_deg']):.1f} | {max(j['twist_max_deg']):.1f} | {max(j['offset_max_m']):.3f} |")
         plot_constraints(record, sdir / "constraints.png")
 
     head = ("| scene | bodies | tris | constraints | solver | status | ms/step | iters | residual (median) | pen mm | "
             "orth max | broken | first break step | max anchor distance mm |\n|---|---:|---:|---:|---|---|---:|---:|---|---:|---:|---:|---:|---:|\n")
-    (out_root / "summary.md").write_text(head + "\n".join(rows) + "\n")
-    print(head + "\n".join(rows))
+    text = head + "\n".join(rows) + "\n"
+    if joint_rows:
+        text += ("\n| scene | joints | solver | position error max mm | angle past limit max deg | at the end deg | "
+                 "swing max deg | twist max deg | offset max m |\n|---|---:|---|---:|---:|---:|---:|---:|---:|\n"
+                 + "\n".join(joint_rows) + "\n")
+    (out_root / "summary.md").write_text(text)
+    print(text)
 
 
 if __name__ == "__main__":

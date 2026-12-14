@@ -177,3 +177,91 @@ def build_constraints(q0, arrays: list[dict]):
 def make_constraints(q0, meta, spec, bodies=None, dt=None):
     """ConstraintSet from a scene's `meta` and the config's constraint parameters (`spec`)."""
     return build_constraints(q0, [constraint_arrays(meta, spec, bodies=bodies, dt=dt)])
+
+
+# ---------------------------------------------------------------------------------------------- joints
+
+
+def cone_chain(links=8, extents=(0.2, 0.05, 0.05), gap=0.01, height=2.0, seed=0) -> tuple[list[Mesh], dict]:
+    """Bars in a horizontal row along x, each joined to the one before (the first to the world) by a cone
+    twist joint at the centre of the gap, twist axis along the bar. Released, the row swings down and each
+    joint bends as far as its cone lets it. Nothing touches the ground."""
+    bar = box(list(extents))
+    meshes, a, b, pts = [], [], [], []
+    for i in range(links):
+        c = np.array([i * (extents[0] + gap), height, 0.0])
+        meshes.append(transform(bar, None, c))
+        a.append(i), b.append(i - 1), pts.append(c + [-(extents[0] + gap) / 2, 0, 0])
+    meta = {"kind": "cone_chain", "top_body": None,
+            "joints": [{"kind": "cone_twist", "a": a, "b": b, "points": np.array(pts),
+                        "twist_axis": [1.0, 0, 0], "up_axis": [0, 1.0, 0]}]}
+    return meshes, meta
+
+
+def slider_rig(size=0.1, seed=0) -> tuple[list[Mesh], dict]:
+    """Four boxes on sliders. 0: a rail sloping 30° down, 0.6 m long. 1: a horizontal rail, pushed at 2 m/s
+    into its end stop. 2: a horizontal rail through a point beside the box, so the box swings about the rail
+    up to its maximum rotation (45°) while it slides. 3: a box sliding on box 0 (body to body), across the slope."""
+    cube = box([size] * 3)
+    s, c = np.sin(np.radians(30)), np.cos(np.radians(30))
+    centres = np.array([[-1.0, 1.5, 0.0], [0.0, 1.5, 0.0], [0.6, 1.5, 0.0], [-1.0, 1.5 + size + 0.01, 0.0]])
+    meshes = [transform(cube, None, x) for x in centres]
+    velocity = np.zeros((4, 3))
+    velocity[1] = [2.0, 0.0, 0.0]
+    velocity[2] = [0.5, 0.0, 0.0]
+    velocity[3] = [0.0, 0.0, 1.0]
+    meta = {"kind": "slider_rig", "top_body": None, "velocity": velocity,
+            "joints": [{"kind": "slider", "a": [0, 1, 2, 3], "b": [-1, -1, -1, 0],
+                        "points": centres + [[0, 0, 0], [0, 0, 0], [0, 0, 0.15], [0, 0, 0]],
+                        "twist_axis": [[c, -s, 0], [1.0, 0, 0], [1.0, 0, 0], [0, 0, 1.0]],
+                        "up_axis": [[s, c, 0], [0, 1.0, 0], [0, 1.0, 0], [0, 1.0, 0]],
+                        "slide_range": [[0.0, 0.6], [-0.3, 0.3], [-0.3, 0.3], [-0.2, 0.2]],
+                        "max_rotation": [0.0, 0.0, 45.0, 0.0]}]}
+    return meshes, meta
+
+
+def make_joints(q0, meta, spec, bodies, dt):
+    """JointSet from a scene's `meta["joints"]` groups and the config's parameters, or None without joints.
+    `spec[kind]`: limits in degrees (cone twist: max_twist, max_up, max_out; null = free), the stiffness
+    options of `types.joint`, and for a cone twist `motor: {frequency, damping_ratio, follow}`. A slider's
+    range and maximum rotation come with the scene (per joint)."""
+    import torch
+
+    from ..constraints import joint, types
+    groups = meta.get("joints", [])
+    if not groups:
+        return None
+    mass, inertia = types.mass_and_inertia(bodies)
+    cols = {}
+
+    def put(key, values, n, shape=()):
+        cols.setdefault(key, []).append(np.broadcast_to(np.asarray(values, dtype=np.float64), (n, *shape)).copy())
+
+    for g in groups:
+        p = dict(spec.get(g["kind"], {}))
+        n, a, b = len(g["a"]), list(g["a"]), list(g["b"])
+        motor = p.pop("motor", None) or {}
+        if g["kind"] == "cone_twist":
+            lim = joint.cone_twist(*(joint.degrees(p.pop(key, None)) for key in ("max_twist", "max_up", "max_out")))
+            lim = {key: np.broadcast_to(np.asarray(v), (n, *np.shape(v))) for key, v in lim.items()}
+        elif g["kind"] == "slider":
+            ranges = np.broadcast_to(np.asarray(g["slide_range"], dtype=np.float64), (n, 2))
+            turns = np.broadcast_to(np.asarray(g["max_rotation"], dtype=np.float64), (n,))
+            each = [joint.slider(r, np.radians(t)) for r, t in zip(ranges, turns)]
+            lim = {key: np.array([x[key] for x in each]) for key in each[0]}
+        else:
+            raise ValueError(f"joint kind {g['kind']!r}")
+        put("a", a, n), put("b", b, n), put("points", g["points"], n, (3,))
+        put("twist_axis", g["twist_axis"], n, (3,)), put("up_axis", g["up_axis"], n, (3,))
+        put("lin_lo", lim["lin_lo"], n, (3,)), put("lin_hi", lim["lin_hi"], n, (3,))
+        put("cone", lim["cone"], n, (2,)), put("twist", lim["twist"], n)
+        for key, v in types.joint(mass, inertia, a, b, dt, **{k: float(x) for k, x in p.items()}).items():
+            put(key, v, n)
+        follow = bool(motor.pop("follow", False))
+        drive = (types.motor(inertia, a, b, **{k: float(x) for k, x in motor.items()}) if motor
+                 else {"motor_stiffness": 0.0, "motor_damping": 0.0})
+        put("motor_stiffness", drive["motor_stiffness"], n), put("motor_damping", drive["motor_damping"], n)
+        put("motor_follow", follow, n)
+    c = {key: np.concatenate(v) for key, v in cols.items()}
+    return joint.JointSet.build(q0, c.pop("a").astype(np.int64), c.pop("b").astype(np.int64), c.pop("points"),
+                                motor_follow=torch.as_tensor(c.pop("motor_follow") > 0), **c)
