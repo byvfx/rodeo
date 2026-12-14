@@ -1302,3 +1302,21 @@ per cell; a range is given where they differ, and collapses differ in detail bet
 - Tests, `tests/test_handoff_scenes.py` (3, CPU): pieces closed and convex, glued pieces face each other
   across the gap with the anchor in it, tilt moves pieces and anchors together, supports fixed and under the
   slab. Full suite not rerun for this entry (scene and experiment additions only; last full run 137 passed).
+
+## 2026-12-14 · Phase 3 · Joint and gear inputs for the network, retrain `joint6` (negative result)
+- Config `configs/phase3_body_gnn.yaml` run `joint6` (joints: true, joint_worlds 0.25, otherwise as `glue5`);
+  100k iterations, 11,213 s, 0 bad worlds; RTX 4000 Ada Laptop 12 GB, dt 1/120. End check, 20 iterations:
+  stack5 residual 2.1e-4, stack20 8.5e-3, both complete, zero penetration.
+- Evaluation `configs/phase3_joint_net.yaml` → `results/2026-12-14_phase3_joint_net/`, 240 steps, all 42 runs
+  complete with zero penetration. Network alone, 20 iterations, median residual / max joint position error,
+  `joint6` vs `glue5`: cone_free 1.6 / 0.12 mm vs 3.1 / 0.07 mm; cone_hard 16 / 0.52 vs 4.9 / 0.38;
+  sliders 1.1 / 0.54 vs 1.5 / 0.07; gallery 2.0e3 / 4.7 vs 2.7 / 0.10; gears 1.1e3 / 4.4 vs 6.3 / 0.05;
+  wall_hold (61 bodies, 225 bonds) 2.8e-2 vs 2.4e-2.
+- The joint inputs did not help. On the scenes whose joint kinds were trained (cone, slider) `joint6` is about
+  level with `glue5`; on the gallery and gears (motors, axis springs, gears: not in the training worlds) it is
+  far worse alone. With the CG finisher (cap 10) both reach Newton's joint errors on sliders, gallery, gears
+  (residual 1e-4 for `joint6`, 1e-8 for `glue5`); on the cone chains both stop at 1e-3 to 1e-6.
+- Time, ms/step: the network runs are 2 to 4 times slower than Newton on the small scenes except the cone
+  chains (1,250 vs 2,280 to 3,190 for Newton at base radius). `newton_ball` (query_growth 10) took 10,201
+  on the wall against 331 without: do not use the growth on dense scenes.
+- `glue5` stays the network to use. Not tried: gears, motors and axis springs in the training worlds.
