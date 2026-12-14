@@ -26,7 +26,8 @@ import torch
 from ..abd.bodies import AffineBodies
 from ..abd.energy_orth import orth_residual
 from ..nn.body_gnn import BodyGNN, save_weights
-from ..scenes.fracture import build_constraints, constraint_arrays
+from ..constraints.joint import JointSet
+from ..scenes.fracture import build_constraints, constraint_arrays, make_joints, no_collide
 from ..scenes.worlds import pack_worlds, random_world
 from ..solvers.body_gnn import BodyGNNSolver
 from ..solvers.problem import AbdParams, AbdProblem
@@ -42,6 +43,7 @@ class TrainConfig:
     pile_max: int = 30                      # largest random pile [pieces]
     pile_layers_max: int = 3                # most drop layers of a random pile
     constraint_worlds: float = 0.0          # share of worlds with glue or springs (Phase 3; 0: none)
+    joint_worlds: float = 0.0               # share of worlds with joints (drawn before the constraint worlds)
     refresh_every: int = 0                  # iterations between replacing one batch by fresh scenes (0: never)
     density: tuple[float, float] = (300.0, 3000.0)     # per world, log-uniform [kg/m³]
     budgets: tuple[int, ...] = (10, 20, 30)
@@ -106,7 +108,8 @@ class WorldBatch:
         self.rng = np.random.default_rng(seed)
         self.generator = torch.Generator(device=device).manual_seed(seed)
         worlds = [random_world(self.rng, stack_max=cfg.stack_max, pile_max=cfg.pile_max,
-                               pile_layers_max=cfg.pile_layers_max, constraint_fraction=cfg.constraint_worlds)
+                               pile_layers_max=cfg.pile_layers_max, constraint_fraction=cfg.constraint_worlds,
+                               joint_fraction=cfg.joint_worlds)
                   for _ in range(cfg.worlds)]
         meshes, world, self.metas = pack_worlds(worlds, cfg.spacing)
         low, high = cfg.density
@@ -120,7 +123,7 @@ class WorldBatch:
                 density[first:last] *= np.asarray(meta["density_factor"])
             if "velocity" in meta:
                 velocity[first:last] = meta["velocity"]
-            if "spec" in meta:
+            if "spec" in meta and "joints" not in meta:
                 arrays.append(constraint_arrays(meta, meta["spec"], first_body=first, shift=meta["shift"]))
                 constraint_world += [meta["world"]] * len(arrays[-1]["a"])
         bodies, q0 = AffineBodies.from_meshes(meshes, density.tolist(), device=device, dtype=torch.float64)
@@ -129,7 +132,17 @@ class WorldBatch:
         self.launch = torch.as_tensor(velocity, dtype=q0.dtype, device=device)      # e.g. a thrown ball
         self.constraints = build_constraints(q0, arrays)
         self.constraint_world = torch.as_tensor(constraint_world, dtype=torch.int64, device=device)
-        self.problem = AbdProblem(bodies, q0, params, self.constraints)
+        joints, apart = [], []
+        for meta in self.metas:                     # worlds with joints: body numbers and points of the packed set
+            if "joints" in meta:
+                first, shift = meta["bodies"][0], meta["shift"]
+                move = lambda ids: [int(i) + first if i >= 0 else -1 for i in ids]  # noqa: E731
+                packed = {"joints": [{**g, "a": move(g["a"]), "b": move(g["b"]), "points": np.asarray(g["points"]) + shift}
+                                     for g in meta["joints"]]}
+                joints.append(make_joints(q0, packed, meta["spec"], bodies, params.dt))
+                apart += no_collide(packed, meta["spec"])
+        self.joints = JointSet.join(joints)
+        self.problem = AbdProblem(bodies, q0, params, self.constraints, self.joints, apart)
         self.solver = BodyGNNSolver(self.problem, network, world=self.world, scale_by=cfg.scale_by,
                                     stretch_damping=cfg.stretch_damping, inertial_start=cfg.inertial_start,
                                     stretch=cfg.stretch)
@@ -241,7 +254,8 @@ def train(network: BodyGNN, params: AbdParams, cfg: TrainConfig, out_dir, *, on_
     log(json.dumps({"event": "start", "parameters": sum(p.numel() for p in parameters),
                     "batches": [{"bodies": b.bodies.num_bodies, "triangles": len(b.bodies.faces),
                                  "kinds": [m["kind"] for m in b.metas],
-                                 "constraints": 0 if b.constraints is None else len(b.constraints)}
+                                 "constraints": 0 if b.constraints is None else len(b.constraints),
+                                 "joints": 0 if b.joints is None else len(b.joints)}
                                 for b in batches],
                     "build_seconds": round(built, 1), "start_step": start_step, "config": asdict(cfg)}))
     tally = Tally()

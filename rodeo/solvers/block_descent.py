@@ -165,12 +165,13 @@ def cg_solve(diag, off_index, off_blocks, rhs, *, iters=30, tol=1e-2, coarse=Non
 
 
 def glued_pairs(problem: AbdProblem, device) -> torch.Tensor:
-    """(K,2) body pairs joined by an active constraint (the clusters of `ClusterCorrection`)."""
-    cs = getattr(problem, "constraints", None)
-    if cs is None:
-        return torch.empty((0, 2), dtype=torch.long, device=device)
-    on = cs.active & (cs.body_b >= 0) & (cs.body_a != cs.body_b)
-    return torch.stack([cs.body_a[on], cs.body_b[on]], dim=1)
+    """(K,2) body pairs joined by an active constraint, joint or gear (the clusters of `ClusterCorrection`)."""
+    out = [torch.empty((0, 2), dtype=torch.long, device=device)]
+    for cs in getattr(problem, "extra", None) or [getattr(problem, "constraints", None)]:
+        if cs is not None:
+            on = cs.active & (cs.body_b >= 0) & (cs.body_a != cs.body_b)
+            out.append(torch.stack([cs.body_a[on], cs.body_b[on]], dim=1))
+    return torch.cat(out)
 
 
 @torch.no_grad()

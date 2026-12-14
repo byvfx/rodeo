@@ -230,6 +230,17 @@ class JointSet:
     # ---------------------------------------------------------------- construction
 
     @classmethod
+    def join(cls, sets):
+        """One set holding the joints of several (in order), e.g. the worlds of a packed problem."""
+        from dataclasses import fields
+        sets = [s for s in sets if s is not None]
+        if not sets:
+            return None
+        values = {f.name: torch.cat([getattr(s, f.name) for s in sets]) for f in fields(cls)
+                  if isinstance(getattr(sets[0], f.name), torch.Tensor)}
+        return cls(**values)
+
+    @classmethod
     def build(cls, q, body_a, body_b, points, *, twist_axis, up_axis, lin_lo, lin_hi, lin_stiffness, ang_stiffness,
               cone=(INF, INF), twist=INF, ang_lo=None, ang_hi=None, spring_stiffness=0.0, spring_damping=0.0,
               spring_rest=0.0, target_velocity=0.0, lin_damping=0.0, ang_damping=0.0, motor_stiffness=0.0,

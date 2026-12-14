@@ -105,30 +105,51 @@ class BodyGNNSolver:
         key = torch.unique(torch.minimum(a, d) * self.B + torch.maximum(a, d))
         return torch.stack([key // self.B, key % self.B], 1)
 
-    def constraint_pairs(self, pairs: torch.Tensor):
-        """Contact pairs joined with the pairs of active constraints.
+    def coupled_pairs(self, pairs: torch.Tensor):
+        """Contact pairs joined with the pairs of active constraints, joints and gears.
 
         → (pairs (K, 2) unique, a < b; in contact (K,) bool; relative constraint stiffness (K,), 0 without a
-        constraint; the same for each body's world anchors (B,)). Relative stiffness is log10(1 + k h² / m) / 3
-        with m the reduced mass of the pair: about 0 for a soft spring, 0.6 and up for glue.
+        constraint; the same for each body's world anchors (B,); relative joint stiffness (K, 2), linear and
+        angular; the same for each body's joints to the world (B, 2)). Relative stiffness is
+        log10(1 + k h² / m) / 3 with m the reduced mass of the pair (angular: k h² / J, J = m r² reduced):
+        about 0 for a soft spring, 0.6 and up for glue and hard joints. A joint's linear stiffness is that of
+        its position limits plus its stiffest axis spring; angular likewise, plus its motor; a gear's is angular.
         Constrained bodies are coupled to something, so they are never "isolated" (see the module text)."""
-        cs, h, mass = self.problem.constraints, self.problem.params.dt, self.problem.mass
-        on = cs.active
-        two = on & (cs.body_b >= 0) & (cs.body_a != cs.body_b)
-        a, b = cs.body_a[two], cs.body_b[two]
-        lo, hi = torch.minimum(a, b), torch.maximum(a, b)
-        reduced = 1.0 / (1.0 / mass[lo] + 1.0 / mass[hi])
-        keys = torch.cat([pairs[:, 0] * self.B + pairs[:, 1], lo * self.B + hi])
-        unique, inverse = torch.unique(keys, return_inverse=True)
-        in_contact = torch.zeros(len(unique), dtype=torch.bool, device=keys.device)
+        p = self.problem
+        h, mass, dev = p.params.dt, p.mass, pairs.device
+        inertia = mass * self.radius[:, 0] ** 2
+        rows = []                                           # (body a, body b, column, stiffness, inertia-like)
+        cs, js, gs = p.constraints, getattr(p, "joints", None), getattr(p, "gears", None)
+        if cs is not None:
+            rows.append((cs.body_a, cs.body_b, 0, cs.stiffness * cs.active, mass))
+        if js is not None:
+            on = js.active.to(mass.dtype)
+            rows.append((js.body_a, js.body_b, 1, on * (js.lin_stiffness + js.spring_stiffness[:, :3].amax(1)), mass))
+            rows.append((js.body_a, js.body_b, 2,
+                         on * (js.ang_stiffness + js.motor_stiffness + js.spring_stiffness[:, 3:].amax(1)), inertia))
+        if gs is not None:
+            rows.append((gs.body_a, gs.body_b, 2, gs.stiffness * gs.active, inertia))
+        keys = [pairs[:, 0] * self.B + pairs[:, 1]]
+        for a, b, _, k, _ in rows:
+            two = (k > 0) & (b >= 0) & (a != b)
+            keys.append(torch.minimum(a[two], b[two]) * self.B + torch.maximum(a[two], b[two]))
+        unique, inverse = torch.unique(torch.cat(keys), return_inverse=True)
+        in_contact = torch.zeros(len(unique), dtype=torch.bool, device=dev)
         in_contact[inverse[:len(pairs)]] = True
-        ratio = torch.zeros(len(unique), dtype=mass.dtype, device=keys.device)
-        ratio.index_add_(0, inverse[len(pairs):], cs.stiffness[two] * h * h / reduced)
-        one = on & (cs.body_b < 0)
-        anchor = torch.zeros(self.B, dtype=mass.dtype, device=keys.device)
-        anchor.index_add_(0, cs.body_a[one], cs.stiffness[one] * h * h / mass[cs.body_a[one]])
+        ratio = torch.zeros((len(unique), 3), dtype=mass.dtype, device=dev)
+        anchor = torch.zeros((self.B, 3), dtype=mass.dtype, device=dev)
+        start = len(pairs)
+        for (a, b, column, k, m), key in zip(rows, keys[1:]):
+            two = (k > 0) & (b >= 0) & (a != b)
+            reduced = 1.0 / (1.0 / m[a[two]] + 1.0 / m[b[two]])
+            ratio[:, column].index_add_(0, inverse[start:start + len(key)], k[two] * h * h / reduced)
+            start += len(key)
+            one = (k > 0) & (b < 0)
+            anchor[:, column].index_add_(0, a[one], k[one] * h * h / m[a[one]])
         scale = lambda x: torch.log10(1.0 + x) / 3.0  # noqa: E731
-        return torch.stack([unique // self.B, unique % self.B], 1), in_contact, scale(ratio), scale(anchor)
+        ratio, anchor = scale(ratio), scale(anchor)
+        return (torch.stack([unique // self.B, unique % self.B], 1), in_contact, ratio[:, 0], anchor[:, 0],
+                ratio[:, 1:], anchor[:, 1:])
 
     @torch.no_grad()
     def structure(self, q: torch.Tensor) -> Structure:
@@ -139,11 +160,12 @@ class BodyGNNSolver:
         pairs = self.contact_pairs(snapshot)
         in_contact = torch.ones(len(pairs), dtype=torch.bool, device=q.device)
         relative, anchored = None, torch.zeros(self.B, dtype=q.dtype, device=q.device)
-        if self.problem.constraints is not None:
-            pairs, in_contact, relative, anchored = self.constraint_pairs(pairs)
+        joined, joint_anchor = None, torch.zeros((self.B, 2), dtype=q.dtype, device=q.device)
+        if self.problem.extra:
+            pairs, in_contact, relative, anchored, joined, joint_anchor = self.coupled_pairs(pairs)
         touched = torch.zeros(self.B, dtype=torch.bool, device=q.device)
         touched[pairs.reshape(-1)] = True
-        touched |= anchored > 0
+        touched |= (anchored > 0) | (joint_anchor > 0).any(1)
         near_ground = torch.zeros_like(touched)
         if params.ground_y is not None:
             low = torch.full((self.B,), float("inf"), device=q.device)
@@ -158,9 +180,13 @@ class BodyGNNSolver:
         config = self.network.config
         if config.constraints:
             relative = torch.zeros(len(pairs), dtype=q.dtype, device=q.device) if relative is None else relative
+            if config.joints and joined is None:
+                joined = torch.zeros((len(pairs), 2), dtype=q.dtype, device=q.device)
             graph = build_graph(pairs, q[:, 0], edge_features=config.edge_features, contact=in_contact,
-                                constraint=relative)
+                                constraint=relative, joint=joined if config.joints else None)
             flags = torch.stack([near_ground.to(q.dtype), bodies.static.to(q.dtype), anchored], 1)
+            if config.joints:
+                flags = torch.cat([flags, joint_anchor], 1)
         else:
             graph = build_graph(pairs, q[:, 0], edge_features=config.edge_features)
             flags = torch.stack([near_ground, bodies.static], 1)

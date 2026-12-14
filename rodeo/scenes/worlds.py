@@ -137,14 +137,60 @@ def random_springs(rng: np.random.Generator) -> tuple[list[Mesh], dict]:
     return meshes, meta
 
 
+def random_jointed(rng: np.random.Generator) -> tuple[list[Mesh], dict]:
+    """A chain of bars on joints of one kind (cone twist, ball, hinge with or without limits, fixed), hung
+    from the world by its first bar or lying free just above the ground, or the slider rig (Phase 3). Limits
+    and stiffness are drawn per world (meta["spec"], see `fracture.make_joints`); in half of the worlds the two
+    bars of a joint do not collide with each other."""
+    from ..constraints import joint as J
+    from .fracture import slider_rig
+    spec_common = {"factor": 10.0 ** rng.uniform(2.0, 3.0), "collide": bool(rng.random() < 0.5)}
+    if rng.random() < 0.15:
+        meshes, meta = slider_rig(size=rng.uniform(0.06, 0.1))
+        return meshes, {**meta, "kind": "jointed_slider", "count": len(meshes), "spec": {"slider": {"factor": spec_common["factor"]}}}
+    links = int(rng.integers(2, 9))
+    extents = np.array([rng.uniform(0.12, 0.25), rng.uniform(0.04, 0.07), rng.uniform(0.04, 0.07)])
+    gap = rng.uniform(0.01, 0.03)
+    hung = rng.random() < 0.6
+    height = rng.uniform(0.3, 1.5) if hung else extents[1] / 2 + rng.uniform(0.01, 0.3)
+    bar = refine(*box(list(extents)), 0.6 * float(extents.max()))
+    meshes, a, b, pts = [], [], [], []
+    for i in range(links):
+        c = np.array([i * (extents[0] + gap), height, 0.0])
+        meshes.append(transform(bar, None, c))
+        if i > 0 or hung:
+            a.append(i), b.append(i - 1), pts.append(c + [-(extents[0] + gap) / 2, 0, 0])
+    kind = str(rng.choice(["cone_twist", "ball", "hinge", "hinge", "fixed"]))
+    group = {"kind": kind, "a": a, "b": b, "points": np.array(pts).reshape(-1, 3), "twist_axis": [1.0, 0, 0],
+             "up_axis": [0, 1.0, 0]}
+    spec = {"six_axis": dict(spec_common)}
+    if kind == "cone_twist":
+        spec = {"cone_twist": {**spec_common, "max_twist": rng.uniform(5, 30), "max_up": rng.uniform(10, 45),
+                               "max_out": rng.uniform(10, 45)}}
+    elif kind == "ball":
+        group["limits"] = J.ball()
+    elif kind == "fixed":
+        group["limits"] = J.fixed()
+    else:                                   # hinge about a horizontal axis across the chain, half of them limited
+        bend = np.radians(rng.uniform(10, 80))
+        group["limits"] = J.hinge(-bend, bend) if rng.random() < 0.5 else J.hinge()
+        group["twist_axis"], group["up_axis"] = [0, 0, 1.0], [1.0, 0, 0]
+    meta = {"kind": f"jointed_{kind}", "count": len(meshes), "joints": [group], "spec": spec}
+    return meshes, meta
+
+
 GENERATORS = (("stack", 0.4, random_stack), ("wall", 0.15, random_wall), ("pile", 0.3, random_pile),
               ("drop", 0.15, random_drop))
 
 
 def random_world(rng: np.random.Generator, *, stack_max: int = 20, pile_max: int = 30,
-                 pile_layers_max: int = 3, constraint_fraction: float = 0.0) -> tuple[list[Mesh], dict]:
+                 pile_layers_max: int = 3, constraint_fraction: float = 0.0,
+                 joint_fraction: float = 0.0) -> tuple[list[Mesh], dict]:
     """One random scene. The size limits default to the first training runs' (same random stream).
-    `constraint_fraction`: share of worlds with constraints (glued slabs 3 : 1 spring rigs)."""
+    `constraint_fraction`: share of worlds with constraints (glued slabs 3 : 1 spring rigs).
+    `joint_fraction`: share of worlds with joints (`random_jointed`), drawn first."""
+    if joint_fraction > 0 and rng.random() < joint_fraction:
+        return random_jointed(rng)
     if constraint_fraction > 0 and rng.random() < constraint_fraction:
         return random_glued(rng) if rng.random() < 0.75 else random_springs(rng)
     weights = np.array([w for _, w, _ in GENERATORS])

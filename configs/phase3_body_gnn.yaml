@@ -69,3 +69,12 @@ runs:
   smoke:
     train: {iterations: 1500, horizon_unlock: 150, save_every: 1500, log_every: 100, refresh_every: 500,
             constraint_worlds: 0.6}
+  # joints as input: + 3 edge channels (joined, linear and angular stiffness), + 2 node channels (joints to the
+  # world); a quarter of the worlds are chains on joints or the slider rig (`worlds.random_jointed`)
+  joint6:
+    network: {joints: true}
+    train: {joint_worlds: 0.25}
+  smoke_joint:
+    network: {joints: true}
+    train: {iterations: 1500, horizon_unlock: 150, save_every: 1500, log_every: 100, refresh_every: 500,
+            constraint_worlds: 0.3, joint_worlds: 0.5}

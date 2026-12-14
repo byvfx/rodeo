@@ -23,8 +23,8 @@ import torch
 from torch import nn
 
 MIN_LOG_SCALE = -20.0
-NODE_CHANNELS = 20          # without constraints; one more flag with them
-EDGE_CHANNELS = 4           # without constraints; two more with them
+NODE_CHANNELS = 20          # without constraints; one more flag with them, two more with joints
+EDGE_CHANNELS = 4           # without constraints; two more with them, three more with joints
 
 
 @dataclass(frozen=True)
@@ -35,14 +35,15 @@ class BodyGNNConfig:
     edge_features: bool = True      # False: edges carry no geometry (pure connectivity, like NeDO)
     initial_scale: float = 1.0e-4   # first step length [m]
     constraints: bool = False       # Phase 3: constraint edges and a world-anchor flag in the input
+    joints: bool = False            # joint and gear edges (flag, linear and angular stiffness), world-joint flags
 
     @property
     def node_channels(self) -> int:
-        return NODE_CHANNELS + int(self.constraints)
+        return NODE_CHANNELS + int(self.constraints) + 2 * int(self.joints)
 
     @property
     def edge_channels(self) -> int:
-        return EDGE_CHANNELS + 2 * int(self.constraints)
+        return EDGE_CHANNELS + 2 * int(self.constraints) + 3 * int(self.joints)
 
 
 @dataclass
@@ -64,16 +65,19 @@ class BodyGraph:
 
 
 def build_graph(pairs: torch.Tensor, centres: torch.Tensor, *, edge_features: bool = True,
-                contact: torch.Tensor | None = None, constraint: torch.Tensor | None = None) -> BodyGraph:
+                contact: torch.Tensor | None = None, constraint: torch.Tensor | None = None,
+                joint: torch.Tensor | None = None) -> BodyGraph:
     """Graph from unique body pairs (K, 2) with a < b: both directions plus a self loop per body.
 
     With `constraint` (K,) the edges have 6 channels: unit vector, in contact (`contact`, (K,) bool),
-    constrained (constraint > 0), and `constraint` itself, the pair's relative constraint stiffness."""
+    constrained (constraint > 0), and `constraint` itself, the pair's relative constraint stiffness.
+    With `joint` (K, 2) three more: joined by a joint or gear (any entry > 0), and the pair's relative linear
+    and angular joint stiffness."""
     count = centres.shape[0]
     own = torch.arange(count, device=centres.device)
     src = torch.cat([own, pairs[:, 0], pairs[:, 1]])
     dst = torch.cat([own, pairs[:, 1], pairs[:, 0]])
-    channels = EDGE_CHANNELS + (2 if constraint is not None else 0)
+    channels = EDGE_CHANNELS + (2 if constraint is not None else 0) + (3 if joint is not None else 0)
     attr = torch.zeros((len(src), channels), dtype=torch.float32, device=centres.device)
     if edge_features and len(pairs):
         offset = (centres[src[count:]] - centres[dst[count:]]).float()
@@ -84,6 +88,9 @@ def build_graph(pairs: torch.Tensor, centres: torch.Tensor, *, edge_features: bo
         attr[count:, 3] = contact.float().repeat(2)
         attr[count:, 4] = (constraint > 0).float().repeat(2)
         attr[count:, 5] = constraint.float().repeat(2)
+    if joint is not None:
+        attr[count:, -3] = (joint > 0).any(1).float().repeat(2)
+        attr[count:, -2:] = joint.float().repeat(2, 1)
     degree = torch.bincount(dst, minlength=count).clamp_min(1)
     return BodyGraph(src, dst, attr, 1.0 / degree.float())
 
