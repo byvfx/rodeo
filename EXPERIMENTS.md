@@ -1330,3 +1330,32 @@ per cell; a range is given where they differ, and collapses differ in detail bet
 - Open against the 2026-12-11 standard: Houdini A/B, several seeds, run-to-run variation; not built: glue
   half-life and propagation, `impact` feedback, animated bodies, Houdini attribute names.
 - Stopped here for the owner's decision on closing Phase 3.
+
+## 2026-12-14 · Phase 3 · Glue impact rule (half-life, propagation) and animated bodies
+- Config `configs/phase3_finish.yaml`, script `experiments/phase3_finish.py`, outputs
+  `results/2026-12-14_phase3_finish/`. GPU RTX 4000 Ada 12 GB, dt 1/120, 240 steps, contact stiffness 1e6,
+  seed 0, Newton (cap 300, rel_tol 1e-6), one run each. Wall: 61 bodies, 31,050 tris, 225 bonds.
+- Impact rule (`rodeo/constraints/anchor.py`; ours, Houdini documents the parameters without a formula): each
+  step every body's contact impulse (h × the summed size of the contact forces on its vertices) is shared
+  among its active bonds; a bond's accumulated impact decays by 0.5^(h/half_life), moves by
+  `propagation_rate` towards the mean of its neighbours `propagation_iterations` times, and the bond breaks
+  over `impact_strength`. Feedback `impact` per constraint. One more contact gradient per step when used.
+- Wall, impact strength 150 N·s/m² of bond area (a fifth of the largest impact in an unbreakable probe run,
+  11 N·s on a bond), no force strength (ms/step · iterations · residual · broken of 225): half-life 0.02 s
+  427 · 7.0 · 9.7e-8 · 63; half-life 0.5 s 1230 · 23.9 · 7.2e-7 · 215; 0.02 s with propagation 0.5 × 3
+  389 · 7.0 · 3.0e-8 · 82. First break at step 4 in all, zero penetration. Timed while other jobs used the GPU.
+- Animated bodies (`rodeo/constraints/animation.py`): a simulated body pulled to keyed poses by a stiff copy of
+  its inertia term (weight w), released after a set number of steps; `AbdProblem(..., animation=)`.
+  A released box keeps the animation's velocity within 1e-3 m/s (test); an animated box pushes a free one.
+- `ram` (the ball driven through the wall at 2 m/s for 80 steps, then released): with an unlimited pull
+  (w = 1e4) the ball jammed at the wall, 1 m behind its keys at the end: the contact force is capped at
+  stiffness × radius per contact point and glue breaks only between steps, so the gap closed to zero and the
+  truncation held everything. With a hard cap of 1500 N: 18.8 s/step, 175 iterations (60-step probe), and an
+  `eigh` failure later in the full run (cause not found). With a smooth cap of 1500 N and w = 10 (as
+  configured): 2312 ms/step · 43.3 iterations · 7.2e-7, complete, zero penetration, 199 bonds broken; the
+  ball falls at most 81 mm behind its keys at the wall (68 mm at step 24) and is within 1 mm of them at step 32; speed 2.000 m/s
+  on its last animated step, 2.002 on the next.
+- Differences from Houdini to carry into the A/B: an animated body here has a maximum force (there it is
+  unstoppable); impact is fed by resting contact too (m g h a step, settling near m g T / ln 2 for half-life
+  T); joints and gears do not break on impact; the network has no input for animated bodies or impact.
+- Tests: `tests/test_impact.py` (5), `tests/test_animation.py` (6).

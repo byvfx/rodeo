@@ -92,3 +92,9 @@ Phase 3's own exit is met. What remains is either Phase 4 work in disguise (Houd
 publication hardening (seeds, variation, half-life, propagation, impact, animated bodies).
 Recommendation: close Phase 3 as "reference solver complete, publication standard open", start Phase 4, and
 do the Houdini A/B there, since it needs the SOP's reading and writing of constraint networks anyway.
+
+## 7. Addendum, same day: pieces built after this report
+
+Glue impact strength with half-life and propagation, the `impact` feedback, and animated bodies with release
+are now built (EXPERIMENTS.md, "Glue impact rule (half-life, propagation) and animated bodies"). Still open from
+section 2: Houdini attribute names. Still open from section 4: the Houdini A/B, seeds, run-to-run variation.

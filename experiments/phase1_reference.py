@@ -137,8 +137,11 @@ def main(argv=None, default_config="configs/phase1_reference.yaml"):
     ap.add_argument("--no-video", action="store_true")
     ap.add_argument("--summarize", action="store_true")
     ap.add_argument("--steps", type=int, default=None, help="override the config's step count (short probes)")
+    ap.add_argument("--seed", type=int, default=None, help="override the config's seed")
     args = ap.parse_args(argv)
     cfg = yaml.safe_load(Path(args.config).read_text())
+    if args.seed is not None:
+        cfg["seed"] = args.seed
     if args.steps is not None:
         cfg["steps"] = args.steps
     out_root = Path(args.out) if args.out else REPO / "results" / f"{date.today().isoformat()}_{cfg['name']}"
