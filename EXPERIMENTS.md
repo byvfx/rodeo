@@ -1321,3 +1321,12 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   on the wall against 331 without: do not use the growth on dense scenes.
 - `glue5` stays the network to use. Not tried: gears, motors and axis springs in the training worlds.
 - Full suite after the joint-input commits: 145 passed (2,082 s).
+
+## 2026-12-14 · Phase 3 boundary · Report
+- `results/2026-12-14_phase3_boundary/summary.md`: table of the three handoff tests, constraint coverage
+  against the handoff list, solver comparison, gaps against the publication standard. No new runs.
+- Exit "plausible breaks with zero intersections" met with Newton on wall, glass and slab; every Tier 1 and
+  Tier 2 constraint has an energy with derivative checks. Network kept: `glue5` (owner decision, 2026-12-14).
+- Open against the 2026-12-11 standard: Houdini A/B, several seeds, run-to-run variation; not built: glue
+  half-life and propagation, `impact` feedback, animated bodies, Houdini attribute names.
+- Stopped here for the owner's decision on closing Phase 3.
