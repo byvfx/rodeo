@@ -193,18 +193,19 @@ def make_constraints(q0, meta, spec, bodies=None, dt=None):
     return cs
 
 
-def rammed_wall(speed=2.0, animated_steps=80, **kw) -> tuple[list[Mesh], dict]:
-    """The glued wall with its ball animated: it moves at `speed` along −z for `animated_steps` steps, whatever
-    is in its way, and is then released."""
+def rammed_wall(speed=2.0, animated_steps=80, max_force=1500.0, weight=10.0, **kw) -> tuple[list[Mesh], dict]:
+    """The glued wall with its ball animated: it moves at `speed` along −z for `animated_steps` steps, pushing with
+    at most `max_force` [N], and is then released."""
     meshes, meta = glued_wall(ball_speed=0.0, **kw)
     meta["kind"] = "rammed_wall"
-    meta["animation"] = [{"body": len(meshes) - 1, "velocity": [0.0, 0.0, -float(speed)], "steps": int(animated_steps)}]
+    meta["animation"] = [{"body": len(meshes) - 1, "velocity": [0.0, 0.0, -float(speed)], "steps": int(animated_steps),
+                          "max_force": float(max_force), "weight": float(weight)}]
     return meshes, meta
 
 
 def make_animation(q0, meta, bodies, dt, weight=1.0e4):
     """`AnimationSet` from a scene's `meta["animation"]` (None without any): each entry moves one body at a
-    constant `velocity` for `steps` steps and then releases it."""
+    constant `velocity` for `steps` steps, with at most `max_force` (default: no limit), and then releases it."""
     import torch
 
     from ..constraints.animation import AnimationSet, rigid_path
@@ -216,8 +217,10 @@ def make_animation(q0, meta, bodies, dt, weight=1.0e4):
     eye = torch.eye(3, dtype=q0.dtype, device=q0.device).expand(total, 3, 3)
     poses = [rigid_path(q0[int(e["body"])], eye, t.clamp(max=int(e["steps"]) * dt)
                         * torch.as_tensor(e["velocity"], dtype=q0.dtype, device=q0.device)) for e in entries]
-    return AnimationSet.build(bodies, [int(e["body"]) for e in entries], torch.stack(poses, 1), weight=weight,
-                              release=[int(e["steps"]) for e in entries])
+    return AnimationSet.build(bodies, [int(e["body"]) for e in entries], torch.stack(poses, 1),
+                              weight=[float(e.get("weight", weight)) for e in entries],
+                              release=[int(e["steps"]) for e in entries],
+                              max_force=[float(e.get("max_force", np.inf)) for e in entries])
 
 
 # ---------------------------------------------------------------------------------------------- joints

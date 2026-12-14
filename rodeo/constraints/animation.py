@@ -10,6 +10,17 @@ w = 1e4, h = 1/120 s). A load F moves it by F h² / (w m): the weight is how har
 immovable in its path stops it instead of being passed through. Contact needs no special case: the body is
 detected, truncated and kept free of intersections like any other.
 
+Maximum force. The pull saturates smoothly at the force `max_force` [N]: with s = ‖q − q*‖_M and
+s₀ = max_force · h² / (w √m), V = (w/h²) s₀² (√(1 + s²/s₀²) − 1), which is ½ s² for s ≪ s₀ and s₀ s beyond. A
+lag of max_force · h² / (w m) is where it bends: keep that well above the free tracking error h² g / w, and
+prefer a small weight with a force limit (w = 10: 0.07 mm of error), since a sharp bend costs Newton iterations
+(w = 1e4 with 1500 N on a 12.6 kg ball: 175 iterations a step against a glued wall). An unlimited pull (inf, the
+default) meets a limit of the contact model: NeDO's contact force cannot exceed stiffness · radius per contact
+point, glue breaks only between steps, so an unstoppable body driven into a glued wall closes the gap to zero
+within one step and the truncation then holds everything in place (seen on the first run of the `ram` scene:
+the ball stuck at the wall, 1 m behind its keys). With a maximum force below what its contacts can carry the
+body is held up for the steps in which the bonds break, and then catches up.
+
 Keys are the poses at the END of each step: step s (counted from 0) pulls to `poses[s]`; after the last key the
 last pose is held. `release[n]` is the number of animated steps of body n: from step `release[n]` on it is a
 free body, and its velocity is the one it had on its last animated step, (q − q_start) / h, which is the
@@ -45,12 +56,13 @@ class AnimationSet:
     m4: torch.Tensor            # (N, 4, 4) mass matrices of those bodies
     weight: torch.Tensor        # (N,) w
     release: torch.Tensor       # (N,) int64: number of animated steps (NEVER: animated for good)
+    max_force: torch.Tensor     # (N,) [N] (inf: the pull is never capped)
     active: torch.Tensor        # (N,) bool
     step: int = 0
     target: torch.Tensor | None = None
 
     @classmethod
-    def build(cls, bodies, body, poses, *, weight=1.0e4, release=None):
+    def build(cls, bodies, body, poses, *, weight=1.0e4, release=None, max_force=float("inf")):
         dev, dt = poses.device, poses.dtype
         body = torch.as_tensor(body, dtype=torch.int64, device=dev)
         n = len(body)
@@ -62,8 +74,8 @@ class AnimationSet:
             raise ValueError(f"poses {tuple(poses.shape)}: expected (steps, {n}, 4, 3)")
         rel = torch.full((n,), NEVER, dtype=torch.int64, device=dev) if release is None else \
             torch.as_tensor(release, dtype=torch.int64, device=dev).expand(n).clone()
-        return cls(body, poses, bodies.m4.to(dt).to(dev)[body], torch.as_tensor(weight, dtype=dt, device=dev).expand(n).clone(),
-                   rel, rel > 0)
+        full = lambda x: torch.as_tensor(x, dtype=dt, device=dev).expand(n).clone()  # noqa: E731
+        return cls(body, poses, bodies.m4.to(dt).to(dev)[body], full(weight), rel, full(max_force), rel > 0)
 
     def __len__(self):
         return len(self.body)
@@ -71,21 +83,35 @@ class AnimationSet:
     def begin_step(self, q):
         self.target = self.poses[min(self.step, len(self.poses) - 1)]
 
-    def _scaled(self):
-        return self.m4 * (self.weight * self.active.to(self.weight.dtype))[:, None, None]
+    def _terms(self, q, h):
+        """M d for d = q − q* (N,4,3), r = √(1 + s²/s₀²) (N,; 1 without a force limit), 1/s₀² (N,), k = w / h²
+        (0 for released bodies)."""
+        d = q[self.body] - self.target
+        md = self.m4 @ d
+        s2 = (d * md).sum((1, 2)).clamp_min(0.0)
+        k = self.weight * self.active.to(self.weight.dtype) / (h * h)
+        inv = (self.weight * self.m4[:, 0, 0].sqrt() / (self.max_force * h * h)) ** 2      # 1/s₀²; 0 for max_force = inf
+        return md, s2, torch.sqrt(1.0 + s2 * inv), inv, k
 
     def value(self, q, h):
-        return EI.inertia_value(q[self.body], self.target, self._scaled(), h)
+        _, s2, r, _, k = self._terms(q, h)
+        return (k * s2 / (1.0 + r)).sum()               # = k s₀² (r − 1), also right for s₀ = inf
 
     def gradient(self, q, h):
+        md, _, r, _, k = self._terms(q, h)
         out = torch.zeros_like(q)
-        out.index_add_(0, self.body, EI.inertia_gradient(q[self.body], self.target, self._scaled(), h))
+        out.index_add_(0, self.body, (k / r)[:, None, None] * md)
         return out
 
     def hessian(self, q, h, *, psd=True):
-        """(diag (B,12,12), no off-diagonal pairs), in the layout of `ConstraintSet.hessian`."""
+        """(diag (B,12,12), no off-diagonal pairs), in the layout of `ConstraintSet.hessian`. The block is
+        k (M/r − (M d)(M d)ᵀ / (s₀² r³)): positive definite as it is."""
+        md, _, r, inv, k = self._terms(q, h)
+        m12 = EI.inertia_hessian(self.m4, 1.0)
+        v = md.reshape(-1, 12)
+        blocks = (k / r)[:, None, None] * (m12 - (inv / (r * r))[:, None, None] * v[:, :, None] * v[:, None, :])
         diag = torch.zeros(q.shape[0], 12, 12, dtype=q.dtype, device=q.device)
-        diag.index_add_(0, self.body, EI.inertia_hessian(self._scaled(), h))
+        diag.index_add_(0, self.body, blocks)
         return (diag, torch.zeros((0, 2), dtype=torch.int64, device=q.device),
                 torch.zeros((0, 12, 12), dtype=q.dtype, device=q.device))
 

@@ -114,3 +114,29 @@ def test_an_animated_box_pushes_a_free_box_without_passing_through_it():
     assert x[-1, 1] > 0.5 + 0.1                                         # the pushed box is ahead of it
     assert (x[:, 1] - x[:, 0]).min() > 0.1                              # centres never closer than a box width
     assert max(errors) < 2e-3
+
+
+def test_the_pull_is_capped_at_its_maximum_force():
+    bodies, q0 = _bodies(2)
+    mass = float(bodies.m4[0, 0, 0])
+    an = AnimationSet.build(bodies, [0, 1], q0[None], weight=100.0, max_force=[5.0, float("inf")])
+    an.begin_step(q0)
+    k = 100.0 * mass / H ** 2                                           # stiffness of the pull for a translation
+    for lag in (0.01 * 5.0 / k, 5.0 / k, 3.0 * 5.0 / k, 0.5):
+        q = q0.clone()
+        q[:, 0, 0] += lag
+        g = an.gradient(q, H)
+        assert float(g[0, 0, 0]) == pytest.approx(k * lag / (1.0 + (k * lag / 5.0) ** 2) ** 0.5, rel=1e-9)
+        assert float(g[0, 0, 0]) < 5.0 and (lag < 0.4 or float(g[0, 0, 0]) > 4.999)     # never above, and it gets there
+        assert float(g[1, 0, 0]) == pytest.approx(k * lag, rel=1e-9)   # no limit on body 1
+    # derivatives on both sides of the cap, for a general displacement
+    for size in (1e-7, 1e-2):
+        q = q0 + size * moved(torch.zeros_like(q0), seed=4, size=1.0)
+        g = an.gradient(q, H)
+        fd = fd_gradient(lambda x: an.value(x, H), q.clone(), eps=1e-3 * size)
+        assert torch.allclose(g, fd, rtol=1e-5, atol=1e-6 * float(g.abs().max()))
+        diag = an.hessian(q, H)[0]
+        d = 1e-4 * size * moved(torch.zeros_like(q0), seed=6, size=1.0)
+        lin = torch.einsum("bij,bj->bi", diag, d.reshape(2, 12)).reshape(2, 4, 3)
+        assert torch.allclose(an.gradient(q + d, H) - g, lin, rtol=1e-3, atol=1e-6 * float(lin.abs().max()))
+        assert float(torch.linalg.eigvalsh(diag).min()) > -1e-9 * float(diag.abs().max())

@@ -42,10 +42,10 @@ scenes:
     constraints:
       glue: {stiffness_per_area: 2.0e8, impact_strength_per_area: 150.0, half_life: 0.02,
              propagation_rate: 0.5, propagation_iterations: 3}
-  # Animated body: the ball is moved through the wall at 2 m/s for 80 steps (0.67 s), then released.
+  # Animated body: the ball is driven at 2 m/s for 80 steps (0.67 s) with at most 1500 N, then released.
   # Glue as in configs/phase3_glue.yaml (breaks on force and torque).
   ram:
     kind: rammed_wall
-    args: {speed: 2.0, animated_steps: 80}
+    args: {speed: 2.0, animated_steps: 80, max_force: 1500.0}   # N; below the contact ceiling (see animation.py)
     constraints:
       glue: {stiffness_per_area: 2.0e8, strength_per_area: 2.0e4}

@@ -210,7 +210,7 @@ def main(argv=None):
                   f"broken={c['broken_total']}/{count} first={c['first_break_step']} "
                   f"dist_max={max(c['distance_max_mm'] or [0]):.3f}mm", flush=True)
             if an is not None:
-                k = int(an.release[0])
+                k = min(int(an.release[0]), len(anim["speed"]) - 1)
                 print(f"           animated: off its keys by at most {max(anim['error_mm']):.3f} mm, {m['animation']['released']} released; "
                       f"speed on its last animated step {anim['speed'][k - 1]:.3f} m/s, on the next {anim['speed'][min(k, len(anim['speed']) - 1)]:.3f}", flush=True)
             if "impact_max" in series:
