@@ -5,7 +5,7 @@
 Builds: box -> Voronoi Fracture -> Assemble (packed) + a packed sphere with `v`; Connect Adjacent Pieces ->
 `constraint_name` = Glue. Exports with rodeo_scene.py, solves, drives the same packed pieces with
 rodeo_apply.py, and checks the unpacked points in Houdini against x = p + A (x_rest − com_rest) from the
-rollout at several frames. Saves <out_dir>/bridge.hip and bridge_check.json. Exit code 1 if a check fails.
+rollout at several frames. Saves <out_dir>/bridge.hip and metrics.json. Exit code 1 if a check fails.
 """
 import argparse
 import json
@@ -147,7 +147,7 @@ def main():
               "solver": {k: metrics.get(k) for k in ("status", "pieces", "triangles", "constraints", "broken", "steps",
                                                       "substeps", "dt", "ms_per_step_mean", "iterations_mean",
                                                       "residual_rel_median", "penetration_mm_max", "gpu", "solver")}}
-    (out / "bridge_check.json").write_text(json.dumps(report, indent=1))
+    (out / "metrics.json").write_text(json.dumps(report, indent=1))
     print("OK" if ok else "FAILED", json.dumps(report["solver"]), flush=True)
     return 0 if ok else 1
 

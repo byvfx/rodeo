@@ -1411,3 +1411,25 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   the switch the repeats of this case were up to 96 mm apart at 0.5 s. So the hybrid's spread has the same cause.
 - Not measured: the cost on full-length runs (about 30 % in the wall's first 60 steps, logged above); the other
   experiment scripts do not have the option.
+
+## 2026-12-14 · Phase 4 · Bridge, first slice: a glued wall from Houdini and back
+- Owner decisions: PR 4 (Phase 3) merged; the solver stays in WSL and Houdini talks to it through a bridge
+  (no PyTorch/Warp in Houdini's Python for now). Branch `phase4-houdini`.
+- `configs/phase4_houdini.yaml`, `tools/houdini/rodeo_scene.py` (Houdini side: export, run), `rodeo/io/scene.py`
+  (file format, inset, glue mapping), `tools/houdini/solve_scene.py` (solver entry), `tools/houdini/verify_bridge.py`
+  → `results/2026-12-14_phase4_bridge/wall/` (metrics.json, bridge.hip, bridge.mp4, scene.npz, rollout.npz).
+- Scene built in Houdini 21.0.671: box 1.2 × 0.8 × 0.12 m → Voronoi Fracture (40 pieces) → Assemble (packed);
+  Connect Adjacent Pieces (surface points) → 122 glue constraints; a packed ball (radius 0.1 m, 3000 kg/m³) with
+  `v` = 6 m/s. 24 fps, 48 frames, 5 steps a frame (dt 1/120), Newton cap 300, contact as in Phase 3, glue 2e8 N/m³
+  and 2e4 Pa, inset 2.5 mm, surfaces subdivided to 0.04 m. RTX 4000 Ada Laptop 12 GB, seed 0, one run.
+- Result: complete, 41 pieces, 24,760 triangles, 1179 ms/step, 22.3 iterations, residual 2.1e-7, penetration
+  0.000 mm, 87 of 122 constraints broken. In Houdini the pieces `rodeo_apply.py` shows match the rollout to
+  1.4e-7 m at frames 0, 12, 24, 36, 48. With the ball at rest instead (6 frames): 0 broken.
+- Found on the way: Assemble names the packed points and Pack by name the primitives (both now read, in the
+  export and in `rodeo_apply.py`); the values of a vertex attribute are not ordered primitive by primitive, which
+  scrambled the triangles until the corners were read one by one.
+- Open: the penetration metric flags single vertices on these pieces that are not inside anything (reads exactly
+  5.000 mm on 1 to 3 vertices in some frames of the still run; the same vertices are 29 to 69 mm outside the
+  nearest piece by its face planes). Not fixed. The wall is not pinned (no world constraints in this scene);
+  only glue is read; no Bullet run of the same scene yet; no node UI yet (functions and a hython script).
+- Tests: `tests/test_scene.py` (4 passed).
