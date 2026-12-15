@@ -97,4 +97,4 @@ do the Houdini A/B there, since it needs the SOP's reading and writing of constr
 
 Glue impact strength with half-life and propagation, the `impact` feedback, and animated bodies with release
 are now built (EXPERIMENTS.md, "Glue impact rule (half-life, propagation) and animated bodies"). Still open from
-section 2: Houdini attribute names. Still open from section 4: the Houdini A/B, seeds, run-to-run variation.
+section 2: Houdini attribute names. Still open from section 4: the Houdini A/B. Seeds and run-to-run variation are now measured: see `results/2026-12-14_phase3_variation/summary.md` (wall: 209 ± 4 bonds over repeats, 203 ± 11 over seeds; slab: 44 ± 6 over seeds; glass and slab repeat exactly; hybrid less repeatable than Newton).

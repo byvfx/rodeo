@@ -1,0 +1,1122 @@
+{
+ "wall_break": {
+  "case": {
+   "script": "phase3_glue.py",
+   "config": "configs/phase3_glue.yaml",
+   "scene": "wall_break",
+   "solver": "newton"
+  },
+  "runs": {
+   "s0_r0": {
+    "ms_per_step_mean": 1956.1409834501926,
+    "iterations_mean": 34.8125,
+    "residual_rel_median": 7.978280131844516e-07,
+    "residual_rel_max": 32.734399749262494,
+    "penetration_mm_max": 0.0,
+    "broken": 211,
+    "first_break": 5,
+    "creep_mm_s": 1324.6892304692303,
+    "top_drift_xz_mm": null,
+    "status": "complete",
+    "bodies": 61,
+    "triangles": 31050,
+    "constraints": 225,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s0_r1": {
+    "ms_per_step_mean": 1636.2233188464113,
+    "iterations_mean": 30.116666666666667,
+    "residual_rel_median": 1.006497596976506e-06,
+    "residual_rel_max": 32.734399749258024,
+    "penetration_mm_max": 0.0,
+    "broken": 213,
+    "first_break": 5,
+    "creep_mm_s": 478.65828723947965,
+    "top_drift_xz_mm": null,
+    "status": "complete",
+    "bodies": 61,
+    "triangles": 31050,
+    "constraints": 225,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s0_r2": {
+    "ms_per_step_mean": 1889.4389512709797,
+    "iterations_mean": 33.9375,
+    "residual_rel_median": 1.1361660024416361e-06,
+    "residual_rel_max": 32.73439974925739,
+    "penetration_mm_max": 0.0,
+    "broken": 210,
+    "first_break": 5,
+    "creep_mm_s": 1528.16596199062,
+    "top_drift_xz_mm": null,
+    "status": "complete",
+    "bodies": 61,
+    "triangles": 31050,
+    "constraints": 225,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s0_r3": {
+    "ms_per_step_mean": 2391.031808287759,
+    "iterations_mean": 42.96666666666667,
+    "residual_rel_median": 1.0767527968060373e-06,
+    "residual_rel_max": 32.73439974925842,
+    "penetration_mm_max": 0.0,
+    "broken": 211,
+    "first_break": 5,
+    "creep_mm_s": 1254.390717712936,
+    "top_drift_xz_mm": null,
+    "status": "complete",
+    "bodies": 61,
+    "triangles": 31050,
+    "constraints": 225,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s0_r4": {
+    "ms_per_step_mean": 1910.1660019540457,
+    "iterations_mean": 33.5875,
+    "residual_rel_median": 1.162355876513398e-06,
+    "residual_rel_max": 32.7343997492557,
+    "penetration_mm_max": 0.0,
+    "broken": 202,
+    "first_break": 5,
+    "creep_mm_s": 693.0994218753058,
+    "top_drift_xz_mm": null,
+    "status": "complete",
+    "bodies": 61,
+    "triangles": 31050,
+    "constraints": 225,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s1_r0": {
+    "ms_per_step_mean": 2032.512942278966,
+    "iterations_mean": 35.99583333333333,
+    "residual_rel_median": 7.876816810902499e-07,
+    "residual_rel_max": 73.13285049352048,
+    "penetration_mm_max": 0.0,
+    "broken": 188,
+    "first_break": 5,
+    "creep_mm_s": 277.6246389892726,
+    "top_drift_xz_mm": null,
+    "status": "complete",
+    "bodies": 61,
+    "triangles": 26768,
+    "constraints": 197,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s2_r0": {
+    "ms_per_step_mean": 1839.9382809247982,
+    "iterations_mean": 34.00833333333333,
+    "residual_rel_median": 6.856074979453424e-07,
+    "residual_rel_max": 3.8283741761266827,
+    "penetration_mm_max": 0.0,
+    "broken": 192,
+    "first_break": 5,
+    "creep_mm_s": 431.3975002621213,
+    "top_drift_xz_mm": null,
+    "status": "complete",
+    "bodies": 61,
+    "triangles": 27624,
+    "constraints": 206,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s3_r0": {
+    "ms_per_step_mean": 2180.275179599994,
+    "iterations_mean": 37.541666666666664,
+    "residual_rel_median": 8.61740022999338e-07,
+    "residual_rel_max": 0.7371004675500246,
+    "penetration_mm_max": 0.0,
+    "broken": 213,
+    "first_break": 5,
+    "creep_mm_s": 564.8901013603502,
+    "top_drift_xz_mm": null,
+    "status": "complete",
+    "bodies": 61,
+    "triangles": 27304,
+    "constraints": 220,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s4_r0": {
+    "ms_per_step_mean": 1864.1102834746562,
+    "iterations_mean": 34.49166666666667,
+    "residual_rel_median": 6.975980767083811e-07,
+    "residual_rel_max": 1.9009981082048424,
+    "penetration_mm_max": 0.0,
+    "broken": 213,
+    "first_break": 5,
+    "creep_mm_s": 415.36454038231193,
+    "top_drift_xz_mm": null,
+    "status": "complete",
+    "bodies": 61,
+    "triangles": 27568,
+    "constraints": 221,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   }
+  },
+  "apart_mm": [
+   [
+    5.184913506768795,
+    21.47265582368918
+   ],
+   [
+    26.865298091902048,
+    201.1102157709808
+   ],
+   [
+    110.74482005453301,
+    477.0137889407787
+   ],
+   [
+    71.29780784942449,
+    500.6413330459758
+   ]
+  ],
+  "times": [
+   0.25,
+   0.5,
+   1.0,
+   2.0
+  ]
+ },
+ "glass_drop": {
+  "case": {
+   "script": "phase3_glue.py",
+   "config": "configs/phase3_handoff.yaml",
+   "scene": "glass_drop",
+   "solver": "newton"
+  },
+  "runs": {
+   "s0_r0": {
+    "ms_per_step_mean": 311.49077319951175,
+    "iterations_mean": 6.108333333333333,
+    "residual_rel_median": 2.232854512773183e-08,
+    "residual_rel_max": 9.85693099093035e-05,
+    "penetration_mm_max": 0.0,
+    "broken": 22,
+    "first_break": 2,
+    "creep_mm_s": 162.38317628265767,
+    "top_drift_xz_mm": null,
+    "status": "complete",
+    "bodies": 50,
+    "triangles": 3048,
+    "constraints": 90,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s0_r1": {
+    "ms_per_step_mean": 304.9880819993632,
+    "iterations_mean": 6.1125,
+    "residual_rel_median": 2.181412974640159e-08,
+    "residual_rel_max": 9.856930742134234e-05,
+    "penetration_mm_max": 0.0,
+    "broken": 22,
+    "first_break": 2,
+    "creep_mm_s": 162.3837309444823,
+    "top_drift_xz_mm": null,
+    "status": "complete",
+    "bodies": 50,
+    "triangles": 3048,
+    "constraints": 90,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s0_r2": {
+    "ms_per_step_mean": 298.66906237105775,
+    "iterations_mean": 6.1125,
+    "residual_rel_median": 2.1987615358757256e-08,
+    "residual_rel_max": 9.85693171825587e-05,
+    "penetration_mm_max": 0.0,
+    "broken": 22,
+    "first_break": 2,
+    "creep_mm_s": 162.38353761636904,
+    "top_drift_xz_mm": null,
+    "status": "complete",
+    "bodies": 50,
+    "triangles": 3048,
+    "constraints": 90,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s0_r3": {
+    "ms_per_step_mean": 310.58357991272106,
+    "iterations_mean": 6.1125,
+    "residual_rel_median": 2.242418982703135e-08,
+    "residual_rel_max": 9.856931453895352e-05,
+    "penetration_mm_max": 0.0,
+    "broken": 22,
+    "first_break": 2,
+    "creep_mm_s": 162.38324769016282,
+    "top_drift_xz_mm": null,
+    "status": "complete",
+    "bodies": 50,
+    "triangles": 3048,
+    "constraints": 90,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s0_r4": {
+    "ms_per_step_mean": 319.4501380123256,
+    "iterations_mean": 6.1125,
+    "residual_rel_median": 2.2461918359371357e-08,
+    "residual_rel_max": 9.856930673279961e-05,
+    "penetration_mm_max": 0.0,
+    "broken": 22,
+    "first_break": 2,
+    "creep_mm_s": 162.3833160128429,
+    "top_drift_xz_mm": null,
+    "status": "complete",
+    "bodies": 50,
+    "triangles": 3048,
+    "constraints": 90,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s1_r0": {
+    "ms_per_step_mean": 303.0579534455683,
+    "iterations_mean": 6.0875,
+    "residual_rel_median": 2.1945119487227156e-08,
+    "residual_rel_max": 9.662908849379638e-05,
+    "penetration_mm_max": 0.0,
+    "broken": 22,
+    "first_break": 2,
+    "creep_mm_s": 162.33306801756035,
+    "top_drift_xz_mm": null,
+    "status": "complete",
+    "bodies": 50,
+    "triangles": 3048,
+    "constraints": 90,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s2_r0": {
+    "ms_per_step_mean": 303.53369512965094,
+    "iterations_mean": 6.1125,
+    "residual_rel_median": 2.1736958426312044e-08,
+    "residual_rel_max": 9.856931522511169e-05,
+    "penetration_mm_max": 0.0,
+    "broken": 22,
+    "first_break": 2,
+    "creep_mm_s": 162.38318017216523,
+    "top_drift_xz_mm": null,
+    "status": "complete",
+    "bodies": 50,
+    "triangles": 3048,
+    "constraints": 90,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s3_r0": {
+    "ms_per_step_mean": 299.7795617373413,
+    "iterations_mean": 6.108333333333333,
+    "residual_rel_median": 2.2298372370969906e-08,
+    "residual_rel_max": 9.856931350923204e-05,
+    "penetration_mm_max": 0.0,
+    "broken": 22,
+    "first_break": 2,
+    "creep_mm_s": 162.38342405575412,
+    "top_drift_xz_mm": null,
+    "status": "complete",
+    "bodies": 50,
+    "triangles": 3048,
+    "constraints": 90,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s4_r0": {
+    "ms_per_step_mean": 301.48011185428913,
+    "iterations_mean": 6.1125,
+    "residual_rel_median": 2.1539432882022446e-08,
+    "residual_rel_max": 9.856931217844275e-05,
+    "penetration_mm_max": 0.0,
+    "broken": 22,
+    "first_break": 2,
+    "creep_mm_s": 162.38345869234482,
+    "top_drift_xz_mm": null,
+    "status": "complete",
+    "bodies": 50,
+    "triangles": 3048,
+    "constraints": 90,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   }
+  },
+  "apart_mm": [
+   [
+    1.1187354410273938e-07,
+    3.0176532480332827e-05
+   ],
+   [
+    3.507701909202031e-07,
+    0.00012209857337856713
+   ],
+   [
+    3.3654977261085784e-06,
+    0.0001220985734088468
+   ],
+   [
+    1.7875498889537104e-05,
+    0.0001220985734088468
+   ]
+  ],
+  "times": [
+   0.25,
+   0.5,
+   1.0,
+   2.0
+  ]
+ },
+ "slab_break": {
+  "case": {
+   "script": "phase3_glue.py",
+   "config": "configs/phase3_handoff.yaml",
+   "scene": "slab_break",
+   "solver": "newton"
+  },
+  "runs": {
+   "s0_r0": {
+    "ms_per_step_mean": 369.1332150829718,
+    "iterations_mean": 7.575,
+    "residual_rel_median": 2.4446067487314863e-07,
+    "residual_rel_max": 25.14935033408642,
+    "penetration_mm_max": 0.0,
+    "broken": 35,
+    "first_break": 6,
+    "creep_mm_s": 29.547600158476193,
+    "top_drift_xz_mm": null,
+    "status": "complete",
+    "bodies": 43,
+    "triangles": 13440,
+    "constraints": 109,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s0_r1": {
+    "ms_per_step_mean": 366.86928419136774,
+    "iterations_mean": 7.583333333333333,
+    "residual_rel_median": 2.4446018156621847e-07,
+    "residual_rel_max": 25.149350329899015,
+    "penetration_mm_max": 0.0,
+    "broken": 35,
+    "first_break": 6,
+    "creep_mm_s": 29.547600405791734,
+    "top_drift_xz_mm": null,
+    "status": "complete",
+    "bodies": 43,
+    "triangles": 13440,
+    "constraints": 109,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s0_r2": {
+    "ms_per_step_mean": 386.762806229126,
+    "iterations_mean": 7.583333333333333,
+    "residual_rel_median": 2.444670655943063e-07,
+    "residual_rel_max": 25.149350334066852,
+    "penetration_mm_max": 0.0,
+    "broken": 35,
+    "first_break": 6,
+    "creep_mm_s": 29.54759988882135,
+    "top_drift_xz_mm": null,
+    "status": "complete",
+    "bodies": 43,
+    "triangles": 13440,
+    "constraints": 109,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s0_r3": {
+    "ms_per_step_mean": 394.50873377924535,
+    "iterations_mean": 7.604166666666667,
+    "residual_rel_median": 2.444599347548062e-07,
+    "residual_rel_max": 25.149350334093747,
+    "penetration_mm_max": 0.0,
+    "broken": 35,
+    "first_break": 6,
+    "creep_mm_s": 29.547601213377142,
+    "top_drift_xz_mm": null,
+    "status": "complete",
+    "bodies": 43,
+    "triangles": 13440,
+    "constraints": 109,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s0_r4": {
+    "ms_per_step_mean": 373.8922637672052,
+    "iterations_mean": 7.583333333333333,
+    "residual_rel_median": 2.4561565830605955e-07,
+    "residual_rel_max": 25.14935033403609,
+    "penetration_mm_max": 0.0,
+    "broken": 35,
+    "first_break": 6,
+    "creep_mm_s": 29.54759880564484,
+    "top_drift_xz_mm": null,
+    "status": "complete",
+    "bodies": 43,
+    "triangles": 13440,
+    "constraints": 109,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s1_r0": {
+    "ms_per_step_mean": 946.2418735377772,
+    "iterations_mean": 12.491666666666667,
+    "residual_rel_median": 1.5803469800642828e-07,
+    "residual_rel_max": 39.885389628504306,
+    "penetration_mm_max": 0.0,
+    "broken": 42,
+    "first_break": 6,
+    "creep_mm_s": 599.6749385311939,
+    "top_drift_xz_mm": null,
+    "status": "complete",
+    "bodies": 43,
+    "triangles": 14662,
+    "constraints": 125,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s2_r0": {
+    "ms_per_step_mean": 863.2630034211616,
+    "iterations_mean": 8.2,
+    "residual_rel_median": 8.939011463614082e-09,
+    "residual_rel_max": 26.962317970156167,
+    "penetration_mm_max": 0.0,
+    "broken": 43,
+    "first_break": 6,
+    "creep_mm_s": 3.169992489518719,
+    "top_drift_xz_mm": null,
+    "status": "complete",
+    "bodies": 43,
+    "triangles": 14352,
+    "constraints": 123,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s3_r0": {
+    "ms_per_step_mean": 1217.5017127549531,
+    "iterations_mean": 13.0,
+    "residual_rel_median": 1.4498936695249888e-07,
+    "residual_rel_max": 82.19479685824474,
+    "penetration_mm_max": 0.0,
+    "broken": 46,
+    "first_break": 6,
+    "creep_mm_s": 18.87154926318971,
+    "top_drift_xz_mm": null,
+    "status": "complete",
+    "bodies": 43,
+    "triangles": 14154,
+    "constraints": 120,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s4_r0": {
+    "ms_per_step_mean": 949.2117546037965,
+    "iterations_mean": 9.8625,
+    "residual_rel_median": 3.049396600498974e-07,
+    "residual_rel_max": 35.89968118478155,
+    "penetration_mm_max": 0.0,
+    "broken": 54,
+    "first_break": 6,
+    "creep_mm_s": 12.088980314298762,
+    "top_drift_xz_mm": null,
+    "status": "complete",
+    "bodies": 43,
+    "triangles": 14232,
+    "constraints": 125,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   }
+  },
+  "apart_mm": [
+   [
+    2.193417065232883e-09,
+    4.323988356934945e-09
+   ],
+   [
+    7.907748188158182e-08,
+    2.7302185064800273e-05
+   ],
+   [
+    1.6276759981789715e-07,
+    3.252911810425831e-05
+   ],
+   [
+    8.156663838371e-08,
+    3.2529118096661356e-05
+   ]
+  ],
+  "times": [
+   0.25,
+   0.5,
+   1.0,
+   2.0
+  ]
+ },
+ "pile50_newton": {
+  "case": {
+   "script": "phase1_reference.py",
+   "config": "configs/phase3_stacks.yaml",
+   "scene": "pile50",
+   "solver": "newton"
+  },
+  "runs": {
+   "s0_r0": {
+    "ms_per_step_mean": 651.3747990744984,
+    "iterations_mean": 18.958333333333332,
+    "residual_rel_median": 3.538058849330509e-08,
+    "residual_rel_max": 1.4925523644870353,
+    "penetration_mm_max": 0.0,
+    "broken": null,
+    "first_break": null,
+    "creep_mm_s": 4.236102957624574,
+    "top_drift_xz_mm": null,
+    "status": "complete",
+    "bodies": 50,
+    "triangles": 18874,
+    "constraints": 0,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s0_r1": {
+    "ms_per_step_mean": 691.0215221959637,
+    "iterations_mean": 18.675,
+    "residual_rel_median": 3.98631437038659e-08,
+    "residual_rel_max": 1.4925608719278818,
+    "penetration_mm_max": 0.0,
+    "broken": null,
+    "first_break": null,
+    "creep_mm_s": 4.236104884414435,
+    "top_drift_xz_mm": null,
+    "status": "complete",
+    "bodies": 50,
+    "triangles": 18874,
+    "constraints": 0,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s0_r2": {
+    "ms_per_step_mean": 728.1796332205582,
+    "iterations_mean": 18.991666666666667,
+    "residual_rel_median": 3.64005912724455e-08,
+    "residual_rel_max": 1.4925925106394025,
+    "penetration_mm_max": 0.0,
+    "broken": null,
+    "first_break": null,
+    "creep_mm_s": 4.236102724229612,
+    "top_drift_xz_mm": null,
+    "status": "complete",
+    "bodies": 50,
+    "triangles": 18874,
+    "constraints": 0,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s0_r3": {
+    "ms_per_step_mean": 652.6477861785679,
+    "iterations_mean": 18.85,
+    "residual_rel_median": 3.951476368801475e-08,
+    "residual_rel_max": 1.4925693052821307,
+    "penetration_mm_max": 0.0,
+    "broken": null,
+    "first_break": null,
+    "creep_mm_s": 4.236067492846079,
+    "top_drift_xz_mm": null,
+    "status": "complete",
+    "bodies": 50,
+    "triangles": 18874,
+    "constraints": 0,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s0_r4": {
+    "ms_per_step_mean": 683.084174245899,
+    "iterations_mean": 18.95,
+    "residual_rel_median": 4.287100540872633e-08,
+    "residual_rel_max": 1.4925839114242125,
+    "penetration_mm_max": 0.0,
+    "broken": null,
+    "first_break": null,
+    "creep_mm_s": 4.23610481459533,
+    "top_drift_xz_mm": null,
+    "status": "complete",
+    "bodies": 50,
+    "triangles": 18874,
+    "constraints": 0,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s1_r0": {
+    "ms_per_step_mean": 621.8746595002206,
+    "iterations_mean": 17.608333333333334,
+    "residual_rel_median": 7.100925281630051e-08,
+    "residual_rel_max": 0.6419372435372269,
+    "penetration_mm_max": 0.0,
+    "broken": null,
+    "first_break": null,
+    "creep_mm_s": 231.4525642994614,
+    "top_drift_xz_mm": null,
+    "status": "complete",
+    "bodies": 50,
+    "triangles": 18938,
+    "constraints": 0,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s2_r0": {
+    "ms_per_step_mean": 788.2054271374727,
+    "iterations_mean": 23.770833333333332,
+    "residual_rel_median": 1.222134311931161e-08,
+    "residual_rel_max": 0.5103544435233593,
+    "penetration_mm_max": 0.0,
+    "broken": null,
+    "first_break": null,
+    "creep_mm_s": 2.6320964736094123,
+    "top_drift_xz_mm": null,
+    "status": "complete",
+    "bodies": 50,
+    "triangles": 21238,
+    "constraints": 0,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s3_r0": {
+    "ms_per_step_mean": 900.8807826000217,
+    "iterations_mean": 24.3125,
+    "residual_rel_median": 6.778223414153933e-08,
+    "residual_rel_max": 0.99532656692815,
+    "penetration_mm_max": 0.0,
+    "broken": null,
+    "first_break": null,
+    "creep_mm_s": 122.0916181088911,
+    "top_drift_xz_mm": null,
+    "status": "complete",
+    "bodies": 50,
+    "triangles": 19354,
+    "constraints": 0,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s4_r0": {
+    "ms_per_step_mean": 594.8379455458659,
+    "iterations_mean": 16.708333333333332,
+    "residual_rel_median": 5.303142944265259e-08,
+    "residual_rel_max": 6.259190758985402,
+    "penetration_mm_max": 0.0,
+    "broken": null,
+    "first_break": null,
+    "creep_mm_s": 2.2043279205739292,
+    "top_drift_xz_mm": null,
+    "status": "complete",
+    "bodies": 50,
+    "triangles": 19482,
+    "constraints": 0,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   }
+  },
+  "apart_mm": [
+   [
+    3.469446951953614e-15,
+    0.00045573741587873553
+   ],
+   [
+    6.834360158462494e-06,
+    0.014259753280317769
+   ],
+   [
+    6.331109776376001e-05,
+    1.379511965452248
+   ],
+   [
+    6.331113911296781e-05,
+    1.37951197243745
+   ]
+  ],
+  "times": [
+   0.25,
+   0.5,
+   1.0,
+   2.0
+  ]
+ },
+ "pile50_hybrid": {
+  "case": {
+   "script": "phase1_reference.py",
+   "config": "configs/phase3_stacks.yaml",
+   "scene": "pile50",
+   "solver": "g5_h10"
+  },
+  "runs": {
+   "s0_r0": {
+    "ms_per_step_mean": 455.1842460627692,
+    "iterations_mean": 23.5375,
+    "residual_rel_median": 7.177489631119525e-08,
+    "residual_rel_max": 9.480396633246654,
+    "penetration_mm_max": 0.0,
+    "broken": null,
+    "first_break": null,
+    "creep_mm_s": 3.7658108989315275,
+    "top_drift_xz_mm": null,
+    "status": "complete",
+    "bodies": 50,
+    "triangles": 18874,
+    "constraints": 0,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s0_r1": {
+    "ms_per_step_mean": 484.47803038755717,
+    "iterations_mean": 23.633333333333333,
+    "residual_rel_median": 1.871358325757628e-07,
+    "residual_rel_max": 13.722191247949054,
+    "penetration_mm_max": 0.0,
+    "broken": null,
+    "first_break": null,
+    "creep_mm_s": 37.83643890332407,
+    "top_drift_xz_mm": null,
+    "status": "complete",
+    "bodies": 50,
+    "triangles": 18874,
+    "constraints": 0,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s0_r2": {
+    "ms_per_step_mean": 443.3551585087116,
+    "iterations_mean": 23.479166666666668,
+    "residual_rel_median": 7.087727046814902e-08,
+    "residual_rel_max": 6.410379011799997,
+    "penetration_mm_max": 0.0,
+    "broken": null,
+    "first_break": null,
+    "creep_mm_s": 3.780744502271264,
+    "top_drift_xz_mm": null,
+    "status": "complete",
+    "bodies": 50,
+    "triangles": 18874,
+    "constraints": 0,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s0_r3": {
+    "ms_per_step_mean": 488.966968108798,
+    "iterations_mean": 23.975,
+    "residual_rel_median": 1.3559432304171348e-07,
+    "residual_rel_max": 13.118971107784517,
+    "penetration_mm_max": 0.0,
+    "broken": null,
+    "first_break": null,
+    "creep_mm_s": 3.7933486155966296,
+    "top_drift_xz_mm": null,
+    "status": "complete",
+    "bodies": 50,
+    "triangles": 18874,
+    "constraints": 0,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s0_r4": {
+    "ms_per_step_mean": 521.5911057701912,
+    "iterations_mean": 23.9125,
+    "residual_rel_median": 1.3590191913995961e-07,
+    "residual_rel_max": 12.618749919024076,
+    "penetration_mm_max": 0.0,
+    "broken": null,
+    "first_break": null,
+    "creep_mm_s": 4.204228920413173,
+    "top_drift_xz_mm": null,
+    "status": "complete",
+    "bodies": 50,
+    "triangles": 18874,
+    "constraints": 0,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s1_r0": {
+    "ms_per_step_mean": 479.4656409340556,
+    "iterations_mean": 23.729166666666668,
+    "residual_rel_median": 1.9428574165045662e-07,
+    "residual_rel_max": 8.45482964748012,
+    "penetration_mm_max": 0.0,
+    "broken": null,
+    "first_break": null,
+    "creep_mm_s": 3.1443958215489354,
+    "top_drift_xz_mm": null,
+    "status": "complete",
+    "bodies": 50,
+    "triangles": 18938,
+    "constraints": 0,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s2_r0": {
+    "ms_per_step_mean": 523.3879041797991,
+    "iterations_mean": 23.8,
+    "residual_rel_median": 5.414930227240306e-08,
+    "residual_rel_max": 21.16108419868002,
+    "penetration_mm_max": 0.0,
+    "broken": null,
+    "first_break": null,
+    "creep_mm_s": 488.89476561420804,
+    "top_drift_xz_mm": null,
+    "status": "complete",
+    "bodies": 50,
+    "triangles": 21238,
+    "constraints": 0,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s3_r0": {
+    "ms_per_step_mean": 435.74598215103225,
+    "iterations_mean": 23.2625,
+    "residual_rel_median": 1.1604897696601384e-07,
+    "residual_rel_max": 10.673305632817367,
+    "penetration_mm_max": 0.0,
+    "broken": null,
+    "first_break": null,
+    "creep_mm_s": 5.963637540673447,
+    "top_drift_xz_mm": null,
+    "status": "complete",
+    "bodies": 50,
+    "triangles": 19354,
+    "constraints": 0,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s4_r0": {
+    "ms_per_step_mean": 416.39788842864317,
+    "iterations_mean": 23.05,
+    "residual_rel_median": 3.8653092743344546e-08,
+    "residual_rel_max": 11.975227071552483,
+    "penetration_mm_max": 0.0,
+    "broken": null,
+    "first_break": null,
+    "creep_mm_s": 1.8921913062523799,
+    "top_drift_xz_mm": null,
+    "status": "complete",
+    "bodies": 50,
+    "triangles": 19482,
+    "constraints": 0,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   }
+  },
+  "apart_mm": [
+   [
+    0.000223652967516314,
+    0.5925196594220487
+   ],
+   [
+    6.84494221276425,
+    96.17500403439271
+   ],
+   [
+    7.23292951345572,
+    174.4306091959337
+   ],
+   [
+    7.233616687834375,
+    174.43060600538314
+   ]
+  ],
+  "times": [
+   0.25,
+   0.5,
+   1.0,
+   2.0
+  ]
+ },
+ "stack20_newton": {
+  "case": {
+   "script": "phase1_reference.py",
+   "config": "configs/phase3_stacks.yaml",
+   "scene": "stack20",
+   "solver": "newton",
+   "seeds": false
+  },
+  "runs": {
+   "s0_r0": {
+    "ms_per_step_mean": 406.96392235477106,
+    "iterations_mean": 4.608333333333333,
+    "residual_rel_median": 4.3909158777439133e-07,
+    "residual_rel_max": 3.302375768495435e-06,
+    "penetration_mm_max": 0.0,
+    "broken": null,
+    "first_break": null,
+    "creep_mm_s": 0.5252172655347339,
+    "top_drift_xz_mm": 0.12090936838577979,
+    "status": "complete",
+    "bodies": 20,
+    "triangles": 7680,
+    "constraints": 0,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s0_r1": {
+    "ms_per_step_mean": 433.0838865453188,
+    "iterations_mean": 3.870833333333333,
+    "residual_rel_median": 5.850093228970886e-07,
+    "residual_rel_max": 3.355706485178837e-06,
+    "penetration_mm_max": 0.0,
+    "broken": null,
+    "first_break": null,
+    "creep_mm_s": 0.7575674048591938,
+    "top_drift_xz_mm": 0.5796678222340889,
+    "status": "complete",
+    "bodies": 20,
+    "triangles": 7680,
+    "constraints": 0,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s0_r2": {
+    "ms_per_step_mean": 416.5246828083279,
+    "iterations_mean": 3.8291666666666666,
+    "residual_rel_median": 5.779768328263631e-07,
+    "residual_rel_max": 3.1721233971275515e-06,
+    "penetration_mm_max": 0.0,
+    "broken": null,
+    "first_break": null,
+    "creep_mm_s": 0.7576520592080613,
+    "top_drift_xz_mm": 0.5796506311526718,
+    "status": "complete",
+    "bodies": 20,
+    "triangles": 7680,
+    "constraints": 0,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s0_r3": {
+    "ms_per_step_mean": 418.9392054462587,
+    "iterations_mean": 3.8583333333333334,
+    "residual_rel_median": 5.809604684097883e-07,
+    "residual_rel_max": 3.3475837721072953e-06,
+    "penetration_mm_max": 0.0,
+    "broken": null,
+    "first_break": null,
+    "creep_mm_s": 0.7576742172238234,
+    "top_drift_xz_mm": 0.5797191693706528,
+    "status": "complete",
+    "bodies": 20,
+    "triangles": 7680,
+    "constraints": 0,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s0_r4": {
+    "ms_per_step_mean": 427.2093015545276,
+    "iterations_mean": 3.908333333333333,
+    "residual_rel_median": 5.825178360774614e-07,
+    "residual_rel_max": 3.1566580577354914e-06,
+    "penetration_mm_max": 0.0,
+    "broken": null,
+    "first_break": null,
+    "creep_mm_s": 0.7576299392752271,
+    "top_drift_xz_mm": 0.5796963296136611,
+    "status": "complete",
+    "bodies": 20,
+    "triangles": 7680,
+    "constraints": 0,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   }
+  },
+  "apart_mm": [
+   [
+    0.022109624516304428,
+    0.5487550086385119
+   ],
+   [
+    0.016768725607949224,
+    0.5225195084531016
+   ],
+   [
+    0.019423484482027104,
+    0.6207038855617545
+   ],
+   [
+    0.40906488675385594,
+    0.8257723429285968
+   ]
+  ],
+  "times": [
+   0.25,
+   0.5,
+   1.0,
+   2.0
+  ]
+ },
+ "stack20_hybrid": {
+  "case": {
+   "script": "phase1_reference.py",
+   "config": "configs/phase3_stacks.yaml",
+   "scene": "stack20",
+   "solver": "g5_h10",
+   "seeds": false
+  },
+  "runs": {
+   "s0_r0": {
+    "ms_per_step_mean": 488.48796385785437,
+    "iterations_mean": 22.883333333333333,
+    "residual_rel_median": 3.2546900663561374e-07,
+    "residual_rel_max": 56.12869217968683,
+    "penetration_mm_max": 0.0,
+    "broken": null,
+    "first_break": null,
+    "creep_mm_s": 3.289597013409349,
+    "top_drift_xz_mm": 2.12251325368016,
+    "status": "complete",
+    "bodies": 20,
+    "triangles": 7680,
+    "constraints": 0,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s0_r1": {
+    "ms_per_step_mean": 570.0838966875988,
+    "iterations_mean": 23.329166666666666,
+    "residual_rel_median": 2.7457063055438387e-07,
+    "residual_rel_max": 93.9630607073071,
+    "penetration_mm_max": 0.0,
+    "broken": null,
+    "first_break": null,
+    "creep_mm_s": 14.907396370139587,
+    "top_drift_xz_mm": 6.166376176659125,
+    "status": "complete",
+    "bodies": 20,
+    "triangles": 7680,
+    "constraints": 0,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s0_r2": {
+    "ms_per_step_mean": 499.5237549207256,
+    "iterations_mean": 23.258333333333333,
+    "residual_rel_median": 2.9953584027639923e-07,
+    "residual_rel_max": 81.13624624608285,
+    "penetration_mm_max": 0.0,
+    "broken": null,
+    "first_break": null,
+    "creep_mm_s": 8.459614154869993,
+    "top_drift_xz_mm": 4.351056259748642,
+    "status": "complete",
+    "bodies": 20,
+    "triangles": 7680,
+    "constraints": 0,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s0_r3": {
+    "ms_per_step_mean": 504.3001509373426,
+    "iterations_mean": 23.029166666666665,
+    "residual_rel_median": 3.233582710220047e-07,
+    "residual_rel_max": 43.20613471952117,
+    "penetration_mm_max": 0.0,
+    "broken": null,
+    "first_break": null,
+    "creep_mm_s": 7.6815611685768825,
+    "top_drift_xz_mm": 4.668139135233622,
+    "status": "complete",
+    "bodies": 20,
+    "triangles": 7680,
+    "constraints": 0,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   },
+   "s0_r4": {
+    "ms_per_step_mean": 515.5369227374346,
+    "iterations_mean": 22.829166666666666,
+    "residual_rel_median": 3.552227204876218e-07,
+    "residual_rel_max": 54.35341463781972,
+    "penetration_mm_max": 0.0,
+    "broken": null,
+    "first_break": null,
+    "creep_mm_s": 3.5076739616206782,
+    "top_drift_xz_mm": 2.2850405795341806,
+    "status": "complete",
+    "bodies": 20,
+    "triangles": 7680,
+    "constraints": 0,
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU"
+   }
+  },
+  "apart_mm": [
+   [
+    1.6892342148697854,
+    8.747820313157112
+   ],
+   [
+    1.1671888071510201,
+    5.515470005040515
+   ],
+   [
+    1.0081853931380185,
+    6.215246003274082
+   ],
+   [
+    1.2309390300979146,
+    5.4006860482134575
+   ]
+  ],
+  "times": [
+   0.25,
+   0.5,
+   1.0,
+   2.0
+  ]
+ }
+}

@@ -1360,3 +1360,24 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   T); joints and gears do not break on impact; the network has no input for animated bodies or impact.
 - Tests: `tests/test_impact.py` (5), `tests/test_animation.py` (6).
 - Full suite with the impact rule and animated bodies (smooth force limit): 156 passed (2,172 s).
+
+## 2026-12-14 · Phase 3 · Seeds and run-to-run variation
+- `configs/phase3_variation.yaml`, `experiments/phase3_variation.py` → `results/2026-12-14_phase3_variation/`
+  (`summary.md`, `metrics.json`). 55 runs, all complete, zero penetration in every one. Seeds 0 to 4 and 5
+  runs of seed 0 per case (stack20: repeats only, it has no seed). RTX 4000 Ada Laptop 12 GB, dt 1/120,
+  contact stiffness 1e6; body, triangle and constraint counts per case in `summary.md`. No videos (`--no-video`).
+- Same seed run 5 times (mean ± sd; largest body distance from the first run at 2 s):
+  wall_break newton 1957 ± 244 ms/step, 209 ± 4 broken (202 to 213), 501 mm ·
+  glass_drop newton 309 ± 7, 22 broken every time, 1e-4 mm · slab_break newton 378 ± 11, 35 every time, 3e-5 mm ·
+  pile50 newton 681 ± 28, 1.4 mm · pile50 g5_h10 479 ± 27, 174 mm ·
+  stack20 newton 421 ± 9, 0.8 mm, top drift 0.49 ± 0.18 mm · stack20 g5_h10 516 ± 29, 5.4 mm, top drift 3.9 ± 1.5 mm.
+- Over 5 seeds: wall_break 1975 ± 124 ms/step, 203 ± 11 broken (188 to 213) · slab_break 869 ± 277 ms/step
+  (369 to 1218), 44 ± 6 broken (35 to 54) · pile50 newton 711 ± 116 ms/step, 20.3 ± 3.2 iterations ·
+  pile50 g5_h10 462 ± 37 ms/step, 23.5 ± 0.3 iterations. glass_drop gives the same result for every seed
+  (22 broken, 162.4 mm/s): the seed does not change that scene, so its "5 seeds" column is 5 more repeats.
+- Reading: the glass and slab repeat to within rounding; the wall does not (bodies end up to 0.5 m apart
+  between identical runs, broken count varies by 11), so single-run wall numbers carry about ± 4 bonds and
+  ± 12 % time. Cause of the wall's run-to-run difference not investigated. The hybrid is less repeatable than
+  Newton on the same scene (pile 174 mm against 1.4 mm; stack top drift 8 times larger). The hybrid's time
+  advantage on pile50 holds over seeds (462 ± 37 against 711 ± 116 ms/step); on stack20 it is slower than Newton.
+  Slab seed 0, the one in the boundary report, is the cheapest and least broken of the five seeds.
