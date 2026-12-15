@@ -36,7 +36,9 @@ for prim in geo.prims():
     if not isinstance(prim, hou.PackedPrim):
         continue
     point = prim.vertex(0).point()
-    name = prim.attribValue(prim_name) if prim_name is not None else point.attribValue(point_name)
+    name = prim.attribValue(prim_name) if prim_name is not None else ""
+    if not name and point_name is not None:      # Assemble names the packed points, Pack by name the primitives
+        name = point.attribValue(point_name)
     b = index.get(name)
     if b is None:
         missing += 1

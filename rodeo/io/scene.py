@@ -1,0 +1,136 @@
+"""Scene files written by a DCC (Houdini first: tools/houdini/rodeo_scene.py) and read by the solver.
+
+One `.npz`, plain arrays (B pieces, N points, F triangles, K constraints):
+
+    names (B,) str            piece names (the packed primitives' `name`)
+    points (N,3) float64      world positions at the start frame
+    triangles (F,3) int64     indices into `points`, outward winding
+    point_piece (N,) int64    piece of each point
+    active (B,) int           0: the piece does not move (Houdini's `active`)
+    density (B,) float64      kg/m³
+    v, w (B,3) float64        initial linear and angular velocity (Houdini's `v`, `w`)
+    c_a, c_b (K,) int64       pieces of each constraint; −1: the world
+    c_point (K,3) float64     where the constraint holds (the middle of its two anchors)
+    c_name (K,) str           `constraint_name` (only "Glue" is read so far)
+    c_strength (K,) float64   the `strength` primitive attribute: a multiplier, −1 = unbreakable; nan = absent
+    c_area (K,) float64       the `area` primitive attribute [m²]; nan = absent
+    fps () float64
+
+Up is +y, metres, kilograms, seconds.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+import numpy as np
+
+KEYS = ("names", "points", "triangles", "point_piece", "active", "density", "v", "w",
+        "c_a", "c_b", "c_point", "c_name", "c_strength", "c_area", "fps")
+
+
+def save_scene(path, **arrays) -> Path:
+    missing = [k for k in KEYS if k not in arrays]
+    if missing:
+        raise ValueError(f"scene is missing {missing}")
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(path, **{k: np.asarray(arrays[k]) for k in KEYS})
+    return path
+
+
+def load_scene(path) -> dict:
+    with np.load(path, allow_pickle=False) as f:
+        missing = [k for k in KEYS if k not in f.files]
+        if missing:
+            raise ValueError(f"{path}: not a scene file, missing {missing}")
+        scene = {k: f[k] for k in KEYS}
+    b, n = len(scene["names"]), len(scene["points"])
+    if len(set(map(str, scene["names"]))) != b:
+        raise ValueError("piece names are not unique")
+    if scene["point_piece"].shape != (n,) or (b and not (0 <= scene["point_piece"].min() and scene["point_piece"].max() < b)):
+        raise ValueError("point_piece does not match names and points")
+    if len(scene["triangles"]) and scene["triangles"].max() >= n:
+        raise ValueError("a triangle refers to a point that is not there")
+    if len(scene["c_a"]) and (scene["c_a"].min() < 0 or max(scene["c_a"].max(), scene["c_b"].max()) >= b):
+        raise ValueError("a constraint refers to a piece that is not there")
+    return scene
+
+
+def piece_meshes(scene) -> list:
+    """[(vertices (n,3), triangles (f,3) local indices)] per piece."""
+    pp, tri = scene["point_piece"], scene["triangles"]
+    tri_piece = pp[tri[:, 0]]
+    if not (pp[tri] == tri_piece[:, None]).all():
+        raise ValueError("a triangle joins points of two pieces")
+    local = np.zeros(len(pp), np.int64)
+    out = []
+    for b in range(len(scene["names"])):
+        ids = np.flatnonzero(pp == b)
+        local[ids] = np.arange(len(ids))
+        out.append((scene["points"][ids].astype(np.float64), local[tri[tri_piece == b]]))
+    return out
+
+
+def inset(vertices: np.ndarray, triangles: np.ndarray, distance: float) -> np.ndarray:
+    """Move every vertex so that each of its faces' planes moves inward by `distance` (exact for a convex piece;
+    a vertex inside a flat face moves straight along the normal). Fractured pieces touch; contact here needs a
+    gap of at least twice the contact radius between surfaces at the start."""
+    if distance <= 0:
+        return np.asarray(vertices, np.float64).copy()
+    v = np.asarray(vertices, np.float64)
+    n = np.cross(v[triangles[:, 1]] - v[triangles[:, 0]], v[triangles[:, 2]] - v[triangles[:, 0]])
+    length = np.linalg.norm(n, axis=1)
+    keep = length > 1e-14 * max(1.0, float(length.max(initial=0.0)))
+    n = n[keep] / length[keep, None]
+    faces = triangles[keep]
+    out = v.copy()
+    incident = [[] for _ in range(len(v))]
+    for f, tri in enumerate(faces):
+        for i in tri:
+            incident[i].append(f)
+    for i, fs in enumerate(incident):
+        if not fs:
+            continue
+        normals = np.unique(np.round(n[fs], 6), axis=0)
+        # the smallest move that shifts every incident plane by `distance`
+        out[i] = v[i] + np.linalg.lstsq(normals, -distance * np.ones(len(normals)), rcond=1e-6)[0]
+    return out
+
+
+def glue_columns(scene, volumes, *, stiffness_per_area: float, strength_per_area: float = np.inf,
+                 damping: float = 0.0, impact_strength_per_area: float = np.inf, half_life: float = np.inf,
+                 propagation_rate: float = 0.0) -> dict | None:
+    """The scene's glue constraints as the per-constraint lists `rodeo.scenes.fracture.build_constraints` takes
+    (None without glue). Stiffness and strength are per area as in the Phase 3 scenes.
+
+    Area of a constraint: its `area` attribute, else the smaller piece's volume^(2/3) shared among the
+    constraints of that pair of pieces (our rule: a Houdini constraint network carries no area).
+    Strength: `strength_per_area` × area × the `strength` attribute (absent: 1; negative: unbreakable, as in
+    Houdini)."""
+    from ..scenes.fracture import COLUMNS
+
+    name = np.char.lower(scene["c_name"].astype(str))
+    rows = np.flatnonzero((name == "glue") | (name == ""))
+    if not len(rows):
+        return None
+    a, b = scene["c_a"][rows], scene["c_b"][rows]
+    volumes = np.asarray(volumes, np.float64)
+    face = np.where(b >= 0, np.minimum(volumes[a], volumes[np.maximum(b, 0)]), volumes[a]) ** (2.0 / 3.0)
+    pair = np.stack([np.minimum(a, b), np.maximum(a, b)], 1)
+    _, inverse, count = np.unique(pair, axis=0, return_inverse=True, return_counts=True)
+    area = np.where(np.isnan(scene["c_area"][rows]), face / count[inverse.reshape(-1)], scene["c_area"][rows])
+    factor = np.nan_to_num(scene["c_strength"][rows], nan=1.0)
+    factor = np.where(factor < 0, np.inf, factor)
+    with np.errstate(invalid="ignore"):
+        strength = np.where(np.isinf(factor) | np.isinf(strength_per_area), np.inf, strength_per_area * area * factor)
+        blow = np.where(np.isinf(factor) | np.isinf(impact_strength_per_area), np.inf,
+                        impact_strength_per_area * area * factor)
+    r2 = area / np.pi
+    k = len(rows)
+    columns = {key: [default] * k for key, default in COLUMNS.items()}
+    columns.update(stiffness=list(stiffness_per_area * area), rest=[0.0] * k, damping=[float(damping)] * k,
+                   rot_stiffness=list(stiffness_per_area * area * r2 / 4), strength=list(strength),
+                   rot_strength=list(strength * np.sqrt(r2) / 2), impact_strength=list(blow),
+                   half_life=[float(half_life)] * k, propagation_rate=[float(propagation_rate)] * k)
+    points = [p for p in scene["c_point"][rows].astype(np.float64)]
+    return {"a": [int(i) for i in a], "b": [int(i) for i in b], "points_a": points, "points_b": points, **columns}

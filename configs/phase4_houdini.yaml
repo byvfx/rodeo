@@ -1,0 +1,27 @@
+# Phase 4: defaults of the Houdini bridge (tools/houdini/solve_scene.py). The scene itself (pieces, constraints,
+# frame rate) comes from the scene file Houdini writes; anything here can be overridden by the node's options.
+name: phase4_houdini
+seed: 0
+fps: 120                 # solver steps per second; the scene's frame rate must divide it (24 → 5 substeps)
+frames: 48               # frames to simulate after the start frame
+gravity: 9.81
+kappa: 1.0e8             # orthogonality stiffness [Pa]
+contact:                 # as in Phase 3 (configs/phase3_glue.yaml)
+  radius: 0.002
+  stiffness: 1.0e6
+  friction: 0.6
+  query_radius: 0.01
+  dat_gamma: 0.85
+  ee_mollifier: 1.0e-3
+lagged_friction: true
+ground: 0.0              # height of the ground plane; null: none
+inset: 0.0025            # every piece is shrunk by this for the simulation: fractured pieces touch, contact needs a gap
+max_edge: 0.04           # surfaces are subdivided to this edge length for contact; null: as they come
+glue:
+  stiffness_per_area: 2.0e8      # N/m³
+  strength_per_area: 2.0e4       # Pa, times the constraint's `strength` attribute; .inf: never breaks
+solver: newton
+solvers:
+  newton: {kind: newton, max_iters: 300, rel_tol: 1.0e-6}
+  hybrid: {kind: hybrid, weights: results/2026-12-13_phase3_body_gnn/glue5/weights.pt, scale_by: island,
+           network_iters: 20, inner: cg, cg_iters: 30, cg_tol: 1.0e-2, max_iters: 10, rel_tol: 1.0e-6}

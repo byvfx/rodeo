@@ -1,0 +1,131 @@
+"""Solve a scene file from Houdini and write the rollout Houdini reads back (runs in the solver's environment).
+
+    tools/wsl/py.sh tools/houdini/solve_scene.py <scene.npz> <rollout.npz> [--config configs/phase4_houdini.yaml]
+        [--frames N] [--solver newton|hybrid] [--set glue.strength_per_area=1e4 ...] [--deterministic]
+
+Writes the rollout (`rodeo.io.export.save_rollout`, one stored frame per scene frame, pieces named as in the
+scene) and `<rollout>.json` with the run's metrics. Exit code 1 when the run does not complete.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import torch
+import yaml
+
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO))
+sys.path.insert(0, str(REPO / "experiments"))
+
+from phase1_reference import make_solver, rollout_metrics  # noqa: E402
+from rodeo.abd.bodies import AffineBodies  # noqa: E402
+from rodeo.abd.energy_orth import orth_residual  # noqa: E402
+from rodeo.contact.nedo_bridge import ContactParams  # noqa: E402
+from rodeo.io import scene as S  # noqa: E402
+from rodeo.io.export import save_rollout  # noqa: E402
+from rodeo.scenes.fracture import build_constraints  # noqa: E402
+from rodeo.scenes.primitives import refine  # noqa: E402
+from rodeo.solvers.common import set_deterministic  # noqa: E402
+from rodeo.solvers.problem import AbdParams, AbdProblem  # noqa: E402
+from rodeo.solvers.simulate import simulate  # noqa: E402
+
+
+def override(cfg: dict, items) -> None:
+    for item in items or ():
+        key, value = item.split("=", 1)
+        node = cfg
+        *path, last = key.split(".")
+        for part in path:
+            node = node.setdefault(part, {})
+        node[last] = yaml.safe_load(value)
+
+
+def build(scene: dict, cfg: dict):
+    """(bodies, q0, v0, constraint set or None, steps per frame) from a scene and the bridge settings."""
+    substeps = float(cfg["fps"]) / float(scene["fps"])
+    if abs(substeps - round(substeps)) > 1e-6 or substeps < 1:
+        raise ValueError(f"the scene's {float(scene['fps'])} fps does not divide the solver's {cfg['fps']} steps per second")
+    meshes = []
+    for v, f in S.piece_meshes(scene):
+        if not len(f):
+            raise ValueError("a piece has no triangles")
+        meshes.append(refine(S.inset(v, f, float(cfg.get("inset") or 0.0)), f, cfg.get("max_edge")))
+    bodies, q0 = AffineBodies.from_meshes(meshes, density=[float(d) for d in scene["density"]],
+                                          static=scene["active"] == 0, device="cuda", dtype=torch.float64)
+    if float(bodies.volume.min()) <= 0:
+        raise ValueError("a piece has no volume, or its faces point inward")
+    v0 = torch.zeros_like(q0)
+    v0[:, 0] = torch.as_tensor(scene["v"], dtype=q0.dtype, device=q0.device)
+    w = torch.as_tensor(scene["w"], dtype=q0.dtype, device=q0.device)
+    v0[:, 1:] = torch.linalg.cross(w[:, None, :], q0[:, 1:], dim=2)       # dA/dt = [ω]× A
+    glue = {k: float(v) for k, v in (cfg.get("glue") or {}).items()}
+    columns = S.glue_columns(scene, bodies.volume.cpu().numpy(), **glue) if glue else None
+    cs = build_constraints(q0, [columns]) if columns else None
+    return bodies, q0, v0, cs, int(round(substeps))
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("scene")
+    ap.add_argument("rollout")
+    ap.add_argument("--config", default=str(REPO / "configs/phase4_houdini.yaml"))
+    ap.add_argument("--frames", type=int, default=None)
+    ap.add_argument("--solver", default=None)
+    ap.add_argument("--set", action="append", default=[], help="override a setting: key.sub=value")
+    ap.add_argument("--deterministic", action="store_true")
+    args = ap.parse_args(argv)
+    cfg = yaml.safe_load(Path(args.config).read_text())
+    override(cfg, args.set)
+    if args.frames is not None:
+        cfg["frames"] = args.frames
+    name = args.solver or cfg["solver"]
+    set_deterministic(args.deterministic)
+    torch.manual_seed(cfg["seed"])
+    np.random.seed(cfg["seed"])
+
+    scene = S.load_scene(args.scene)
+    bodies, q0, v0, cs, substeps = build(scene, cfg)
+    dt = 1.0 / float(cfg["fps"])
+    contact = ContactParams(**{k: float(v) for k, v in cfg["contact"].items()},
+                            ground_y=None if cfg.get("ground") is None else float(cfg["ground"]))
+    params = AbdParams(dt=dt, gravity=float(cfg["gravity"]), kappa=float(cfg["kappa"]),
+                       lagged_friction=bool(cfg["lagged_friction"]), contact=contact)
+    problem = AbdProblem(bodies, q0, params, cs)
+    solve, kw, _ = make_solver(dict(cfg["solvers"][name]), problem, cfg)
+    steps = int(cfg["frames"]) * substeps
+    print(f"{bodies.num_bodies} pieces, {len(bodies.faces)} triangles, {len(cs) if cs is not None else 0} constraints, "
+          f"{steps} steps ({substeps} per frame), solver {name}", flush=True)
+
+    def stop_if(q):
+        if float(orth_residual(q).max()) > 5.0:
+            return "deformed (orth > 5)"
+        if float(q[:, 0].abs().max()) > 1000.0:
+            return "flew away"
+        return None
+
+    def on_step(step, q, log):
+        if (step + 1) % substeps == 0:
+            print(f"frame {(step + 1) // substeps}/{cfg['frames']}", flush=True)
+
+    out = simulate(problem, q0, steps, solve, v0=v0, keep_logs_every=0, on_step=on_step, stop_if=stop_if, **kw)
+    names = [str(n) for n in scene["names"]]
+    save_rollout(args.rollout, bodies, out.q, dt, stride=substeps, names=names,
+                 meta={"scene": str(args.scene), "solver": name})
+    m = rollout_metrics(bodies, out, dt, {}, problem)
+    m.update({"pieces": bodies.num_bodies, "triangles": int(len(bodies.faces)),
+              "constraints": len(cs) if cs is not None else 0,
+              "broken": int(problem.counters.get("broken", 0)), "dt": dt, "steps": steps, "substeps": substeps,
+              "solver": name, "gpu": torch.cuda.get_device_name(0), "seed": cfg["seed"],
+              "deterministic": args.deterministic, "settings": cfg})
+    Path(str(args.rollout) + ".json").write_text(json.dumps(m, indent=1, default=str))
+    print(f"{out.status}: {m['ms_per_step_mean']:.0f} ms/step, {m['iterations_mean']:.1f} iterations, "
+          f"penetration {m['penetration_mm_max']:.3f} mm, broken {m['broken']}", flush=True)
+    return 0 if out.status == "complete" else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

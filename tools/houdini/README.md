@@ -32,3 +32,34 @@ which Houdini rejects; it now writes the `transform` intrinsic directly.
 
 The video is a viewport (OpenGL ROP) render: no ground shadows. Open the saved `.hip` to look around, or
 to render with Karma.
+
+## Bridge: solve a Houdini scene (Phase 4, first slice: glue)
+
+The solver runs in the WSL environment; Houdini sends it a scene file and reads the rollout back.
+
+1. **`rodeo_scene.py`** (Houdini's Python; needs only `hou` and numpy): `export(pieces, constraints, path, fps)`
+   writes the scene file (format: `rodeo/io/scene.py`), `solve(scene, rollout, frames=…)` runs
+   `tools/houdini/solve_scene.py` in WSL and returns its metrics.
+2. **`rodeo_apply.py`** on the same packed pieces then plays the rollout, as above.
+
+Inputs. Pieces: one packed primitive per piece with a `name` (Assemble with Create Packed Geometry, or Pack by
+name), in their rest pose, closed surfaces; optional point attributes `active` (0: does not move), `v`, `w`,
+`density`. Constraints: two-point polylines whose points carry the `name` of the piece they hold (empty: the
+world), as Connect Adjacent Pieces makes them; `constraint_name` Glue (only glue is read so far), optional
+primitive attributes `strength` (a multiplier; negative: unbreakable) and `area`; the `broken` group is left out.
+
+Settings: `configs/phase4_houdini.yaml`, each one overridable from `solve(settings={"glue.strength_per_area": 1e4})`.
+The solver takes whole steps of 1/120 s, so the scene's frame rate must divide 120 (24, 30, 60).
+
+What differs from Houdini's Bullet solver, so far:
+- Fractured pieces touch; contact here needs a gap. Every piece is shrunk by `inset` (2.5 mm) for the
+  simulation only. Houdini shows the original pieces, so resting pieces sit `inset` apart from what they touch.
+- Glue is a stiff spring with a strength in force per area (`glue.stiffness_per_area`, `glue.strength_per_area`),
+  not Bullet's impulse threshold. A constraint's area is its `area` attribute, else the smaller piece's
+  volume^(2/3) shared among the constraints between those two pieces.
+- The ground is a plane at `ground` (y = 0), not a piece.
+
+`verify_bridge.py` builds a fractured, glued wall and a thrown ball in Houdini, runs the whole loop and checks
+the pieces Houdini shows against the rollout:
+
+    hython tools/houdini/verify_bridge.py results/<date>_phase4_bridge/wall --render
