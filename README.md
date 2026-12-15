@@ -2,6 +2,8 @@
 
 **R**igid-body **O**ptimizer for **D**estruction, **E**xtending Ne**DO**.
 
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20RODEO-ff5e5b?logo=ko-fi&logoColor=white)](https://ko-fi.com/byvfx)
+
 Research code towards a *learned* iterative solver for rigid bodies and fracture. The idea: take
 [NeDO](https://zhoujingyu.com/nedo/), a learned optimizer for cloth and soft bodies, and move it from one node
 per vertex to one node per rigid body, using Affine Body Dynamics (12 degrees of freedom per body). The first
