@@ -247,3 +247,16 @@ def test_edge_edge_mollifier_removes_parallel_edge_kink():
     assert slope_jump(1e-3, 1e-7) < 0.2 * slope_jump(1e-3, 1e-6)
     coarse, fine = slope_jump(0.0, 1e-6), slope_jump(0.0, 1e-7)
     assert fine > 1e-4 and fine > 0.5 * coarse
+
+
+def test_no_collide_filters_cover_both_bodies_of_a_pair():
+    from rodeo.contact.nedo_bridge import _same_body_filters
+    faces = np.array([[0, 1, 2], [3, 4, 5], [6, 7, 8]])
+    edges = np.array([[0, 1], [1, 2], [3, 4], [4, 5], [6, 7]])
+    body = np.repeat([0, 1, 2], 3)
+    vt0, ee0 = _same_body_filters(faces, edges, body)
+    vt, ee = _same_body_filters(faces, edges, body, [(1, 0), (0, 1), (2, -1)])
+    assert set(vt0) < set(vt) and set(ee0) < set(ee) and (np.diff(vt) > 0).all() and (np.diff(ee) > 0).all()
+    cross_vt = {v * 3 + f for v in (0, 1, 2) for f in (1,)} | {v * 3 + f for v in (3, 4, 5) for f in (0,)}
+    cross_ee = {a * 5 + b for a in (0, 1) for b in (2, 3)} | {a * 5 + b for a in (2, 3) for b in (0, 1)}
+    assert set(vt) - set(vt0) == cross_vt and set(ee) - set(ee0) == cross_ee    # body 2 keeps colliding

@@ -1,0 +1,16 @@
+# Phase 3, publication standard (HANDOFF, 2026-12-11): several seeds, and the run-to-run variation of one seed
+# quantified. Every case is one scene and solver of an existing config, run once per seed and `repeats` times
+# with the first seed. Run: python experiments/phase3_variation.py   (resumes: finished runs are kept)
+name: phase3_variation
+seeds: [0, 1, 2, 3, 4]
+repeats: 5                # runs of seeds[0], the first of them is also its seed run
+times: [0.25, 0.5, 1.0, 2.0]   # [s] at which repeated runs are compared body by body
+cases:
+  wall_break:  {script: phase3_glue.py, config: configs/phase3_glue.yaml, scene: wall_break, solver: newton}
+  glass_drop:  {script: phase3_glue.py, config: configs/phase3_handoff.yaml, scene: glass_drop, solver: newton}
+  slab_break:  {script: phase3_glue.py, config: configs/phase3_handoff.yaml, scene: slab_break, solver: newton}
+  pile50_newton: {script: phase1_reference.py, config: configs/phase3_stacks.yaml, scene: pile50, solver: newton}
+  pile50_hybrid: {script: phase1_reference.py, config: configs/phase3_stacks.yaml, scene: pile50, solver: g5_h10}
+  # the stack has no random part: repeats only
+  stack20_newton: {script: phase1_reference.py, config: configs/phase3_stacks.yaml, scene: stack20, solver: newton, seeds: false}
+  stack20_hybrid: {script: phase1_reference.py, config: configs/phase3_stacks.yaml, scene: stack20, solver: g5_h10, seeds: false}

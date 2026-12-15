@@ -1,6 +1,7 @@
 """One implicit-Euler step of affine body dynamics as an optimization problem (HANDOFF §3.1).
 
     E(q) = 1/(2h²) ‖q − q̃‖²_M + g Σ m_b p_b,y + Σ κ V_b ‖A_bᵀA_b − I‖² + Ψ_contact(x(q)) + D_friction(x(q))
+           + Σ V_constraint(q)        (optional: `rodeo.constraints.anchor`, `joint`)
 
 (= the incremental potential divided by h², the same scaling NeDO uses, so its contact terms plug in
 unchanged). Body-space terms are evaluated in float64; NeDO's contact kernels run in float32 on the
@@ -21,6 +22,8 @@ import torch
 from ..abd import energy_inertia as EI
 from ..abd import energy_orth as EO
 from ..abd.bodies import AffineBodies
+from ..constraints.anchor import ConstraintSet, coalesce
+from ..constraints.joint import JointSet
 from ..contact.nedo_bridge import ContactBridge, ContactParams, body_hessian_blocks
 from ..contact.truncation import Truncation, truncate
 
@@ -35,11 +38,21 @@ class AbdParams:
 
 
 class AbdProblem:
-    def __init__(self, bodies: AffineBodies, q0: torch.Tensor, params: AbdParams):
+    def __init__(self, bodies: AffineBodies, q0: torch.Tensor, params: AbdParams,
+                 constraints: ConstraintSet | None = None, joints: JointSet | None = None, no_collide=(), gears=None, switches=None,
+                 animation=None):
         self.bodies = bodies
+        self.constraints = constraints      # glue, springs (Phase 3); state changes in `end_step`
+        self.joints = joints                # cone twist, slider (`rodeo.constraints.joint`)
+        self.gears = gears                  # `rodeo.constraints.gear.GearSet`
+        self.switches = switches            # `rodeo.constraints.switch.Switches`: successors of broken constraints
+        self.extra = [c for c in (constraints, joints, gears) if c is not None]
+        self.animation = animation          # `rodeo.constraints.animation.AnimationSet`: bodies following keyed poses
+        self.terms = self.extra + ([animation] if animation is not None else [])    # every added energy
+        self.body_impulse = None            # (B,) contact impulse of the last step [N·s], when constraints ask for it
         self.params = params
         self.dtype = q0.dtype
-        self.bridge = ContactBridge(bodies, q0, params.contact, params.dt)
+        self.bridge = ContactBridge(bodies, q0, params.contact, params.dt, no_collide)   # no_collide: (a, b) body pairs
         self.free = (~bodies.static).to(self.dtype)[:, None, None]
         self.kv = params.kappa * bodies.volume.to(self.dtype)
         self.m4 = bodies.m4.to(self.dtype)
@@ -49,6 +62,7 @@ class AbdProblem:
         self.x_start = None
         self.snapshot = None
         self.lag = None
+        self.coupling = None
         self.counters = {"gradient": 0, "value": 0, "hessian": 0, "detect": 0}
 
     # ---------------------------------------------------------------- step bookkeeping
@@ -59,6 +73,16 @@ class AbdProblem:
         self.q_start = q.clone()
         self.q_tilde = q + self.params.dt * v * self.free
         self.x_start = self.bodies.positions(q)
+        c = self.params.contact
+        if c.query_growth > 1.0:
+            # A truncated move stays inside a ball of γ·query_radius/2 around the last detection, so at the
+            # base radius a body covers a few mm per iteration, in contact or not. Size the ball to this
+            # step's predicted travel (with 10 % to spare), up to query_growth × the base radius.
+            travel = float((self.bodies.positions(self.q_tilde) - self.x_start).norm(dim=1).max())
+            self.bridge.set_query_radius(min(max(c.query_radius, 2.2 * travel / c.dat_gamma),
+                                             c.query_growth * c.query_radius))
+        for extra in self.terms:
+            extra.begin_step(q)
         self.refresh(q)
         self.lag = (self.bridge.friction_lag(self.x_start, self.snapshot)
                     if self.params.lagged_friction else None)
@@ -70,6 +94,20 @@ class AbdProblem:
 
     @torch.no_grad()
     def end_step(self, q: torch.Tensor) -> torch.Tensor:
+        cs = self.constraints
+        if cs is not None and cs.wants_impact:
+            # contact (and friction) force on every vertex at the end state; its size summed per body, times h
+            gx = self.bridge.gradient(self.bodies.positions(q), self.x_start, self.snapshot, self.lag)
+            self.body_impulse = torch.zeros(self.bodies.num_bodies, dtype=self.dtype, device=q.device)
+            self.body_impulse.index_add_(0, self.bodies.vertex_body, gx.norm(dim=1).to(self.dtype) * self.params.dt)
+        for extra in self.extra:
+            broke = (extra.update(q, self.params.dt, self.body_impulse) if extra is cs and self.body_impulse is not None
+                     else extra.update(q, self.params.dt))
+            self.counters["broken"] = self.counters.get("broken", 0) + broke
+        if self.animation is not None:
+            self.counters["released"] = self.counters.get("released", 0) + self.animation.update(q, self.params.dt)
+        if self.switches is not None:
+            self.counters["switched"] = self.counters.get("switched", 0) + self.switches.apply(q)
         return (q - self.q_start) / self.params.dt
 
     # ---------------------------------------------------------------- objective
@@ -80,6 +118,8 @@ class AbdProblem:
         p = self.params
         body = (EI.inertia_value(q, self.q_tilde, self.m4, p.dt) + EI.gravity_value(q, self.mass, p.gravity)
                 + EO.orth_value(q, self.kv))
+        for extra in self.terms:
+            body = body + extra.value(q, p.dt)
         return float(body) + self.bridge.value(self.bodies.positions(q), self.x_start, self.snapshot, self.lag)
 
     @torch.no_grad()
@@ -88,6 +128,8 @@ class AbdProblem:
         p = self.params
         g = (EI.inertia_gradient(q, self.q_tilde, self.m4, p.dt) + EI.gravity_gradient(q, self.mass, p.gravity)
              + EO.orth_gradient(q, self.kv))
+        for extra in self.terms:
+            g = g + extra.gradient(q, p.dt)
         gx = self.bridge.gradient(self.bodies.positions(q), self.x_start, self.snapshot, self.lag)
         return (g + self.bodies.reduce(gx.to(self.dtype))) * self.free
 
@@ -103,6 +145,10 @@ class AbdProblem:
         cd, off_i, off_b = body_hessian_blocks(self.bodies, self.bodies.positions(q), self.x_start,
                                                self.bridge, self.snapshot, self.lag, dtype=self.dtype)
         diag = diag + cd
+        for extra in self.terms:
+            kd, k_i, k_b = extra.hessian(q, p.dt, psd=psd)
+            diag = diag + kd
+            off_i, off_b = coalesce(self.bodies.num_bodies, torch.cat([off_i, k_i]), torch.cat([off_b, k_b]))
         static = self.bodies.static
         if static.any():
             eye = torch.eye(12, dtype=self.dtype, device=q.device)
@@ -110,7 +156,23 @@ class AbdProblem:
             if len(off_i):
                 keep = ~(static[off_i[:, 0]] | static[off_i[:, 1]])
                 off_i, off_b = off_i[keep], off_b[keep]
+        self.coupling = off_i           # coupled body pairs of the last Hessian (for `coupled_groups`)
         return diag, off_i, off_b
+
+    @torch.no_grad()
+    def diagonal_blocks(self, q: torch.Tensor) -> torch.Tensor:
+        """Per-body blocks (B,12,12) of `hessian_blocks` alone, without building the off-diagonal ones."""
+        self.counters["hessian"] += 1
+        p = self.params
+        diag = EI.inertia_hessian(self.m4, p.dt) + EO.project_psd(EO.orth_hessian(q, self.kv))
+        diag = diag + body_hessian_blocks(self.bodies, self.bodies.positions(q), self.x_start, self.bridge,
+                                          self.snapshot, self.lag, dtype=self.dtype, diagonal_only=True)[0]
+        for extra in self.terms:
+            diag = diag + extra.hessian(q, p.dt, psd=True)[0]
+        static = self.bodies.static
+        if static.any():
+            diag[static] = torch.eye(12, dtype=self.dtype, device=q.device)
+        return diag
 
     @staticmethod
     def residual(g: torch.Tensor) -> float:

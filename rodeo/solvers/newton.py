@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import torch
 
-from .common import SolveLog, globalized_update, now
+from .common import SolveLog, coupled_groups, globalized_update, inertial_start, now
 from .problem import AbdProblem
 
 
@@ -42,19 +42,30 @@ def newton_direction(problem: AbdProblem, q, g, *, regularization=1e-9):
 
 
 @torch.no_grad()
-def solve_step(problem: AbdProblem, q, *, max_iters=50, rel_tol=1e-6, abs_tol=0.0, line_search=True) -> tuple:
-    """Run Newton on the current step (after `problem.begin_step`). Returns (q, SolveLog)."""
+def solve_step(problem: AbdProblem, q, *, max_iters=50, rel_tol=1e-6, abs_tol=0.0, line_search=True,
+               start_passes=0) -> tuple:
+    """Run Newton on the current step (after `problem.begin_step`). Returns (q, SolveLog).
+
+    `start_passes` > 0: first move toward the inertial target (`common.inertial_start`, at most that many
+    truncated moves). The tolerance is still relative to the residual of the step-start state, and the move
+    is entry 1 of the log, so iteration counts with and without it compare like for like."""
     log = SolveLog()
     t0 = now()
     g = problem.gradient(q)
     log.record(problem.residual(g), t0)
     target = max(rel_tol * max(log.residual[0], problem.force_scale), abs_tol)
+    if start_passes:
+        q, used = inertial_start(problem, q, passes=start_passes)
+        if used:
+            g = problem.gradient(q)
+            log.record(problem.residual(g), t0)
     for _ in range(max_iters):
         if log.residual[-1] <= target:
             log.status = "converged"
             break
         d = newton_direction(problem, q, g)
-        q, g, alpha, s, ok = globalized_update(problem, q, g, d, line_search=line_search)
+        q, g, alpha, s, ok = globalized_update(problem, q, g, d, line_search=line_search,
+                                               groups=coupled_groups(q.shape[0], problem.coupling))
         log.record(problem.residual(g), t0, alpha, s)
         if not ok or float(alpha.max()) == 0.0:
             log.status = "stalled" if not ok else "truncated"

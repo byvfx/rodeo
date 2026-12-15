@@ -1,0 +1,34 @@
+# Phase 3, Tier 2: the six-axis joint and its presets (ball, hinge, fixed, universal, hinge2) with axis springs
+# and velocity motors, reference solver. Run: python experiments/phase3_joints6.py
+# Limits, springs and motors of each mechanism come with the scene (rodeo/scenes/fracture.py, joint_gallery);
+# the config sets how stiff the limits are.
+name: phase3_joints6
+seed: 0
+fps: 120                 # dt = 1/fps
+steps: 360               # 3 s
+density: 1000.0
+gravity: 9.81
+kappa: 1.0e8             # orthogonality stiffness [Pa]
+contact:
+  radius: 0.002
+  stiffness: 1.0e6
+  friction: 0.6
+  query_radius: 0.01
+  dat_gamma: 0.85
+  ee_mollifier: 1.0e-3
+lagged_friction: true
+save_stride: 2           # stored frames at 60 fps
+solvers:
+  newton: {kind: newton, max_iters: 300, rel_tol: 1.0e-6, query_growth: 10.0}
+scenes:
+  gallery:               # seven mechanisms on the world, one per preset
+    kind: joint_gallery
+    args: {}
+    constraints:
+      six_axis: {factor: 1.0e3}
+  gears:                 # a driven wheel, a wheel half its size geared to it, a third round the corner
+    kind: gear_train
+    args: {}
+    constraints:
+      six_axis: {factor: 1.0e3}
+      gear: {factor: 1.0e3}

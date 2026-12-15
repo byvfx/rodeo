@@ -27,6 +27,7 @@ from rodeo.contact.nedo_bridge import ContactParams  # noqa: E402
 from rodeo.io.export import save_rollout  # noqa: E402
 from rodeo.scenes import pile, stack, wall  # noqa: E402
 from rodeo.solvers import block_descent, newton  # noqa: E402
+from rodeo.solvers.common import set_deterministic  # noqa: E402
 from rodeo.solvers.problem import AbdParams, AbdProblem  # noqa: E402
 from rodeo.solvers.simulate import simulate  # noqa: E402
 
@@ -62,19 +63,25 @@ def make_solver(spec: dict, problem: AbdProblem, cfg: dict):
         from rodeo.solvers.body_gnn import BodyGNNSolver
         network = load_weights(REPO / spec.pop("weights"))
         solver = BodyGNNSolver(problem, network, scale_by=spec.pop("scale_by", "world"),
-                               inertial_start=spec.pop("inertial_start", True))
+                               inertial_start=spec.pop("inertial_start", True),
+                               stretch=spec.pop("stretch", "coupled"))
         return solver.solve_step, spec, solver.reset
     if kind == "hybrid":   # HANDOFF Phase 2 fallback: network iterations, then block descent finishes the step
         from rodeo.nn.body_gnn import load_weights
         from rodeo.solvers.body_gnn import BodyGNNSolver
         network = load_weights(REPO / spec.pop("weights"))
         solver = BodyGNNSolver(problem, network, scale_by=spec.pop("scale_by", "world"),
-                               inertial_start=spec.pop("inertial_start", True))
+                               inertial_start=spec.pop("inertial_start", True),
+                               stretch=spec.pop("stretch", "coupled"))
         warm = int(spec.pop("network_iters"))
+        clear_history = bool(spec.pop("clear_history", False))
 
         def solve(problem, q, *, max_iters=5, rel_tol=1.0e-6, **kw):
             q, log = solver.solve_step(problem, q, max_iters=warm)
             q, tail = block_descent.solve_step(problem, q, max_iters=max_iters, rel_tol=rel_tol, **kw)
+            if clear_history:   # the finisher moved the state: the stored gradient and update no longer describe it
+                solver.last_gradient.zero_()
+                solver.last_update.zero_()
             offset = log.seconds[-1]
             log.residual += tail.residual[1:]
             log.seconds += [offset + s for s in tail.seconds[1:]]
@@ -131,8 +138,13 @@ def main(argv=None, default_config="configs/phase1_reference.yaml"):
     ap.add_argument("--no-video", action="store_true")
     ap.add_argument("--summarize", action="store_true")
     ap.add_argument("--steps", type=int, default=None, help="override the config's step count (short probes)")
+    ap.add_argument("--seed", type=int, default=None, help="override the config's seed")
+    ap.add_argument("--deterministic", action="store_true",
+                    help="bit-identical repeated runs (slower); see rodeo.solvers.common.set_deterministic")
     args = ap.parse_args(argv)
     cfg = yaml.safe_load(Path(args.config).read_text())
+    if args.seed is not None:
+        cfg["seed"] = args.seed
     if args.steps is not None:
         cfg["steps"] = args.steps
     out_root = Path(args.out) if args.out else REPO / "results" / f"{date.today().isoformat()}_{cfg['name']}"
@@ -144,6 +156,7 @@ def main(argv=None, default_config="configs/phase1_reference.yaml"):
     scenes = args.scenes.split(",") if args.scenes else list(cfg["scenes"])
     solvers = args.solvers.split(",") if args.solvers else list(cfg["solvers"])
     dt = 1.0 / cfg["fps"]
+    set_deterministic(args.deterministic)
     torch.manual_seed(cfg["seed"])
     np.random.seed(cfg["seed"])
     gpu = torch.cuda.get_device_name(0)
@@ -160,7 +173,7 @@ def main(argv=None, default_config="configs/phase1_reference.yaml"):
         record = json.loads(mpath.read_text()) if mpath.exists() else {}
         record.update({"scene": scene, "bodies": bodies.num_bodies, "vertices": len(bodies.xbar),
                        "triangles": len(bodies.faces), "dt": dt, "steps": cfg["steps"], "gpu": gpu,
-                       "contact": cfg["contact"], "kappa": float(cfg["kappa"]), "seed": cfg["seed"]})
+                       "contact": cfg["contact"], "kappa": float(cfg["kappa"]), "seed": cfg["seed"], "deterministic": args.deterministic})
         record.setdefault("rollouts", {})
         record.setdefault("traces", {})
         print(f"=== {scene}: {bodies.num_bodies} bodies, {len(bodies.xbar)} verts, {len(bodies.faces)} tris", flush=True)

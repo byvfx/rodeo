@@ -1,0 +1,44 @@
+# Phase 3: Newton started from a truncated move toward the inertial target, against Newton from the step-start
+# state, on the three scenes that were slow for their size. Run: python experiments/phase3_newton_start.py
+name: phase3_newton_start
+seed: 0
+fps: 120                 # dt = 1/fps
+steps: 240               # 2 s
+density: 1000.0
+gravity: 9.81
+kappa: 1.0e8             # orthogonality stiffness [Pa]
+contact:
+  radius: 0.002
+  stiffness: 1.0e6
+  friction: 0.6
+  query_radius: 0.01
+  dat_gamma: 0.85
+  ee_mollifier: 1.0e-3
+lagged_friction: true
+save_stride: 2           # stored frames at 60 fps
+solvers:
+  newton: {kind: newton, max_iters: 300, rel_tol: 1.0e-6}
+  newton_start: {kind: newton, max_iters: 300, rel_tol: 1.0e-6, start_passes: 8}
+  newton_ball: {kind: newton, max_iters: 300, rel_tol: 1.0e-6, query_growth: 10.0}   # trust ball follows the speed
+  newton_both: {kind: newton, max_iters: 300, rel_tol: 1.0e-6, start_passes: 8, query_growth: 10.0}
+scenes:
+  chain_hard:            # configs/phase3_hard_soft.yaml
+    kind: hard_chain
+    args: {links: 6}
+    constraints:
+      hard: {kind: position, factor: 1.0e3}
+  cone_hard:             # configs/phase3_joints.yaml
+    kind: cone_chain
+    args: {links: 8}
+    constraints:
+      cone_twist: {max_twist: 5.0, max_up: 20.0, max_out: 10.0, factor: 1.0e3}
+  springs:               # configs/phase3_glue.yaml
+    kind: spring_rig
+    args: {}
+    constraints:
+      spring: {stiffness: 400.0, damping: 2.0}               # N/m, N·s/m
+  cone_free:             # the same chain; joined bars do not collide with each other
+    kind: cone_chain
+    args: {links: 8}
+    constraints:
+      cone_twist: {max_twist: 5.0, max_up: 20.0, max_out: 10.0, factor: 1.0e3, collide: false}

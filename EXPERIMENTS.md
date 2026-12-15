@@ -771,3 +771,643 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   Phase 2 result (HANDOFF's fallback), `fresh4` weights as default, fresh training scenes kept for later
   retraining. Phase 2 closed; Phase 3 next. Carried forward: stack creep in the hybrid, run-to-run
   non-reproducibility, the start move's stretch artifact, a longer pile500 run to judge rest.
+
+## 2026-12-12 · Phase 3 · Glue and spring constraints, reference solvers
+- Branch `phase3-constraints`. Energy `rodeo/constraints/anchor.py` (position term with rest length, damping,
+  rotation term, world anchors; breaking between steps on force or torque; feedback force, distance, torque,
+  angle), added to the step energy in `AbdProblem`. `tests/test_constraints.py`: gradient and Hessian against
+  finite differences, PSD projection, rigid-motion invariance, breaking, and with Newton: static stretch
+  m·g/k, the implicit-Euler period, a glued pair that holds or breaks. 55 tests pass (11 new).
+- `configs/phase3_glue.yaml`, `experiments/phase3_glue.py`, output `results/2026-12-12_phase3_glue/`
+  (`summary.md`, per scene `metrics.json`, `constraints.png`, mp4 and npz per solver). Scenes
+  (`rodeo/scenes/fracture.py`): a 60-piece Voronoi slab 1.2 × 0.8 × 0.12 m with 5 mm gaps, glued across
+  every gap (stiffness 2e8 N/m³ of facing area) and to the ground at its base, hit by a 12.6 kg ball at
+  6 m/s, with glue strength 20 kPa (`wall_break`) or none (`wall_hold`); seven boxes on springs
+  (400 N/m, 2 N·s/m). 240 steps, dt 1/120, seed 0, one run each, RTX 4000 Ada Laptop.
+
+| scene | bodies · triangles · constraints | solver | ms/step | iterations | median residual | broken | largest stretch of an intact bond |
+|---|---|---|---|---|---|---|---|
+| wall_break | 61 · 31,050 · 225 | Newton | 275 | 6.8 | 9.4e-8 | 115 | 0.39 mm |
+| wall_break | | block descent | 1886 | 50.0 | 2.6e-2 | 118 | 0.27 mm |
+| wall_hold | 61 · 31,050 · 225 | Newton | 151 | 4.0 | 2.0e-8 | 0 | 0.72 mm |
+| wall_hold | | block descent | 1651 | 50.0 | 1.8e-2 | 0 | 0.79 mm |
+| springs | 7 · 84 · 7 | Newton | 626 | 13.6 | 4.2e-8 | 0 | (springs: 229 mm) |
+| springs | | block descent | 763 | 16.1 | 4.7e-7 | 0 | (229 mm) |
+
+  Zero penetration in every run.
+- Glue holds and breaks as built, but `wall_break` is not yet a convincing break: half the bonds break at
+  impact (first at step 5) and the loose pieces stay stacked where they were, the ball bounces off.
+- Limit 1, hard impacts: with a 21 kg ball at 12 m/s Newton stalls at impact (line search fails), pairs end
+  at zero distance, the truncation fraction drops to 1e-7 and from step ~85 nothing moves (the wall hangs
+  in the air). Probes over 120 steps (speed · strength → bonds left · stalled steps): 6 m/s · 20 kPa →
+  110 · 2; 8 · 20 → 45 · 11; 5 · 10 → 42 · 3; 8 · 40 → 210 · 2. The penalty contact (stiffness 1e5, radius
+  2 mm) cannot absorb the impact energy; contact is then held by truncation alone. To fix before the
+  impact tests of the handoff (glass drop, slab under a weight).
+- Limit 2, block descent with glue: 50 iterations per step and a residual 1e5 to 1e6 times Newton's on
+  both wall scenes (without glue it converged in 20–45 on piles). Matters for the hybrid, whose last
+  iterations are block descent.
+- Per-step time of the 7-body spring rig (626 ms) is out of line with its size; not looked at.
+- Next: the two limits; then glue edges as network input and retraining; then hard and soft constraints.
+
+## 2026-12-12 · Phase 3 · The impact limit: two causes, fixed for the reference solver
+- Cause 1, force ceiling: NeDO's contact energy k·pen³/(3r) has a largest force k·r per contact point
+  (1e5 · 2 mm = 200 N). Stopping 21 kg at 12 m/s within a step needs about 30 kN; the truncation alone then
+  holds the ball, gaps shrink towards zero and the truncation fraction ends near 1e-7 for good.
+- Cause 2, line search: body-level truncation cuts coupled bodies back by different fractions, and the cut
+  step can be an ascent direction although the Newton direction descends. Measured on failing steps
+  (contact stiffness 1e7): g·d −717, g·(α∘d) +1.3, energy rising at every step size, while one common
+  fraction descends. The solver then stopped the step as "stalled" (30 of 120 steps at 1e7).
+- Fix: `globalized_update(..., groups=)` in `rodeo/solvers/common.py` retries a failed backtracking with one
+  fraction per group of coupled bodies (connected components of the Hessian's body pairs,
+  `coupled_groups`); used by Newton and block descent. `tests/test_line_search.py` (3 tests); 58 tests pass.
+  For the Phase 3 scenes: contact stiffness 1e6 and up to 300 Newton iterations (`configs/phase3_glue.yaml`).
+- Probes, glued wall, Newton, 120 steps, with the fallback (ball · contact stiffness · iteration cap →
+  stalled · at the cap · bonds left of 225): 12 m/s 21 kg · 1e5 · 50 → 0 · 30 · 6; same · 1e6 · 50 →
+  0 · 54 · 5; same · 1e7 · 50 → 0 · 77 · 0; same · 1e6 · 300 → 0 · 10 · 25; 6 m/s 12.6 kg · 1e5 · 50 →
+  0 · 25 · 5; same · 1e6 · 300 → 0 · 2 · 49. Before the fallback the 6 m/s case had 2 stalled steps and
+  110 bonds left: the number of broken bonds follows the convergence of the impact steps.
+- Rerun of `results/2026-12-12_phase3_glue/` with Newton (240 steps, 6 m/s, 12.6 kg ball, strength 20 kPa;
+  `summary.md` and the mp4s are of this run; the block-descent entries in `metrics.json` are of the
+  earlier settings):
+
+| scene | ms/step | iterations (mean, max) | median residual | broken | largest stretch of an intact bond |
+|---|---|---|---|---|---|
+| wall_break | 1356 | 25.1, 300 | 8.9e-7 | 182 of 225 | 0.34 mm |
+| wall_hold | 346 | 7.3, 300 | 2.0e-8 | 0 | 1.00 mm |
+| springs | 638 | 13.5 | 3.8e-8 | 0 | (springs) |
+
+  Zero penetration. `wall_break` now breaks and falls into a pile (video); the largest step-end residual is
+  33 (relative), on impact steps that reach the cap of 300.
+- Open: a few impact steps still end at the cap; bonds break on states of unconverged steps (a rule
+  "break only after a converged step" is a candidate); stiffness 1e6 is not what the network was trained
+  with; the common fraction of a large glued group is small, which is what costs the iterations.
+
+## 2026-12-12 · Phase 3 · Block descent with glue: the sweep replaced by conjugate gradients
+- Question: why does block descent not converge on glued bodies (50 iterations per step, residual 1e5–1e6
+  times Newton's)? Branch `phase3-constraints`, RTX 4000 Ada 12 GB, dt 1/120, 61 bodies, 31,050 triangles,
+  225 glue constraints, contact stiffness 1e6, seed 0.
+- Cause: one coloured Gauss–Seidel sweep per iteration passes information one body per pass, and glue
+  couples the whole wall. Measured on the Newton system of `wall_hold` (condition number 1.1e5), linear
+  residual after n inner passes, step 45: sweep 1 → 0.45, 100 → 0.28, 400 → 0.073; conjugate gradients with
+  the per-body blocks as preconditioner 20 → 0.19, 50 → 0.020, 100 → 4.3e-5. Same picture on `wall_break`
+  (steps 40, 60, 100; 10 clusters).
+- Change (`rodeo/solvers/block_descent.py`): `inner: cg` solves the same block system by preconditioned
+  conjugate gradients (`cg_solve`, up to 30 inner iterations or linear residual 1e-2), an inexact Newton
+  step. The preconditioner is the per-body blocks plus `ClusterCorrection`: every glued cluster (connected
+  component of active constraints) moves as one affine body, solved exactly, applied multiplicatively
+  (clusters, blocks, clusters). The default `inner: sweep` is unchanged, so Phases 1–2 are untouched.
+  `tests/test_block_cg.py` (6 tests); 64 tests pass.
+- Result, `results/2026-12-12_phase3_glue/` (240 steps; `block` = old sweep, 50 iterations; `block_cg` cap 300):
+
+| scene | solver | ms/step | iterations | median residual | broken |
+|---|---|---|---|---|---|
+| wall_break | newton | 1592 | 27.3 | 7.7e-7 | 189 of 225 |
+| wall_break | block | 1972 | 50.0 | 2.7e-2 | 143 |
+| wall_break | block_cg | 2278 | 29.0 | 1.4e-6 | 187 |
+| wall_hold | newton | 418 | 6.3 | 2.1e-8 | 0 |
+| wall_hold | block | 1850 | 50.0 | 1.7e-2 | 0 |
+| wall_hold | block_cg | 612 | 8.0 | 4.2e-7 | 0 |
+| springs | newton | 339 | 13.5 | 3.8e-8 | 0 |
+| springs | block | 521 | 16.9 | 4.1e-7 | 0 |
+| springs | block_cg | 519 | 13.6 | 3.1e-7 | 0 |
+
+  Zero penetration everywhere. Limit 2 is closed for the reference solver: `block_cg` reaches Newton's
+  iteration counts and bond counts. Newton's own bond count moved 182 → 189 between two runs of the same
+  settings (rollouts are not reproducible run to run), so 187 against 189 is within that spread.
+- Not shown: a gain from the cluster correction at the level of whole steps. 90-step probe, outer
+  iterations and ms/step with and without it: `wall_hold` 12.2 · 1021 against 14.3 · 846; `wall_break`
+  35.1 · 3058 against 33.1 · 2283. It halves the inner iterations on the linear system but costs two more
+  products per inner iteration; at 61 bodies that does not pay. Kept on (`clusters: true`), to be
+  re-measured on a larger wall. 10 inner iterations are too few (24.1 outer on `wall_hold`).
+- Open: `block_cg` is slower than dense Newton at this size (the dense solve of a 732² matrix is cheap);
+  its case is scenes of hundreds of bodies, not yet run with glue. The hybrid (network, then this finisher)
+  is not run: the network has no constraint input yet. The spring rig costs 340–520 ms/step for 7 bodies,
+  still unexplained.
+
+## 2026-12-13 · Phase 3 · Body network retrained with constraints as input (run `glue4`)
+- `configs/phase3_body_gnn.yaml` run `glue4`, `experiments/phase2_train.py`, output
+  `results/2026-12-12_phase3_body_gnn/glue4/` (`train.jsonl`, `training.png`, `eval.json`, `metrics.json`,
+  one mp4 per evaluation scene). Width 96, depth 4, constraint channels on (21 node, 6 edge channels);
+  100,000 iterations, 2 batches of 16 worlds, 35% of worlds glued slabs or spring rigs
+  (`rodeo/scenes/worlds.py`), contact stiffness 1e6, step scale per island, seed 0. 5,931 s on the
+  RTX 4000 Ada Laptop, 0 bad worlds. Batches of 240–540 bodies, 43k–123k triangles. 71 tests pass.
+- Glue scenes, `configs/phase3_glue.yaml` solvers `gnn20` (network, 20 iterations) and `hybrid10` (network 20,
+  then `block_cg` up to 10), added to `results/2026-12-12_phase3_glue/` (240 steps, dt 1/120, one run each;
+  61 bodies / 31,050 triangles / 225 constraints for the walls, 7 bodies / 7 constraints for the springs):
+
+| scene | solver | ms/step | iterations | median residual | broken |
+|---|---|---|---|---|---|
+| wall_break | newton | 1592 | 27.3 | 7.7e-7 | 189 of 225 |
+| wall_break | block_cg | 2278 | 29.0 | 1.4e-6 | 187 |
+| wall_break | gnn20 | 448 | 20 | 2.6e-2 | 123 |
+| wall_break | hybrid10 | 1110 | 27.1 | 8.5e-7 | 213 |
+| wall_hold | newton | 418 | 6.3 | 2.1e-8 | 0 |
+| wall_hold | block_cg | 612 | 8.0 | 4.2e-7 | 0 |
+| wall_hold | gnn20 | 440 | 20 | 1.7e-2 | 0 |
+| wall_hold | hybrid10 | 815 | 23.5 | 2.3e-7 | 0 |
+| springs | newton | 339 | 13.5 | 3.8e-8 | 0 |
+| springs | gnn20 | 656 | 20 | 2.3e-4 | 0 |
+| springs | hybrid10 | 759 | 22.1 | 3.3e-8 | 0 |
+
+  Zero penetration everywhere. The network alone does not resolve stiff glue: its residual equals the old
+  sweep's (2e-2) and it breaks 123 bonds where the converged solvers break 187–189. The hybrid reaches the
+  reference residual on all three scenes. It breaks 213 bonds on `wall_break`, outside the 182–189 seen from
+  Newton; one run, cause not examined. Speed: the hybrid beats Newton only on `wall_break` (1110 against
+  1592 ms); on `wall_hold` and the springs Newton is about twice as fast, because 20 network iterations cost
+  about 440 ms at this size, as much as a whole Newton step. Rows from the earlier entry (newton, block_cg)
+  were timed in a different session.
+- Gate scenes at stiffness 1e6, `configs/phase3_stacks.yaml`, `experiments/phase3_stacks.py`, output
+  `results/2026-12-12_phase3_stacks/` (240 steps; `gnn20_p2` = Phase 2 weights `fresh4`, trained at 1e5;
+  `h20_10` = network 20 + sweep 10; `h20_cg10` = network 20 + `block_cg` 10; stack20 20 bodies / 7,680
+  triangles, pile50 50 / 18,874). ms/step · iterations · median residual · creep (mm/s) · top drift (mm):
+
+| solver | stack20 | pile50 |
+|---|---|---|
+| newton | 459 · 3.8 · 5.8e-7 · 0.8 · 0.58 | 804 · 19.1 · 3.6e-8 · 4.2 |
+| gnn20_p2 | 389 · 20 · 8.1e3 · 6140 · 415 (falls) | 252 · 20 · 2.1e-3 · 31 |
+| gnn20 | 337 · 20 · 1.9e-3 · 22 · 3.54 | 268 · 20 · 5.0e-3 · 25 |
+| h20_10 | 722 · 30.0 · 1.0e-3 · 55 · 17.8 | 552 · 27.2 · 9.6e-7 · 67 |
+| h20_cg10 | 519 · 23.6 · 3.2e-7 · 12 · 2.52 | 371 · 23.3 · 5.9e-8 · 3.0 |
+
+  Zero penetration. The Phase 2 network cannot be used at 1e6 (the stack falls); the retrain was needed.
+- The retrained network alone is not reliable on the 20-stack: it held in this run (3.5 mm drift) and fell
+  in the `--eval` run of the same scene and weights (651 mm drift, 0.217 mm penetration, median residual
+  1e4), and the training checkpoints alternate between residuals of 1e-3 and 1e4 on both stacks. Its
+  largest residual in the run that held is 2.8e3. Other `--eval` scenes (20 iterations): drop 1.9e-7,
+  stack5 1.7e4 (19 mm drift), stack20y 1.0e-3, wall 7.2e-6, pile50 6.5e-3, hulls50 1.1e-2.
+- With the CG finisher the hybrid holds the stack at Newton's residual (2.5 mm drift, 12 mm/s creep; Phase 2
+  hybrid at 1e5: 3.6 mm, 5.3 mm/s) and is the better finisher on both scenes; the sweep finisher leaves
+  the stack at 1e-3. On pile50 the hybrid takes 371 ms against Newton's 804 at the same residual; on
+  stack20 Newton is faster (459 ms, 3.8 iterations at this stiffness).
+- Open: the network's bimodal behaviour on stacks at 1e6 (not examined; the hybrid was run once per scene, so
+  whether it always recovers a bad network start is not shown); the 213 bonds; a network iteration costs
+  about 22 ms regardless of scene size, which sets a floor of about 440 ms per step that small scenes do
+  not repay; larger glued scenes (hundreds of bodies), where the hybrid should pay, are not run.
+- `experiments/phase3_glue.py`: `summary.md` now lists every rollout on record, not only the solvers of the
+  last invocation.
+
+## 2026-12-13 · Phase 3 · The stack instability: the stretch step ignored contact stiffness
+- Symptom (previous entry): the network alone holds or drops the 20-stack at contact stiffness 1e6 from run
+  to run. Per-iteration trace (scratch diagnostic, `glue4` weights, 20 iterations, 240 steps): from time
+  step 2 on the iteration is a two-cycle. Residual alternates 1e4 ↔ 1e5, force norm 50 ↔ 1e5, orthogonality
+  residual 6e-4 ↔ 2e-2, while the network's own moves are 1e-5 to 1e-7 m. 103 and 212 of 240 steps end
+  with a residual above 100 times the force scale in two runs of the same settings (drift 1233 and 761 mm).
+- Cause: `stretch_step` solves the stretch block against the orthogonality energy alone (8 κV), written
+  when contact stiffness on the stretch was 2–4 decades smaller. At 1e6 on a loaded stack it is not; the
+  step overshoots, squashes the body by about 2%, and the next iteration undoes it. Halving the step
+  (`stretch_damping` 0.5 or 0.25) removes every bad step, which confirms it. The run-to-run difference is
+  the known non-reproducibility amplified by an unstable iteration.
+- Fix: `rodeo/nn/rigid_basis.py::stretch_step_coupled`, the 6×6 Newton step on the stretch with the body's
+  whole 12×12 Hessian block (inertia, orthogonality, contact, constraints) projected on the stretch
+  directions. `BodyGNNSolver(stretch="coupled")` is the new default (`"orth"` keeps the old step); the
+  block is re-evaluated when the contact snapshot changes (`stretch_every` for a fixed interval).
+  `tests/test_stretch_step.py` (3 tests: reduces to the old step with orthogonality alone; stationary for
+  the quadratic model; shorter with added stiffness). 74 tests pass.
+- stack20 diagnostic with the fix, four runs: 0 bad steps of 240, orthogonality residual at most 2.5e-4,
+  drift 3.9–7.0 mm, 375–396 ms/step (Hessian every iteration 497–579, once per time step 266).
+- Scenes, added to `results/2026-12-12_phase3_stacks/` and `results/2026-12-12_phase3_glue/` as solvers with
+  suffix `c` (the earlier rows are kept and marked `stretch: orth` in the configs). `glue4` weights, which
+  were trained with the old step. ms/step · iterations · median residual · creep (mm/s) · top drift (mm):
+
+| solver | stack20 | pile50 |
+|---|---|---|
+| gnn20_p2c (Phase 2 weights) | 305 · 20 · 1.6e-3 · 8.7 · 4.67 | 404 · 20 · 7.3e-3 · 430 |
+| gnn20c | 366 · 20 · 1.9e-3 · 22 · 7.89 | 392 · 20 · 2.1e-3 · 39 |
+| h20_cg10c | 525 · 23.5 · 3.6e-7 · 16 · 5.46 | 504 · 23.8 · 1.4e-7 · 2.0 |
+
+  The Phase 2 network holds the stack at 1e6 with the fix (it fell without). Largest residual of a step on
+  stack20: 23 (network alone) against 2.8e3 to 5.3e4 before.
+
+| scene | solver | ms/step | iterations | median residual | broken |
+|---|---|---|---|---|---|
+| wall_break | gnn20c | 556 | 20 | 1.2e-2 | 134 of 225 |
+| wall_break | hybrid10c | 1211 | 28.4 | 3.8e-2 | 221 |
+| wall_hold | gnn20c | 524 | 20 | 1.8e-2 | 0 |
+| wall_hold | hybrid10c | 799 | 23.4 | 2.3e-7 | 0 |
+| springs | gnn20c | 831 | 20 | 2.2e-4 | 0 |
+| springs | hybrid10c | 988 | 22.1 | 4.0e-8 | 0 |
+
+- Correction to the previous entry: "the hybrid reaches the reference residual on all three scenes" does not
+  hold for `wall_break`. Per-step record (scratch diagnostic, not stored): with either stretch step about
+  half the steps (124 of 240 with `orth`, 115 with `coupled`) end at the 10-iteration cap above 1e-5, at
+  1e-3 to 1e-2 during the collapse; the median falls on one side or the other from run to run (8.5e-7,
+  2.7e-5, 3.8e-2, 2.1e-6 in four runs). This is the likely reason for 213–221 broken bonds against
+  Newton's 182–189.
+- Finisher run to convergence on `wall_break` (same diagnostic; cap 300; total iterations per step in
+  blocks of 24 steps): `block_cg` alone 28, 23, 71, 32, 32, 38, 50, 12, 9, 7 (9 steps unconverged, 186
+  broken); network 20 + CG 40, 42, 35, 40, 78, 56, 40, 24, 23, 24 (7 unconverged, 175 broken); network
+  5 + CG 50, 92, 56, 31, 49, 76, 57, 28, 12, 57 (19 unconverged, 188 broken). After its 20 iterations the
+  network is at 1e-2; `block_cg` is at 1e-6 to 1e-2 after its first 20. So on the breaking wall the `glue4`
+  network start saves no finisher iterations; any gain would have to come from its lower cost per
+  iteration, not measured here.
+- Open: the Hessian for the stretch step costs about 12 ms per evaluation at 20 bodies; `glue4` was trained
+  with the two-cycle in its training steps, so it is retrained with the fix (run `glue5`, next entry).
+
+## 2026-12-13 · Phase 3 · Body network retrained with the coupled stretch step (run `glue5`)
+- Config `configs/phase3_body_gnn.yaml` run `glue5`; outputs `results/2026-12-13_phase3_body_gnn/glue5/`,
+  `results/2026-12-12_phase3_stacks/`, `results/2026-12-12_phase3_glue/` (solvers `g5*`). GPU RTX 4000 Ada
+  12 GB, dt 1/120, 240 steps, contact stiffness 1e6, seed 0. 100,000 iterations, 0 bad worlds after 20,000.
+  The run was interrupted twice: out of memory at 17,000 (fixed by the per-body Hessian without off-diagonal
+  blocks, restarted from zero) and a machine reboot at 62,200 (continued from the 60,000 weights with the new
+  `--resume`: schedules continue, optimizer state and training worlds start fresh).
+- Network alone, 20 iterations (`--eval`; ms/step · median residual · top drift): stack5 224 · 9.2e-6 ·
+  0.09 mm; stack20 304 · 1.2e-3 · 4.5 mm (glue4: fell, 651 mm); stack20y 254 · 4.4e-4 · 0.8 mm; wall 241 ·
+  6.1e-6; pile50 386 · 1.6e-2, creep 0.20 m/s (worse than glue4 with the coupled step, 0.04); hulls50 326 ·
+  4.4e-4. Zero penetration everywhere.
+- Gate scenes, hybrid = network 20 + CG finisher cap 10 (ms/step · iterations · median residual):
+  stack20 `g5_h10` 462 · 23.2 · 2.7e-7, drift 1.6 mm (Newton 459 · 3.8 · 5.8e-7, 0.58 mm); pile50 `g5_h10`
+  464 · 23.7 · 1.7e-7, creep 8.6 mm/s (Newton 804 · 19.1 · 3.6e-8, 4.2 mm/s).
+- Glue scenes: wall_hold `g5_h10` 817 · 23.8 · 1.6e-7 (Newton 418 · 6.3); springs `g5_h10` 1042 · 22.1 ·
+  3.5e-8 (Newton 339 · 13.5). wall_break: `g5` alone 520 · 20 · 4.5e-1, 154 broken; `g5_h10` 1149 · 29.2 ·
+  9.5e-3, 212 broken (cap reached during the collapse, as with glue4); finisher to convergence `g5_h300`
+  2028 · 42.8 · 8.0e-7, 175 broken, against `block_cg` alone 2278 · 29.0 · 1.4e-6, 187 broken and Newton
+  1592 · 27.3 · 7.7e-7, 189 broken. So the retrain fixes the stack and leaves the breaking wall as it was:
+  the network start saves the finisher nothing there, and Newton is the fastest converged solver on it.
+- Variant from the review of PR 3 (network history cleared after the finisher, `clear_history: true`, `x`
+  solvers): no gain. stack20 532 ms, drift 5.2 mm; pile50 447 ms, creep 3.8 mm/s; wall_break to convergence
+  2883 · 55.0 iterations (worse than 42.8). Not adopted; the option stays for the record.
+- Open: the network on steps where bonds break (20 iterations end at 1e-1 to 1e-2); cost on the 7-body
+  spring rig (about 1 s per step with the network, unexplained); pile creep with the network alone.
+- Tests: 75 passed.
+
+## 2026-12-13 · Phase 3 · Fixes from an outside code audit (no runs)
+- GPT-6.3 Astra via OpenRouter reviewed the branch (16 findings; 15 held up on checking, 1 false). Fixed now:
+  breaking torque is the energy's torque 2 k_rot sin θ, with θ from the polar rotation (it was k_rot ‖E‖_F,
+  √2·cos(θ/2) times too small, and nonzero for a pure stretch); broken bonds no longer stay in the solvers'
+  coupling pairs; Voronoi fracture no longer fails when two seeds are closer than the gap (0.6% of random
+  training worlds); the torque-breaking test now breaks on torque alone; the chunked contact Hessian test
+  now starts in contact.
+- Effect on logged results: glue bonds now break on torque about 1.4× sooner at small angles, so the
+  wall_break broken counts above (and in `results/2026-12-12_phase3_glue/`) used the old torque; not rerun.
+  Feedback `angle` is now the polar angle (the same for a pure rotation).
+- Left open from the audit: rotation-only world anchors in the network's isolation test, spring `strength`
+  dropped by the scene builder, `evaluate` ignoring the config's `stretch`, `--resume` before the first
+  eval, `cg_solve` at tol 0, self-pairs, plastic flow at exactly π, spring extension labelled distance.
+- Tests: 89 passed.
+
+## 2026-12-13 · Phase 3 · Hard and soft constraints, plasticity
+- Config `configs/phase3_hard_soft.yaml`, script `experiments/phase3_hard_soft.py`, outputs
+  `results/2026-12-13_phase3_hard_soft/`. GPU RTX 4000 Ada 12 GB, dt 1/120, 240 steps, contact stiffness 1e6,
+  Newton (cap 300, rel_tol 1e-6). Scenes: `hard_chain` (6 cubes, 7 bodies with the anchor) and `soft_beam`
+  (6-link cantilever with a 0.12 m weight dropped on the tip).
+- Hard = stiff penalty, not an exact constraint: k = factor·μ/h², 2 k_rot = factor·J/h² (μ, J reduced mass and
+  inertia, factor 1e3). Soft follows the Houdini Bullet Soft parameters: k = μω², c = 2ζμω, and the same with
+  J for rotation, so frequency and damping ratio do not depend on mass. Plasticity is our own rule (the
+  Houdini docs name the parameters, not the formula): between steps, where the error passes the threshold
+  the rest state moves toward the current one by min(1, rate·h)·(error − threshold); stiffness is scaled by
+  hardening^min(1, rate·h). To be checked against Houdini in the A/B.
+- Results (ms/step · iterations · median residual · max anchor error): chain_hard 1291 · 13.8 · 5.4e-8 ·
+  0.020 mm; beam_hard 116 · 3.0 · 9.0e-9 · 0.038 mm; beam_soft 395 · 10.3 · 3.3e-8 · 2.1 mm; beam_plastic
+  330 · 8.7 · 1.5e-7 · 6.8 mm. Zero penetration. Beam tip: hard dips 16 mm and holds the weight; soft dips
+  225 mm and settles 63 mm low; plastic ends 547 mm low (tilt 37°) and the weight slides off.
+- Why the 7-body chain costs 1.3 s per step: cost follows speed, not size (0.2 s per step at the turning
+  points, 2.5 to 3 s at the bottom of the swing; worst step 6.3 s, 44 iterations, step lengths 0.07 to 0.5
+  for about 30 of them). Newton starts each step from the step-start state and the contact truncation
+  allows a few mm per iteration near other bodies, so fast bodies need many truncated iterations. Probable
+  fix, not built: start Newton from a truncated move toward the inertial target, as the network solver does.
+  Likely the same cause as the slow spring rig.
+- Tests: `tests/test_hard_soft.py` (parameters, plasticity, frequency independent of mass, critical damping,
+  hard rods keep length within 2e-5 m).
+
+## 2026-12-13 · Phase 3 · Breaking wall rerun with the corrected breaking torque
+- Config `configs/phase3_glue.yaml`, scene `wall_break` only (61 bodies, 31,050 tris, 225 bonds), outputs
+  `results/2026-12-13_phase3_glue_torque/` (new folder; the old-torque rows stay in
+  `results/2026-12-12_phase3_glue/`). Code at `850f064`. GPU RTX 4000 Ada 12 GB, dt 1/120, 240 steps, seed 0.
+- New (ms/step · iterations · median residual · broken of 225), old torque in brackets: Newton 2214 · 31.3 ·
+  9.0e-7 · 212 (1592 · 27.3 · 189); `block_cg` 4973 · 42.6 · 2.1e-6 · 210 (2278 · 29.0 · 187); `g5` alone
+  928 · 20 · 1.6e+0 · 196 (520 · 154); `g5_h10` 2067 · 28.0 · 1.2e-2 · 221 (1149 · 29.2 · 212); `g5_h300`
+  3314 · 42.7 · 5.1e-7 · 204 (2028 · 42.8 · 175). First break at step 5 everywhere, zero penetration.
+- Reading: the wall now breaks almost completely (about 210 of 225 bonds with the converged solvers, 189
+  before), so there are more loose pieces in contact and every solver is slower per step. The ranking is
+  unchanged: Newton is the fastest converged solver, the network start saves the finisher nothing, the
+  network alone does not converge on this scene. Iterations rose far less than time (Newton 27.3 to 31.3
+  for 1.4× the time), so part of the slowdown is cost per iteration, or machine load, which was not checked.
+- Not rerun: wall_hold, springs, stacks, pile, hard/soft scenes (no bond breaks in them). The network
+  (`glue5`) was trained with the old torque rule; breaking strength is not a network input. Not retrained.
+- Tests: 89 passed (full suite, 587 s).
+
+## 2026-12-13 · Phase 3 · Cone twist and slider joints
+- Config `configs/phase3_joints.yaml`, script `experiments/phase3_joints.py`, outputs
+  `results/2026-12-13_phase3_joints/`. GPU RTX 4000 Ada 12 GB, dt 1/120, 360 steps, contact stiffness 1e6,
+  seed 0, Newton (cap 300, rel_tol 1e-6). Scenes: `cone_chain` (8 bars, 96 tris, 8 cone twist joints, the
+  first to the world) and `slider_rig` (4 boxes, 48 tris, 4 sliders, one of them body to body).
+- One joint energy, `rodeo/constraints/joint.py`: a frame on each body; one-sided penalties on the anchor
+  offset in the goal frame (a range per axis), on the swing past an elliptical cone (max up, max out), on
+  the twist past a range, plus an optional motor towards a relative rotation ("target current pose" = the
+  target follows the pose each step). Cone twist and slider are presets. Limits are hard (factor · μ / h²,
+  factor · J / h²) or soft by frequency and damping ratio (`types.joint`). Derivatives by forward-mode
+  automatic differentiation of each joint's 24 coordinates; `psd` clamps each joint's eigenvalues.
+- Not mapped from Bullet (velocity-level, no energy counterpart): softness, bias factor, relaxation factor,
+  CFM, ERP, the motor's max impulse and correction time, a motor target position. How Houdini's goal and
+  constrained axes map to anchor attributes is not on the SideFX pages: to settle with the A/B scenes.
+- Results (ms/step · iterations · median residual; position error max; angle past the limit max / at the
+  end): cone_hard (20° up, 10° out, 5° twist) 4022 · 14.0 · 2.4e-6; 0.36 mm; 0.86° / 0.06°, largest swing
+  20.9°. cone_soft (same limits at 30 Hz, damping ratio 0.5) 6192 · 18.5 · 4.4e-6; 0.34 mm; 47° / 18°: at
+  that frequency the limit is too weak for the weight of seven bars, so it is a spring, not a stop.
+  cone_motor (60° cone, motor 2 Hz, damping ratio 40, following) 4411 · 13.0 · 3.5e-8; 0.79 mm; 0.26° /
+  0.02°, the chain sags until the joints reach 60°. sliders 368 · 2.6 · 7.4e-9; 0.035 mm; 0.13° / 0.00°,
+  rotation stops at 45.1° of 45°, the 0.6 m rail is used to its end. Zero penetration everywhere.
+- Cost: 4 to 6 s per step for 8 bodies. The joint energy itself is 3 ms (value), 14 ms (gradient) and 45 ms
+  (Hessian) per call, so it is not the cause; the scene is the swinging chain again (see the hard chain
+  entry: Newton from the step-start state under contact truncation); probably worse here because the bars are 1 cm apart, not measured.
+- Open: the network has no joint input (joint scenes run with Newton or block descent); joints do not break
+  or switch yet; a hard stop is fully inelastic with this integrator (the twist test stops, no bounce).
+- Tests: `tests/test_joints.py` (14: measures, gradient and Hessian against finite differences, PSD clamp,
+  world and inactive joints, motor, parameters, three dynamics tests). Full suite: 103 passed.
+
+## 2026-12-13 · Phase 3 · Why small fast scenes were slow: the trust ball, not the Newton start
+- Config `configs/phase3_newton_start.yaml`, script `experiments/phase3_newton_start.py`, outputs
+  `results/2026-12-13_phase3_newton_start/`. GPU RTX 4000 Ada 12 GB, dt 1/120, 240 steps, contact stiffness
+  1e6, seed 0, Newton (cap 300, rel_tol 1e-6). Scenes: `chain_hard` (6 bodies, 72 tris), `cone_hard` (8 bodies,
+  96 tris, 8 joints), `springs` (7 bodies, 84 tris).
+- The earlier diagnosis (hard chain and joints entries: "start Newton from a move toward the inertial target")
+  was wrong. Built and measured first (`common.inertial_start`, option `start_passes`): on the first 60 steps
+  cone_hard 6546 → 6265 ms/step, chain_hard 2712 → 2691. With stiff constraints the inertial target stretches
+  them, raises the energy, and the move is dropped.
+- Profile of one chain step at 5 m/s (4.4 to 6.2 s, 21 to 30 iterations): the truncation fraction starts at
+  0.09 and climbs for 10 to 15 iterations with nothing in contact. Cause: a truncated move stays inside a
+  ball of γ·query_radius/2 = 4.25 mm around the last detection, and a body at 5 m/s travels 41 mm a step.
+  The cut steps fail the line search (step lengths down to 0.016): 160 to 200 energy and gradient
+  evaluations a step, 75 % of the time.
+- Fix: `ContactParams.query_growth` (default 1 = off). At the start of a step the query radius is set from
+  the predicted travel (ball = 1.1 × the largest vertex displacement to the inertial target), between the
+  base radius and query_growth × it; detection and the trust ball follow. The contact energy does not change
+  (pairs beyond the 2 mm contact radius carry none). The same three steps: 0.44 to 1.0 s, 10 to 11 iterations.
+- Results, 240 steps (ms/step · iterations; all complete, zero penetration, residuals as before):
+
+  | scene | Newton | + inertial start (8 passes) | + query_growth 10 | both |
+  |---|---|---|---|---|
+  | chain_hard | 1590 · 13.8 | 1380 · 11.7 | 362 · 6.4 | 400 · 7.1 |
+  | cone_hard | 4879 · 15.7 | 3872 · 13.9 | 3102 · 12.2 | 2211 · 10.4 |
+  | springs | 913 · 14.7 | 760 · 11.5 | 472 · 7.6 | 533 · 8.4 |
+
+- Same motion? Body positions against plain Newton: chain_hard within 6e-8 m for every variant; springs within
+  7e-7 m at 1 s and 0.6 mm at 2 s; cone_hard 0.3 to 1.5 mm at 0.5 s and 9 to 33 mm at 2 s (the chain rests on
+  its hard stops; which run is closer to the exact solution was not checked). Joint errors are the same
+  (position 0.35 to 0.46 mm, angle past the limit 0.86 to 0.91°).
+- Still open: cone_hard costs about 250 ms per iteration for 8 bodies (chain_hard about 57), so most of its
+  remaining cost is per iteration, not iteration count. Not profiled yet. `query_growth` is not yet tried on
+  dense scenes (wall, pile), where a larger query radius means more candidate pairs; default stays off until
+  it is. The baseline timings differ from earlier entries (chain_hard 1291 then, 1590 now): machine load was
+  not controlled.
+- Tests: `tests/test_line_search.py` (4 for the inertial start), `tests/test_constraints.py` (a thrown box on
+  a spring hitting a second box: the same in-plane motion to 1e-6 m with either option, fewer iterations with
+  the larger ball). Full suite: 108 passed.
+
+## 2026-12-13 · Phase 3 · Cone chain profile: neighbour collisions and the cost of the joint derivatives
+- Same config and output folder as the entry above (`configs/phase3_newton_start.yaml`, new scene `cone_free`;
+  `results/2026-12-13_phase3_newton_start/`). GPU RTX 4000 Ada 12 GB, dt 1/120, 240 steps, 8 bodies, 96 tris,
+  8 joints, seed 0, Newton (cap 300, rel_tol 1e-6).
+- Profile of cone_hard with query_growth 10, steps 45 to 51 (5 to 6 m/s): 10 to 17 s a step, 24 to 38
+  iterations, truncation fraction from 0.04. The bars are 1 cm apart, so each is a contact candidate of the
+  next (560 vertex–triangle and 1183 edge–edge pairs) and the division planes between them cut every move,
+  although the bars move together. 350 to 400 gradient evaluations a step from failed line searches; the
+  joint gradient is 15 ms of each 23 ms.
+- Fix 1: `AbdProblem(..., no_collide=pairs)` adds those body pairs to the contact filters; config key
+  `collide: false` on a joint kind (`fracture.no_collide`). Default: joined bodies collide, as before.
+  Step 45: 9.9 s, 24 iterations → 0.48 s, 6 iterations.
+- Fix 2: joint derivatives by reverse mode (`grad`, `jacrev(grad)`) instead of forward mode. Same values to
+  1e-16; Hessian 41 → 18 ms, gradient 12 → 10 ms per call, flat from 8 to 512 joints (fixed overhead of
+  `torch.func`; the CPU is no faster).
+- Results, 240 steps (ms/step · iterations · median residual), with fix 2 in all rows:
+
+  | scene | Newton | + query_growth 10 | + inertial start too |
+  |---|---|---|---|
+  | cone_hard (neighbours collide) | 3689 · 15.9 · 2.5e-6 | 2400 · 12.4 · 3.4e-6 | 1582 · 10.7 · 4.5e-6 |
+  | cone_free (`collide: false`) | 2577 · 13.3 · 9.3e-9 | 463 · 6.2 · 1.7e-8 | 484 · 6.5 · 8.7e-9 |
+
+  Against the first cone chain run (4022 to 4879 ms/step): 463 ms, about 10×. The `newton_start` row of
+  cone_hard in this folder is from before fix 2.
+- The motion is not the same without neighbour collisions: twist max 0.0° instead of 5.0°, position error
+  0.05 mm instead of 0.37 mm, swing max 21.1° (20.9°). At the 20° limit the bar corners come within 1.1 mm of
+  the next bar, inside the 2 mm contact radius, so in cone_hard the bars push on each other and twist the
+  chain. Which one a scene wants is a modelling choice.
+- Open: joined bodies that do collide and move fast together are still slow (the truncation is per body
+  against absolute motion; a fix would need a truncation relative to the neighbour's motion). Joint Hessian
+  18 ms and gradient 10 ms per call remain a fixed cost on small scenes.
+- Tests: `tests/test_contact_bridge.py` (filter keys of a no-collide pair). Full suite: 109 passed.
+
+## 2026-12-13 · Phase 3 · Tier 2 joints: the six-axis joint and its presets
+- Config `configs/phase3_joints6.yaml`, script `experiments/phase3_joints6.py`, outputs
+  `results/2026-12-13_phase3_joints6/`. GPU RTX 4000 Ada 12 GB, dt 1/120, 360 steps, seed 0, Newton (cap 300,
+  rel_tol 1e-6, query_growth 10). Scene `joint_gallery`: 7 bodies, 84 tris, 7 joints, all on the world,
+  nothing in contact.
+- The joint energy of `rodeo/constraints/joint.py` gained a second way to measure rotation, per axis:
+  M = R_x R_y R_z (x fixed in the goal body, z in the constrained body, |α_y| < 90°), a range per angle
+  (lo = hi locks, ±inf frees), and on each of the six axes of any joint a spring (stiffness, rest value) and
+  a damper or velocity motor (c/(2h) · (change − h · target velocity)², a dissipation potential). Presets:
+  `ball` (Bullet point to point), `hinge`, `fixed`, `universal`, `hinge2`, `six_dof`; the two Bullet spring
+  joints are `six_dof` with axis springs. Parameters: `types.axes` (spring by frequency and damping ratio or
+  by stiffness; motor strength factor · m / h).
+- Reading of the Bullet joints, from the handoff's plan and not checked line by line in the headers:
+  universal = two free angles with the middle one locked; hinge2 = universal plus travel and a spring along
+  the first axis and a steering limit. Bullet frees a different pair of its Euler angles for the universal
+  joint; here the locked one is always the middle axis.
+- Not mapped (velocity-level, no energy counterpart): per-axis ERP, CFM and stop values, bounce at a limit,
+  a motor's maximum force (ours has a strength, so its speed sags under load instead of saturating), servo
+  motors other than "spring to a rest value". Gear is not built: it couples two angular velocities; a
+  dissipation potential on the two step rotations would do it, to be tried next.
+- Result: gallery 384 ms/step · 4.2 iterations · residual 2.4e-8, all steps complete; position error at most
+  0.010 mm, angle past a limit at most 0.07°, 0.00° at the end.
+- Tests, `tests/test_joints6.py` (16): angles of R_x R_y R_z, which axes each preset locks, a universal joint
+  between two bodies, spring and motor energies, parameters, gradient and Hessian against finite differences
+  on a mixed set (every preset, a cone twist, springs, motors, damping), finiteness at rest; dynamics: a
+  hinge spins through full turns as freely as a ball joint and keeps the other angles under 1e-4 rad, a
+  hinge limit stops a falling arm at −60°, a velocity motor holds 2 rad/s within 0.1 while lifting a box, a
+  ball joint holds its anchor within 0.02 mm, a fixed joint holds a box beside its anchor, a universal joint
+  passes no turn about its locked axis, a 2 Hz axis spring has the implicit-Euler period within 1 %, a
+  hinge2 wheel spins at 8 rad/s, steers to its ±20° limit and settles at m g / k on its spring.
+- Limits of the measure: angles live in (−180°, 180°], so a limit range must not straddle ±180°, and α_y
+  must stay inside ±90° (as in Bullet). Implicit Euler slows a free spin (6 rad/s for 2 s turns 9.7 rad, not
+  12, with or without a joint).
+- Full suite: 125 passed (1959 s).
+
+## 2026-12-13 · Phase 3 · Tier 2: gear
+- Config `configs/phase3_joints6.yaml` (scene `gears`), script `experiments/phase3_joints6.py`, outputs
+  `results/2026-12-13_phase3_joints6/gears/`. GPU RTX 4000 Ada 12 GB, dt 1/120, 360 steps, seed 0, Newton (cap
+  300, rel_tol 1e-6, query_growth 10). Scene `gear_train`: 3 bodies, 36 tris, 3 hinges to the world, 2 gears;
+  nothing in contact.
+- `rodeo/constraints/gear.py`: Bullet's gear is a velocity condition, ω_a·n_a + ratio·ω_b·n_b = 0. As a step
+  energy: φ = the turn of each body over the step about its own axis (the twist of A A₀⁻¹), and
+  V = ½ k (e + φ_a + ratio·φ_b)², k = factor · J / h². e is the mismatch left by earlier steps (`hold`,
+  default on), so the angles stay in ratio and not only the speeds; `hold: false` is Bullet's velocity gear.
+  A gear is its own set next to constraints and joints (`AbdProblem(..., gears=)`); it applies torque only.
+- Result: 484 ms/step · 4.0 iterations · residual 1.3e-9, all steps complete. Angle mismatch at most 0.017°
+  (while the motor spins the wheels up), 0.0000° at the end; hinges hold within 0.001 mm.
+- Tests, `tests/test_gear.py` (5): the measure (turn about the gear axis only, no position, axes carried by
+  the bodies), carrying the mismatch, gradient and Hessian against finite differences, and three boxes on
+  hinges (driven wheel, 2:1 partner, a third round a corner with ratio −1): angles in ratio within 1e-4 rad
+  over 2 s. With a hard gear the velocity version was as accurate in that test (2.5e-5 rad both); the
+  difference `hold` makes was not shown by any run.
+- Cost: 120 ms per iteration for 3 bodies is the fixed overhead of the automatic derivatives, now paid twice
+  (joints and gears).
+- Not mapped: nothing of Bullet's gear beyond ERP/CFM. With this, every Tier 2 joint of the handoff list
+  has an energy: point to point, hinge, six-axis and its spring variants, fixed, universal, hinge2, gear.
+- Gear, full suite at that commit (`6103ce6`): 130 passed (2307 s).
+
+## 2026-12-14 · Phase 3 · Breaking and switching of joints
+- Config `configs/phase3_switch.yaml`, script `experiments/phase3_switch.py`, outputs
+  `results/2026-12-14_phase3_switch/`. GPU RTX 4000 Ada 12 GB, dt 1/120, 360 steps, contact stiffness 1e6,
+  seed 0, Newton (cap 300, rel_tol 1e-6, query_growth 10). Scene `breaking_beam`: the cantilever of the hard
+  and soft entry with 3 cm gaps (6 planks and a 6.9 kg box dropped 0.1 m on the end; 7 bodies, 2064 tris),
+  6 hard joints, and behind each a cone twist joint (25° up, 5° out, 5° twist, motor following the pose).
+- Breaking: `JointSet` and `GearSet` have strengths like `ConstraintSet` (force of the position limits,
+  torque of the rotation limits; a joint inside its limits carries no load and cannot break). Checked
+  between steps, in `update`.
+- Switching, `rodeo/constraints/switch.py`: a successor is built with the scene, switched off, and linked to
+  the constraint it waits for (Houdini: `next_constraint_name`, `next_constraint_type`). After the sets'
+  updates at the end of a step, `Switches.apply` turns on the successors of what broke and gives them their
+  rest shape from that pose (`reset` on each set: a joint's anchor and frame on the goal body become those of
+  the constrained body; glue-like anchors move, springs take the current length). Links fire once, chains
+  move one link a step, a waiting successor does not count as broken. "Broken" = was active and no longer
+  is, so a caller's own rule can break a constraint by clearing `active`.
+- Results (ms/step · iterations · median residual; all complete, zero penetration):
+  `hold` (no strength) 418 · 2.9 · 8.4e-9, nothing breaks, no joint switches on.
+  `bend` (hard joints break at 170 N·m) 558 · 4.9 · 1.1e-7: first break at step 17, when the box lands; 3 of
+  6 hard joints break and their cone twist joints take over, bend to 25.0° and hold (0.00° past the limit).
+  `snap` (cone twist joints break at 20 N·m, weaker brake) 447 · 3.8 · 3.8e-8: 4 hard joints break, 4 cone
+  twist joints switch on, 1 of them breaks at its limit; 3 active at the end.
+  Strengths were tuned by hand to get these three behaviours: at 90 N·m the hard joints broke at step 3,
+  from the start-up swing of the beam, before the box arrived.
+- Not done: Houdini attribute names and the `broken` group on export; switching to or from gears in a scene
+  (the mechanism is the same, only tested for breaking); glue half-life and propagation; a break rule on
+  impact. The network still has no joint input.
+- Tests, `tests/test_switch.py` (7): a joint breaks just above its force or torque strength and not below, a
+  gear over its torque; reset of joints (exact for rigid bodies) and of anchors; a successor waits, takes
+  over with zero energy at the pose of the break and fires once; a chain glue → cone twist → hinge; and a
+  glued box too heavy for its glue that ends hanging at the 40° limit of its cone twist joint.
+- Full suite: 137 passed (2450 s).
+
+## 2026-12-14 · Phase 3 · Handoff tests: glass drop and slab under a heavy weight
+- Config `configs/phase3_handoff.yaml`, script `experiments/phase3_handoff.py`, outputs
+  `results/2026-12-14_phase3_handoff/`. GPU RTX 4000 Ada 12 GB, dt 1/120, 240 steps, contact stiffness 1e6,
+  seed 0, Newton (cap 300, rel_tol 1e-6, query growth off). Glue stiffness 2e9 N/m³ in all four scenes.
+- Scenes (`rodeo/scenes/fracture.py`): `glued_glass`, a cup 0.24 m across and 0.32 m tall of 4 rings of 10
+  wall pieces and 10 base wedges (50 bodies, 3048 tris, 90 glue bonds, 5 mm gaps; not Voronoi: Voronoi cells
+  of a box cannot make a hollow shape), tilted 25°, moving down at 3 m/s from 5 cm. `loaded_slab`, a 40-piece
+  Voronoi slab 1.2 × 0.1 × 0.5 m (138 kg) across two fixed supports with a 0.25 m box set down on its middle
+  from 1 cm (43 bodies, 13440 tris, 109 bonds). The experiment now passes a scene's fixed bodies on.
+- Results (ms/step · iterations · median residual; all complete, zero penetration):
+  `glass_drop` (strength 2e5 Pa) 427 · 6.1 · 2.2e-8: 22 of 90 bonds break from the step of the impact; the
+  base and rim on the struck side come off in pieces, the rest of the wall stays in one piece on its side.
+  `glass_hold` (no strength) 133 · 1.6 · 8.1e-7: bounces, ends standing; bonds stretch at most 0.42 mm.
+  `slab_break` (4e5 Pa, 125 kg box) 510 · 7.6 · 2.4e-7: first break at step 6, 35 of 109 bonds; the slab
+  folds in the middle and the box ends on the floor between the supports, the two ends lean on the supports.
+  `slab_hold` (same glue, 12.5 kg box) 123 · 2.1 · 4.0e-8: nothing breaks, bonds stretch at most 0.085 mm.
+- Strengths chosen by a scan on 60 steps, not from a material: with the wall's glue (2e8 N/m³, 2e4 Pa)
+  every bond of the glass broke at the impact and the slab broke under its own weight (beam estimate of its
+  bending stress: 2.4e5 Pa). Glass at 1e6 Pa: 1 bond breaks. Slab at 3e5: 51 break; at 1e6: none under 125 kg.
+- "Plausible" is judged by eye from the videos; no reference solver or experiment to compare with. The pieces
+  are large and few, so nothing here looks like real glass shattering. Reference solver only, no network.
+- Tests, `tests/test_handoff_scenes.py` (3, CPU): pieces closed and convex, glued pieces face each other
+  across the gap with the anchor in it, tilt moves pieces and anchors together, supports fixed and under the
+  slab. Full suite not rerun for this entry (scene and experiment additions only; last full run 137 passed).
+
+## 2026-12-14 · Phase 3 · Joint and gear inputs for the network, retrain `joint6` (negative result)
+- Config `configs/phase3_body_gnn.yaml` run `joint6` (joints: true, joint_worlds 0.25, otherwise as `glue5`);
+  100k iterations, 11,213 s, 0 bad worlds; RTX 4000 Ada Laptop 12 GB, dt 1/120. End check, 20 iterations:
+  stack5 residual 2.1e-4, stack20 8.5e-3, both complete, zero penetration.
+- Evaluation `configs/phase3_joint_net.yaml` → `results/2026-12-14_phase3_joint_net/`, 240 steps, all 42 runs
+  complete with zero penetration. Network alone, 20 iterations, median residual / max joint position error,
+  `joint6` vs `glue5`: cone_free 1.6 / 0.12 mm vs 3.1 / 0.07 mm; cone_hard 16 / 0.52 vs 4.9 / 0.38;
+  sliders 1.1 / 0.54 vs 1.5 / 0.07; gallery 2.0e3 / 4.7 vs 2.7 / 0.10; gears 1.1e3 / 4.4 vs 6.3 / 0.05;
+  wall_hold (61 bodies, 225 bonds) 2.8e-2 vs 2.4e-2.
+- The joint inputs did not help. On the scenes whose joint kinds were trained (cone, slider) `joint6` is about
+  level with `glue5`; on the gallery and gears (motors, axis springs, gears: not in the training worlds) it is
+  far worse alone. With the CG finisher (cap 10) both reach Newton's joint errors on sliders, gallery, gears
+  (residual 1e-4 for `joint6`, 1e-8 for `glue5`); on the cone chains both stop at 1e-3 to 1e-6.
+- Time, ms/step: the network runs are 2 to 4 times slower than Newton on the small scenes except the cone
+  chains (1,250 vs 2,280 to 3,190 for Newton at base radius). `newton_ball` (query_growth 10) took 10,201
+  on the wall against 331 without: do not use the growth on dense scenes.
+- `glue5` stays the network to use. Not tried: gears, motors and axis springs in the training worlds.
+- Full suite after the joint-input commits: 145 passed (2,082 s).
+
+## 2026-12-14 · Phase 3 boundary · Report
+- `results/2026-12-14_phase3_boundary/summary.md`: table of the three handoff tests, constraint coverage
+  against the handoff list, solver comparison, gaps against the publication standard. No new runs.
+- Exit "plausible breaks with zero intersections" met with Newton on wall, glass and slab; every Tier 1 and
+  Tier 2 constraint has an energy with derivative checks. Network kept: `glue5` (owner decision, 2026-12-14).
+- Open against the 2026-12-11 standard: Houdini A/B, several seeds, run-to-run variation; not built: glue
+  half-life and propagation, `impact` feedback, animated bodies, Houdini attribute names.
+- Stopped here for the owner's decision on closing Phase 3.
+
+## 2026-12-14 · Phase 3 · Glue impact rule (half-life, propagation) and animated bodies
+- Config `configs/phase3_finish.yaml`, script `experiments/phase3_finish.py`, outputs
+  `results/2026-12-14_phase3_finish/`. GPU RTX 4000 Ada 12 GB, dt 1/120, 240 steps, contact stiffness 1e6,
+  seed 0, Newton (cap 300, rel_tol 1e-6), one run each. Wall: 61 bodies, 31,050 tris, 225 bonds.
+- Impact rule (`rodeo/constraints/anchor.py`; ours, Houdini documents the parameters without a formula): each
+  step every body's contact impulse (h × the summed size of the contact forces on its vertices) is shared
+  among its active bonds; a bond's accumulated impact decays by 0.5^(h/half_life), moves by
+  `propagation_rate` towards the mean of its neighbours `propagation_iterations` times, and the bond breaks
+  over `impact_strength`. Feedback `impact` per constraint. One more contact gradient per step when used.
+- Wall, impact strength 150 N·s/m² of bond area (a fifth of the largest impact in an unbreakable probe run,
+  11 N·s on a bond), no force strength (ms/step · iterations · residual · broken of 225): half-life 0.02 s
+  427 · 7.0 · 9.7e-8 · 63; half-life 0.5 s 1230 · 23.9 · 7.2e-7 · 215; 0.02 s with propagation 0.5 × 3
+  389 · 7.0 · 3.0e-8 · 82. First break at step 4 in all, zero penetration. Timed while other jobs used the GPU.
+- Animated bodies (`rodeo/constraints/animation.py`): a simulated body pulled to keyed poses by a stiff copy of
+  its inertia term (weight w), released after a set number of steps; `AbdProblem(..., animation=)`.
+  A released box keeps the animation's velocity within 1e-3 m/s (test); an animated box pushes a free one.
+- `ram` (the ball driven through the wall at 2 m/s for 80 steps, then released): with an unlimited pull
+  (w = 1e4) the ball jammed at the wall, 1 m behind its keys at the end: the contact force is capped at
+  stiffness × radius per contact point and glue breaks only between steps, so the gap closed to zero and the
+  truncation held everything. With a hard cap of 1500 N: 18.8 s/step, 175 iterations (60-step probe), and an
+  `eigh` failure later in the full run (cause not found). With a smooth cap of 1500 N and w = 10 (as
+  configured): 2312 ms/step · 43.3 iterations · 7.2e-7, complete, zero penetration, 199 bonds broken; the
+  ball falls at most 81 mm behind its keys at the wall (68 mm at step 24) and is within 1 mm of them at step 32; speed 2.000 m/s
+  on its last animated step, 2.002 on the next.
+- Differences from Houdini to carry into the A/B: an animated body here has a maximum force (there it is
+  unstoppable); impact is fed by resting contact too (m g h a step, settling near m g T / ln 2 for half-life
+  T); joints and gears do not break on impact; the network has no input for animated bodies or impact.
+- Tests: `tests/test_impact.py` (5), `tests/test_animation.py` (6).
+- Full suite with the impact rule and animated bodies (smooth force limit): 156 passed (2,172 s).
+
+## 2026-12-14 · Phase 3 · Seeds and run-to-run variation
+- `configs/phase3_variation.yaml`, `experiments/phase3_variation.py` → `results/2026-12-14_phase3_variation/`
+  (`summary.md`, `metrics.json`). 55 runs, all complete, zero penetration in every one. Seeds 0 to 4 and 5
+  runs of seed 0 per case (stack20: repeats only, it has no seed). RTX 4000 Ada Laptop 12 GB, dt 1/120,
+  contact stiffness 1e6; body, triangle and constraint counts per case in `summary.md`. No videos (`--no-video`).
+- Same seed run 5 times (mean ± sd; largest body distance from the first run at 2 s):
+  wall_break newton 1957 ± 244 ms/step, 209 ± 4 broken (202 to 213), 501 mm ·
+  glass_drop newton 309 ± 7, 22 broken every time, 1e-4 mm · slab_break newton 378 ± 11, 35 every time, 3e-5 mm ·
+  pile50 newton 681 ± 28, 1.4 mm · pile50 g5_h10 479 ± 27, 174 mm ·
+  stack20 newton 421 ± 9, 0.8 mm, top drift 0.49 ± 0.18 mm · stack20 g5_h10 516 ± 29, 5.4 mm, top drift 3.9 ± 1.5 mm.
+- Over 5 seeds: wall_break 1975 ± 124 ms/step, 203 ± 11 broken (188 to 213) · slab_break 869 ± 277 ms/step
+  (369 to 1218), 44 ± 6 broken (35 to 54) · pile50 newton 711 ± 116 ms/step, 20.3 ± 3.2 iterations ·
+  pile50 g5_h10 462 ± 37 ms/step, 23.5 ± 0.3 iterations. glass_drop gives the same result for every seed
+  (22 broken, 162.4 mm/s): the seed does not change that scene, so its "5 seeds" column is 5 more repeats.
+- Reading: the glass and slab repeat to within rounding; the wall does not (bodies end up to 0.5 m apart
+  between identical runs, broken count varies by 11), so single-run wall numbers carry about ± 4 bonds and
+  ± 12 % time. Cause of the wall's run-to-run difference not investigated. The hybrid is less repeatable than
+  Newton on the same scene (pile 174 mm against 1.4 mm; stack top drift 8 times larger). The hybrid's time
+  advantage on pile50 holds over seeds (462 ± 37 against 711 ± 116 ms/step); on stack20 it is slower than Newton.
+  Slab seed 0, the one in the boundary report, is the cheapest and least broken of the five seeds.
+
+## 2026-12-14 · Phase 3 · Why the wall does not repeat run to run
+- From the 5 repeats in `results/2026-12-14_phase3_variation/wall_break/`: positions already differ at the
+  first saved frame by 1e-16 m (rounding), reach 5e-9 to 2e-8 m by step 8 (just after the first breaks at
+  step 5), and one repeat breaks a different bond at step 8 (73 against 72 intact); the others first differ
+  in bond count at steps 99 to 127. From there the debris diverges (0.5 m at 2 s).
+- Source of the rounding difference (probe on the wall's first step, same state evaluated 6 times in one
+  process): glue gradient differs by 2.8e-14 of 455 and glue Hessian by 3.7e-9 of 2.8e7 between calls; inertia,
+  gravity, orthogonality, contact detection and the energy value are identical. The glue sums per body with
+  `index_add_`, which on CUDA adds repeated indices in no fixed order; the same call is used for contact
+  forces, joints and the block solver.
+- Check: with `torch.use_deterministic_algorithms(True)` (and `CUBLAS_WORKSPACE_CONFIG=:4096:8`), two 60-step
+  wall runs are bit-identical (largest difference 0.0 in position and deformation; 174 broken both times); a
+  run without it differs from them at the first frame and by 8.7 mm at step 60. No "not deterministic"
+  warnings, so nothing else in the Newton path needs it. Cost in that 60-step window (one run each, RTX 4000
+  Ada): 2878 and 2957 ms/step against 2256 (about 30 %; 40.4 against 38.2 iterations).
+- So: not a bug. Rounding-order noise is amplified by the break threshold and by the collapse, which is
+  chaotic. The glass and slab have the same noise (1e-7 mm) and no amplifier. Not yet done: a switch in the
+  experiment scripts; the hybrid's larger spread (pile50, stack20) not examined, and deterministic mode
+  not tried on the network path.
+
+## 2026-12-14 · Phase 3 · `--deterministic` switch
+- `rodeo.solvers.common.set_deterministic`; option `--deterministic` in `experiments/phase3_glue.py` and
+  `experiments/phase1_reference.py` (off by default; recorded as `deterministic` in metrics.json).
+  `tests/test_deterministic.py` (1 passed).
+- Two runs each with the switch, RTX 4000 Ada, dt 1/120: wall_break newton, 30 steps: positions and deformation
+  identical (largest difference 0.0). pile50 `g5_h10` (network + finisher), 90 steps: identical (0.0); without
+  the switch the repeats of this case were up to 96 mm apart at 0.5 s. So the hybrid's spread has the same cause.
+- Not measured: the cost on full-length runs (about 30 % in the wall's first 60 steps, logged above); the other
+  experiment scripts do not have the option.

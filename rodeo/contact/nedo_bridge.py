@@ -47,14 +47,16 @@ class ContactParams:
     friction: float = 0.6
     friction_eps: float = 0.01       # NeDO: slip ε = friction_eps · dt
     query_radius: float = 0.005
+    query_growth: float = 1.0        # on steps with fast bodies the query radius may grow to this multiple (AbdProblem.begin_step)
     dat_gamma: float = 0.85
     ground_y: float | None = 0.0     # None: no ground
     edge_eps: float = 1e-5
     ee_mollifier: float = 1e-3       # IPC edge–edge mollifier ε× (relative to |e1|²|e2|²); 0 = off (NeDO)
 
 
-def _same_body_filters(faces: np.ndarray, edges: np.ndarray, vertex_body: np.ndarray):
-    """Sorted int64 keys v*nf+f (vt) and ea*ne+eb (ee, both orders) for all same-body pairs."""
+def _same_body_filters(faces: np.ndarray, edges: np.ndarray, vertex_body: np.ndarray, no_collide=()):
+    """Sorted int64 keys v*nf+f (vt) and ea*ne+eb (ee, both orders) for all same-body pairs, and for the
+    body pairs in `no_collide` (bodies that never collide with each other, e.g. the two sides of a joint)."""
     nf, ne = len(faces), len(edges)
     face_body = vertex_body[faces[:, 0]]
     edge_body = vertex_body[edges[:, 0]]
@@ -66,6 +68,12 @@ def _same_body_filters(faces: np.ndarray, edges: np.ndarray, vertex_body: np.nda
         vt.append((verts[:, None] * nf + fids[None, :]).ravel())
         e = (eids[:, None] * ne + eids[None, :])
         ee.append(e[~np.eye(len(eids), dtype=bool)].ravel())
+    for a, b in {(int(a), int(b)) for a, b in no_collide if a != b and min(a, b) >= 0}:
+        for i, j in ((a, b), (b, a)):
+            vt.append((np.flatnonzero(vertex_body == i)[:, None] * nf + np.flatnonzero(face_body == j)[None, :]).ravel())
+            ee.append((np.flatnonzero(edge_body == i)[:, None] * ne + np.flatnonzero(edge_body == j)[None, :]).ravel())
+    if len(no_collide):
+        return np.unique(np.concatenate(vt)), np.unique(np.concatenate(ee))
     return _sorted_keys(vt), _sorted_keys(ee)
 
 
@@ -119,7 +127,7 @@ def _friction(lam, ut, eps):
 
 
 class ContactBridge:
-    def __init__(self, bodies: AffineBodies, q0: torch.Tensor, params: ContactParams, dt: float):
+    def __init__(self, bodies: AffineBodies, q0: torch.Tensor, params: ContactParams, dt: float, no_collide=()):
         wp.init()
         self.bodies = bodies
         self.params = params
@@ -140,13 +148,14 @@ class ContactBridge:
         material = Material(density=0.0, tri_ke=0.0, tri_ka=0.0, edge_ke=0.0, friction=params.friction)
         model = ModelBuilder(rest, bodies.faces.to(device)).build(material, physics, filter_rings=1)
         vt, ee = _same_body_filters(model.faces.cpu().numpy(), model.edges.cpu().numpy(),
-                                    bodies.vertex_body.cpu().numpy())
+                                    bodies.vertex_body.cpu().numpy(), no_collide)
         self.model = replace(model,
                              vertex_triangle_filter=torch.as_tensor(vt, device=device),
                              edge_edge_filter=torch.as_tensor(ee, device=device))
         self.energy = Energy(self.model, self.solver_config)
         self.detector = Detector(self.model, self.solver_config)
         self.dat = DAT(self.model, query_radius=params.query_radius, gamma=params.dat_gamma)
+        self.query_radius = params.query_radius      # current value, see `set_query_radius`
         self.faces_i32 = self.model.faces.int().contiguous()
         self.edges_i32 = self.model.edges.int().contiguous()
         self.edge_body = bodies.vertex_body[self.model.edges[:, 0]]
@@ -167,10 +176,14 @@ class ContactBridge:
 
     # ---------------------------------------------------------------- detection
 
+    def set_query_radius(self, radius: float):
+        """Detection distance for the next `detect`; the truncation's trust ball (γ·radius/2) follows it."""
+        self.query_radius = self.dat.query_radius = float(radius)
+
     @torch.no_grad()
     def detect(self, x: torch.Tensor) -> ContactSnapshot:
         x = x.float().contiguous()
-        pairs = self.detector.detect(x, self.params.query_radius, capture=False)
+        pairs = self.detector.detect(x, self.query_radius, capture=False)
         return ContactSnapshot(x.clone(), pairs)
 
     # ---------------------------------------------------------------- NeDO's own float32 evaluation
@@ -329,10 +342,14 @@ class ContactBridge:
         return ids, w, h3, vertex_h3
 
 
-def body_hessian_blocks(bodies: AffineBodies, x, x_start, bridge: ContactBridge, snapshot, lag=None, *, dtype=None):
+def body_hessian_blocks(bodies: AffineBodies, x, x_start, bridge: ContactBridge, snapshot, lag=None, *, dtype=None,
+                        diagonal_only: bool = False, chunk: int = 8192):
     """Contact + friction Hessian reduced to bodies: J_aᵀ H3 J_b = (u_a u_bᵀ) ⊗ H3.
 
     Returns (diag (B,12,12), off_index (K,2) body pairs a<b, off_blocks (K,12,12) for H[a,b]).
+    `diagonal_only`: the per-body blocks alone (empty off-diagonals), accumulated `chunk` contact pairs at a
+    time. The full version holds 16 blocks of 144 numbers per pair at once, which runs a 12 GB card out of
+    memory on the packed training batches.
     """
     dtype = dtype or bodies.u.dtype
     B = bodies.num_bodies
@@ -348,7 +365,16 @@ def body_hessian_blocks(bodies: AffineBodies, x, x_start, bridge: ContactBridge,
 
     off_index = torch.empty((0, 2), dtype=torch.long, device=dev)
     off_blocks = torch.empty((0, 12, 12), dtype=dtype, device=dev)
-    if len(ids):
+    if len(ids) and diagonal_only:
+        for lo in range(0, len(ids), chunk):
+            sl = slice(lo, lo + chunk)
+            u = bodies.u[ids[sl]].to(dtype)
+            bid = bodies.vertex_body[ids[sl]]
+            wa = (w[sl, :, None] * w[sl, None, :]).to(dtype) * (bid[:, :, None] == bid[:, None, :])
+            # corner pairs on the same body only; summed over the second corner before scattering
+            blocks = torch.einsum("pab,pak,pbl,pcd->pakcld", wa, u, u, h3[sl].to(dtype))
+            diag.index_add_(0, bid.reshape(-1), blocks.reshape(-1, 4, 3, 4, 3))
+    elif len(ids):
         u = bodies.u[ids].to(dtype)                                             # (P, corner, 4)
         bid = bodies.vertex_body[ids]                                           # (P, corner)
         wa = (w[:, :, None] * w[:, None, :]).to(dtype)

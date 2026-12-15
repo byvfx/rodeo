@@ -1,0 +1,44 @@
+# Phase 3: the Phase 2 gate scenes at the Phase 3 contact stiffness (1e6), to separate two possible causes of
+# the retrained network (`glue4`) dropping the 20-stack: the stiffer contact, or the new training mix.
+# `gnn20_p2` is the Phase 2 network (`fresh4`, trained at 1e5) run at 1e6; the rest use `glue4`.
+# Run: python experiments/phase3_stacks.py [--scenes a,b] [--solvers x,y] [--no-video]
+name: phase3_stacks
+seed: 0
+fps: 120                 # dt = 1/fps
+steps: 240               # 2 s
+density: 1000.0
+gravity: 9.81
+kappa: 1.0e8             # orthogonality stiffness [Pa]
+contact:
+  radius: 0.002
+  stiffness: 1.0e6
+  friction: 0.6
+  query_radius: 0.01
+  dat_gamma: 0.85
+  ee_mollifier: 1.0e-3
+lagged_friction: true
+save_stride: 2           # stored frames at 60 fps
+trace:
+  steps: [0, 20, 40, 60, 80, 120, 160, 200]
+  iterations: 40
+solvers:
+  newton:   {kind: newton, max_iters: 300, rel_tol: 1.0e-6}
+  gnn20_p2: {kind: gnn, weights: results/2026-12-12_phase2_body_gnn/fresh4/weights.pt, scale_by: island, max_iters: 20, stretch: orth}
+  gnn20:    {kind: gnn, weights: &w results/2026-12-12_phase3_body_gnn/glue4/weights.pt, scale_by: island, max_iters: 20, stretch: orth}
+  h20_10:   {kind: hybrid, weights: *w, scale_by: island, network_iters: 20, max_iters: 10, rel_tol: 1.0e-6, stretch: orth}
+  h20_cg10: {kind: hybrid, weights: *w, scale_by: island, network_iters: 20, inner: cg, cg_iters: 30, cg_tol: 1.0e-2,
+             max_iters: 10, rel_tol: 1.0e-6, stretch: orth}
+  # the same with the stretch step taken against the whole body Hessian block (`stretch: coupled`, the default)
+  gnn20_p2c: {kind: gnn, weights: results/2026-12-12_phase2_body_gnn/fresh4/weights.pt, scale_by: island, max_iters: 20}
+  gnn20c:    {kind: gnn, weights: *w, scale_by: island, max_iters: 20}
+  h20_cg10c: {kind: hybrid, weights: *w, scale_by: island, network_iters: 20, inner: cg, cg_iters: 30, cg_tol: 1.0e-2,
+              max_iters: 10, rel_tol: 1.0e-6}
+  # the network retrained with the coupled stretch step (run glue5); `x` = history cleared after the finisher
+  g5:      {kind: gnn, weights: &g5 results/2026-12-13_phase3_body_gnn/glue5/weights.pt, scale_by: island, max_iters: 20}
+  g5_h10:  {kind: hybrid, weights: *g5, scale_by: island, network_iters: 20, inner: cg, cg_iters: 30, cg_tol: 1.0e-2,
+            max_iters: 10, rel_tol: 1.0e-6}
+  g5_h10x: {kind: hybrid, weights: *g5, scale_by: island, network_iters: 20, inner: cg, cg_iters: 30, cg_tol: 1.0e-2,
+            max_iters: 10, rel_tol: 1.0e-6, clear_history: true}
+scenes:
+  stack20: {kind: stack, count: 20}
+  pile50:  {kind: voronoi_pile, count: 50}

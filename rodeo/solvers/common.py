@@ -39,18 +39,82 @@ class SolveLog:
 
 
 @torch.no_grad()
-def globalized_update(problem: AbdProblem, q, g, d, *, armijo=1e-4, max_backtracks=12, line_search=True):
+def coupled_groups(num_bodies: int, off_index: torch.Tensor) -> torch.Tensor:
+    """(B,) label of each body's connected component in the graph of coupled body pairs (contact, constraints)."""
+    import numpy as np
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    if len(off_index) == 0:
+        return torch.arange(num_bodies, device=off_index.device)
+    i = off_index.cpu().numpy()
+    adjacency = coo_matrix((np.ones(len(i)), (i[:, 0], i[:, 1])), shape=(num_bodies, num_bodies))
+    return torch.as_tensor(connected_components(adjacency, directed=False)[1], device=off_index.device)
+
+
+@torch.no_grad()
+def inertial_start(problem: AbdProblem, q, *, passes: int = 8):
+    """Truncated moves from the step-start state toward the inertial target q̃ = q + h v.
+
+    One truncated move covers at most the contact trust ball (a few mm near other bodies), so a fast body
+    needs several; each pass costs one truncation and one contact detection, against a Hessian, a linear
+    solve and a line search for a Newton iteration over the same distance. Every pass moves along a straight
+    truncated segment, so the result is as collision-free as any other iterate. The move is kept only if it
+    does not raise the step's energy (it can with stiff constraints); otherwise the start state is returned.
+    Returns (q, passes used); 0 passes = no move.
+    """
+    q0, used = q, 0
+    for _ in range(passes):
+        dq = (problem.q_tilde - q) * problem.free
+        size = dq.flatten(1).norm(dim=1)
+        if float(size.max()) == 0.0:
+            break
+        res = problem.truncate(q, dq)
+        if res.needs_refresh:
+            problem.refresh(res.q)
+        q, used = res.q, used + 1
+        if float((res.alpha * size).max()) <= 1e-9 * float(size.max()):   # every moving body is blocked
+            break
+    if used and not problem.value(q) <= problem.value(q0):
+        problem.refresh(q0)
+        return q0, 0
+    return q, used
+
+
+@torch.no_grad()
+def globalized_update(problem: AbdProblem, q, g, d, *, armijo=1e-4, max_backtracks=12, line_search=True,
+                      groups=None):
     """q ← q + s · (α_b d_b): body-level DAT truncation, then backtracking on the merit.
 
     Accepts the largest s = 2^-j with Armijo decrease of `problem.value` or, failing that, sufficient
     decrease of the residual norm. Returns (q_new, g_new, alpha, s, ok).
+
+    Cutting coupled bodies back by different fractions can turn a descent direction into an ascent one
+    (seen at hard impacts: g·d < 0 but g·(α∘d) > 0, and then no s is accepted). With `groups` (a label per
+    body, see `coupled_groups`) the update falls back to one fraction per group, its smallest α: a Newton
+    direction decouples between groups, so that step descends again, and a smaller fraction along the same
+    segment keeps the truncation's guarantee.
     """
     res = problem.truncate(q, d)
     step = res.q - q
+    if line_search and groups is not None:
+        out = _backtrack(problem, q, g, res, step, armijo, max_backtracks)
+        if out is not None:
+            return out
+        low = torch.ones(int(groups.max()) + 1, dtype=res.alpha.dtype, device=q.device)
+        low.scatter_reduce_(0, groups, res.alpha, reduce="amin", include_self=True)
+        alpha = low[groups]
+        res = type(res)(q + alpha[:, None, None] * d, alpha, res.needs_refresh)
+        out = _backtrack(problem, q, g, res, res.q - q, armijo, max_backtracks)
+        return out if out is not None else (q, g, res.alpha, 0.0, False)
     if not line_search:
         q_new = res.q
         problem.refresh(q_new) if res.needs_refresh else None
         return q_new, problem.gradient(q_new), res.alpha, 1.0, True
+    out = _backtrack(problem, q, g, res, step, armijo, max_backtracks)
+    return out if out is not None else (q, g, res.alpha, 0.0, False)
+
+
+def _backtrack(problem, q, g, res, step, armijo, max_backtracks):
     slope = float((g * step).sum())
     e0 = problem.value(q)
     r0 = problem.residual(g)
@@ -71,4 +135,18 @@ def globalized_update(problem: AbdProblem, q, g, d, *, armijo=1e-4, max_backtrac
                 gt = None
             return qt, (problem.gradient(qt) if gt is None else gt), res.alpha, s, True
         s *= 0.5
-    return q, g, res.alpha, 0.0, False
+    return None
+
+
+def set_deterministic(on: bool = True) -> None:
+    """Make repeated runs bit-identical on one machine (off by default: about 30 % slower on the breaking wall).
+
+    Sums over repeated indices (`index_add_`: glue, joints, contact forces per body) are added in no fixed order
+    on CUDA, so two runs differ in the last digit; a breaking scene amplifies that into a different collapse.
+    Call before the first CUDA operation: cuBLAS reads `CUBLAS_WORKSPACE_CONFIG` when it starts.
+    """
+    import os
+
+    if on:
+        os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
+    torch.use_deterministic_algorithms(on)

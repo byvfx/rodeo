@@ -136,6 +136,7 @@ def main():
     ap.add_argument("--steps", type=int, default=None)
     ap.add_argument("--no-video", action="store_true")
     ap.add_argument("--plot", action="store_true", help="write <out>/training.png from train.jsonl and eval.json")
+    ap.add_argument("--resume", action="store_true", help="continue an interrupted run from <out>/weights.pt")
     args = ap.parse_args()
 
     base = yaml.safe_load(Path(args.config).read_text())
@@ -167,7 +168,14 @@ def main():
     network = BodyGNN(BodyGNNConfig(**cfg["network"])).cuda()
     (out / "config.json").write_text(json.dumps({**{k: v for k, v in cfg.items() if k != "runs"}, "run": args.run,
                                                  "gpu": gpu}, indent=1))
-    history = []
+    history, start_step = [], 0
+    if args.resume:
+        payload = torch.load(out / "weights.pt", map_location="cuda", weights_only=True)
+        network.load_state_dict(payload["network"])
+        start_step = int(payload["step"])
+        history = [h for h in json.loads((out / "eval.json").read_text()) if h["step"] <= start_step]
+        lines = [x for x in (out / "train.jsonl").read_text().splitlines() if json.loads(x)["step"] <= start_step]
+        (out / "train.jsonl").write_text("".join(x + "\n" for x in lines))
 
     def on_checkpoint(step: int):
         with torch.no_grad():
@@ -176,7 +184,7 @@ def main():
         history.append({"step": step, "scenes": m})
         (out / "eval.json").write_text(json.dumps(history, indent=1))
 
-    train(network, abd_params(cfg), tcfg, out, on_checkpoint=on_checkpoint)
+    train(network, abd_params(cfg), tcfg, out, on_checkpoint=on_checkpoint, start_step=start_step)
 
 
 if __name__ == "__main__":

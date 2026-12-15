@@ -1,0 +1,42 @@
+# Phase 3: breaking and switching. A cantilever of planks on hard joints, a weight dropped on its end. Behind
+# every hard joint waits a cone twist joint that takes over when the hard joint breaks (rest shape = the pose
+# at the break). Run: python experiments/phase3_switch.py
+name: phase3_switch
+seed: 0
+fps: 120                 # dt = 1/fps
+steps: 360               # 3 s
+density: 1000.0
+gravity: 9.81
+kappa: 1.0e8             # orthogonality stiffness [Pa]
+contact:
+  radius: 0.002
+  stiffness: 1.0e6
+  friction: 0.6
+  query_radius: 0.01
+  dat_gamma: 0.85
+  ee_mollifier: 1.0e-3
+lagged_friction: true
+save_stride: 2           # stored frames at 60 fps
+solvers:
+  newton: {kind: newton, max_iters: 300, rel_tol: 1.0e-6, query_growth: 10.0}
+scenes:
+  hold:                  # no strength: nothing breaks, no joint ever switches on
+    kind: breaking_beam
+    args: {gap: 0.03}
+    constraints:
+      hard: {kind: all, factor: 1.0e3}
+      cone_twist: &cone {max_twist: 5.0, max_up: 25.0, max_out: 5.0, factor: 1.0e3,
+                         motor: {frequency: 2.0, damping_ratio: 400.0, follow: true}}
+  bend:                  # hard joints break at 170 N·m; the cone twist joints bend up to 25 degrees and hold
+    kind: breaking_beam
+    args: {gap: 0.03}
+    constraints:
+      hard: {kind: all, factor: 1.0e3, rot_strength: 170.0}
+      cone_twist: *cone
+  snap:                  # a weaker brake, and a cone twist joint breaks when its limit carries more than 20 N·m
+    kind: breaking_beam
+    args: {gap: 0.03}
+    constraints:
+      hard: {kind: all, factor: 1.0e3, rot_strength: 170.0}
+      cone_twist: {max_twist: 5.0, max_up: 25.0, max_out: 5.0, factor: 1.0e3, rot_strength: 20.0,
+                   motor: {frequency: 2.0, damping_ratio: 100.0, follow: true}}

@@ -25,7 +25,7 @@ import torch
 from ..abd import energy_inertia as EI
 from ..abd import energy_orth as EO
 from ..nn.body_gnn import BodyGNN, BodyGraph, BodyHistory, build_graph
-from ..nn.rigid_basis import rigid_update, split_gradient, stretch_step
+from ..nn.rigid_basis import rigid_update, split_gradient, stretch_step, stretch_step_coupled
 from .common import SolveLog, now
 from .problem import AbdProblem
 
@@ -55,8 +55,13 @@ class Proposal:
 class BodyGNNSolver:
     def __init__(self, problem: AbdProblem, network: BodyGNN, *, world: torch.Tensor | None = None,
                  scale_by: str = "world", stretch_damping: float = 1.0, inertial_start: bool = True,
-                 cap_scale: bool = True):
-        assert scale_by in ("world", "island")
+                 cap_scale: bool = True, stretch: str = "coupled", stretch_every: int = 0):
+        assert scale_by in ("world", "island") and stretch in ("orth", "coupled")
+        self.stretch = stretch              # "orth": orthogonality curvature only; "coupled": whole body block
+        # coupled stretch step: iterations between Hessian evaluations; 0 = only when the contact snapshot
+        # changes (every time step, at least)
+        self.stretch_every = stretch_every
+        self._body_hessian, self._hessian_age, self._hessian_key = None, 0, None
         self.problem = problem
         self.network = network
         self.scale_by = scale_by
@@ -100,6 +105,52 @@ class BodyGNNSolver:
         key = torch.unique(torch.minimum(a, d) * self.B + torch.maximum(a, d))
         return torch.stack([key // self.B, key % self.B], 1)
 
+    def coupled_pairs(self, pairs: torch.Tensor):
+        """Contact pairs joined with the pairs of active constraints, joints and gears.
+
+        → (pairs (K, 2) unique, a < b; in contact (K,) bool; relative constraint stiffness (K,), 0 without a
+        constraint; the same for each body's world anchors (B,); relative joint stiffness (K, 2), linear and
+        angular; the same for each body's joints to the world (B, 2)). Relative stiffness is
+        log10(1 + k h² / m) / 3 with m the reduced mass of the pair (angular: k h² / J, J = m r² reduced):
+        about 0 for a soft spring, 0.6 and up for glue and hard joints. A joint's linear stiffness is that of
+        its position limits plus its stiffest axis spring; angular likewise, plus its motor; a gear's is angular.
+        Constrained bodies are coupled to something, so they are never "isolated" (see the module text)."""
+        p = self.problem
+        h, mass, dev = p.params.dt, p.mass, pairs.device
+        inertia = mass * self.radius[:, 0] ** 2
+        rows = []                                           # (body a, body b, column, stiffness, inertia-like)
+        cs, js, gs = p.constraints, getattr(p, "joints", None), getattr(p, "gears", None)
+        if cs is not None:
+            rows.append((cs.body_a, cs.body_b, 0, cs.stiffness * cs.active, mass))
+        if js is not None:
+            on = js.active.to(mass.dtype)
+            rows.append((js.body_a, js.body_b, 1, on * (js.lin_stiffness + js.spring_stiffness[:, :3].amax(1)), mass))
+            rows.append((js.body_a, js.body_b, 2,
+                         on * (js.ang_stiffness + js.motor_stiffness + js.spring_stiffness[:, 3:].amax(1)), inertia))
+        if gs is not None:
+            rows.append((gs.body_a, gs.body_b, 2, gs.stiffness * gs.active, inertia))
+        keys = [pairs[:, 0] * self.B + pairs[:, 1]]
+        for a, b, _, k, _ in rows:
+            two = (k > 0) & (b >= 0) & (a != b)
+            keys.append(torch.minimum(a[two], b[two]) * self.B + torch.maximum(a[two], b[two]))
+        unique, inverse = torch.unique(torch.cat(keys), return_inverse=True)
+        in_contact = torch.zeros(len(unique), dtype=torch.bool, device=dev)
+        in_contact[inverse[:len(pairs)]] = True
+        ratio = torch.zeros((len(unique), 3), dtype=mass.dtype, device=dev)
+        anchor = torch.zeros((self.B, 3), dtype=mass.dtype, device=dev)
+        start = len(pairs)
+        for (a, b, column, k, m), key in zip(rows, keys[1:]):
+            two = (k > 0) & (b >= 0) & (a != b)
+            reduced = 1.0 / (1.0 / m[a[two]] + 1.0 / m[b[two]])
+            ratio[:, column].index_add_(0, inverse[start:start + len(key)], k[two] * h * h / reduced)
+            start += len(key)
+            one = (k > 0) & (b < 0)
+            anchor[:, column].index_add_(0, a[one], k[one] * h * h / m[a[one]])
+        scale = lambda x: torch.log10(1.0 + x) / 3.0  # noqa: E731
+        ratio, anchor = scale(ratio), scale(anchor)
+        return (torch.stack([unique // self.B, unique % self.B], 1), in_contact, ratio[:, 0], anchor[:, 0],
+                ratio[:, 1:], anchor[:, 1:])
+
     @torch.no_grad()
     def structure(self, q: torch.Tensor) -> Structure:
         snapshot = self.problem.snapshot
@@ -107,8 +158,14 @@ class BodyGNNSolver:
             return self._structure
         bodies, params = self.problem.bodies, self.problem.bridge.params
         pairs = self.contact_pairs(snapshot)
+        in_contact = torch.ones(len(pairs), dtype=torch.bool, device=q.device)
+        relative, anchored = None, torch.zeros(self.B, dtype=q.dtype, device=q.device)
+        joined, joint_anchor = None, torch.zeros((self.B, 2), dtype=q.dtype, device=q.device)
+        if self.problem.extra:
+            pairs, in_contact, relative, anchored, joined, joint_anchor = self.coupled_pairs(pairs)
         touched = torch.zeros(self.B, dtype=torch.bool, device=q.device)
         touched[pairs.reshape(-1)] = True
+        touched |= (anchored > 0) | (joint_anchor > 0).any(1)
         near_ground = torch.zeros_like(touched)
         if params.ground_y is not None:
             low = torch.full((self.B,), float("inf"), device=q.device)
@@ -120,8 +177,19 @@ class BodyGNNSolver:
             segment, segments = self.world, self.worlds
         else:
             segment, segments = self._islands(pairs, active)
-        graph = build_graph(pairs, q[:, 0], edge_features=self.network.config.edge_features)
-        flags = torch.stack([near_ground, bodies.static], 1)
+        config = self.network.config
+        if config.constraints:
+            relative = torch.zeros(len(pairs), dtype=q.dtype, device=q.device) if relative is None else relative
+            if config.joints and joined is None:
+                joined = torch.zeros((len(pairs), 2), dtype=q.dtype, device=q.device)
+            graph = build_graph(pairs, q[:, 0], edge_features=config.edge_features, contact=in_contact,
+                                constraint=relative, joint=joined if config.joints else None)
+            flags = torch.stack([near_ground.to(q.dtype), bodies.static.to(q.dtype), anchored], 1)
+            if config.joints:
+                flags = torch.cat([flags, joint_anchor], 1)
+        else:
+            graph = build_graph(pairs, q[:, 0], edge_features=config.edge_features)
+            flags = torch.stack([near_ground, bodies.static], 1)
         self._key, self._structure = snapshot, Structure(graph, active, isolated, segment, segments, flags)
         return self._structure
 
@@ -149,6 +217,16 @@ class BodyGNNSolver:
         h = EI.inertia_hessian(p.m4[idx], p.params.dt) + EO.project_psd(EO.orth_hessian(q[idx], p.kv[idx]))
         return -torch.linalg.solve(h, g[idx].reshape(-1, 12, 1)).reshape(-1, 4, 3)
 
+    @torch.no_grad()
+    def body_hessian(self, q: torch.Tensor) -> torch.Tensor:
+        """Per-body Hessian blocks (B, 12, 12) for the stretch step, re-evaluated every stretch_every calls."""
+        stale = self._hessian_key is not self.problem.snapshot or 0 < self.stretch_every <= self._hessian_age
+        if self._body_hessian is None or stale:
+            self._body_hessian, self._hessian_age = self.problem.diagonal_blocks(q), 0
+            self._hessian_key = self.problem.snapshot
+        self._hessian_age += 1
+        return self._body_hessian
+
     def propose(self, q: torch.Tensor, g: torch.Tensor) -> Proposal:
         """Network forward and the assembled update. Differentiable w.r.t. the weights when grad is enabled."""
         st = self.structure(q)
@@ -162,7 +240,11 @@ class BodyGNNSolver:
         history = BodyHistory(self.last_gradient, self.last_update, pooled)
         features = self.network.features(g6, history, st.active, st.segment, st.flags)
         update, log_scale = self.network(features, st.graph, st.active, st.segment, pooled)
-        s = stretch_step(stretch, self.problem.kv) * (self.stretch_damping * weight[:, :, None])
+        if self.stretch == "coupled":
+            s = stretch_step_coupled(q, stretch, self.body_hessian(q))
+        else:
+            s = stretch_step(stretch, self.problem.kv)
+        s = s * (self.stretch_damping * weight[:, :, None])
         dq = rigid_update(q, update[:, :3], update[:, 3:] / self.radius, s) * weight[:, :, None]
         if st.isolated.any():
             dq = dq.index_add(0, st.isolated.nonzero()[:, 0], self.free_body_step(q, g, st.isolated))
@@ -182,6 +264,7 @@ class BodyGNNSolver:
     @torch.no_grad()
     def start_step(self, q: torch.Tensor) -> torch.Tensor:
         """Truncated move of the bodies in contact to the inertial target (call after `problem.begin_step`)."""
+        self._body_hessian = None
         if not self.inertial_start:
             return q
         st = self.structure(q)
