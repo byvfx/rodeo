@@ -1381,3 +1381,23 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   Newton on the same scene (pile 174 mm against 1.4 mm; stack top drift 8 times larger). The hybrid's time
   advantage on pile50 holds over seeds (462 ± 37 against 711 ± 116 ms/step); on stack20 it is slower than Newton.
   Slab seed 0, the one in the boundary report, is the cheapest and least broken of the five seeds.
+
+## 2026-12-14 · Phase 3 · Why the wall does not repeat run to run
+- From the 5 repeats in `results/2026-12-14_phase3_variation/wall_break/`: positions already differ at the
+  first saved frame by 1e-16 m (rounding), reach 5e-9 to 2e-8 m by step 8 (just after the first breaks at
+  step 5), and one repeat breaks a different bond at step 8 (73 against 72 intact); the others first differ
+  in bond count at steps 99 to 127. From there the debris diverges (0.5 m at 2 s).
+- Source of the rounding difference (probe on the wall's first step, same state evaluated 6 times in one
+  process): glue gradient differs by 2.8e-14 of 455 and glue Hessian by 3.7e-9 of 2.8e7 between calls; inertia,
+  gravity, orthogonality, contact detection and the energy value are identical. The glue sums per body with
+  `index_add_`, which on CUDA adds repeated indices in no fixed order; the same call is used for contact
+  forces, joints and the block solver.
+- Check: with `torch.use_deterministic_algorithms(True)` (and `CUBLAS_WORKSPACE_CONFIG=:4096:8`), two 60-step
+  wall runs are bit-identical (largest difference 0.0 in position and deformation; 174 broken both times); a
+  run without it differs from them at the first frame and by 8.7 mm at step 60. No "not deterministic"
+  warnings, so nothing else in the Newton path needs it. Cost in that 60-step window (one run each, RTX 4000
+  Ada): 2878 and 2957 ms/step against 2256 (about 30 %; 40.4 against 38.2 iterations).
+- So: not a bug. Rounding-order noise is amplified by the break threshold and by the collapse, which is
+  chaotic. The glass and slab have the same noise (1e-7 mm) and no amplifier. Not yet done: a switch in the
+  experiment scripts; the hybrid's larger spread (pile50, stack20) not examined, and deterministic mode
+  not tried on the network path.
