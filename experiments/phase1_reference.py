@@ -27,6 +27,7 @@ from rodeo.contact.nedo_bridge import ContactParams  # noqa: E402
 from rodeo.io.export import save_rollout  # noqa: E402
 from rodeo.scenes import pile, stack, wall  # noqa: E402
 from rodeo.solvers import block_descent, newton  # noqa: E402
+from rodeo.solvers.common import set_deterministic  # noqa: E402
 from rodeo.solvers.problem import AbdParams, AbdProblem  # noqa: E402
 from rodeo.solvers.simulate import simulate  # noqa: E402
 
@@ -138,6 +139,8 @@ def main(argv=None, default_config="configs/phase1_reference.yaml"):
     ap.add_argument("--summarize", action="store_true")
     ap.add_argument("--steps", type=int, default=None, help="override the config's step count (short probes)")
     ap.add_argument("--seed", type=int, default=None, help="override the config's seed")
+    ap.add_argument("--deterministic", action="store_true",
+                    help="bit-identical repeated runs (slower); see rodeo.solvers.common.set_deterministic")
     args = ap.parse_args(argv)
     cfg = yaml.safe_load(Path(args.config).read_text())
     if args.seed is not None:
@@ -153,6 +156,7 @@ def main(argv=None, default_config="configs/phase1_reference.yaml"):
     scenes = args.scenes.split(",") if args.scenes else list(cfg["scenes"])
     solvers = args.solvers.split(",") if args.solvers else list(cfg["solvers"])
     dt = 1.0 / cfg["fps"]
+    set_deterministic(args.deterministic)
     torch.manual_seed(cfg["seed"])
     np.random.seed(cfg["seed"])
     gpu = torch.cuda.get_device_name(0)
@@ -169,7 +173,7 @@ def main(argv=None, default_config="configs/phase1_reference.yaml"):
         record = json.loads(mpath.read_text()) if mpath.exists() else {}
         record.update({"scene": scene, "bodies": bodies.num_bodies, "vertices": len(bodies.xbar),
                        "triangles": len(bodies.faces), "dt": dt, "steps": cfg["steps"], "gpu": gpu,
-                       "contact": cfg["contact"], "kappa": float(cfg["kappa"]), "seed": cfg["seed"]})
+                       "contact": cfg["contact"], "kappa": float(cfg["kappa"]), "seed": cfg["seed"], "deterministic": args.deterministic})
         record.setdefault("rollouts", {})
         record.setdefault("traces", {})
         print(f"=== {scene}: {bodies.num_bodies} bodies, {len(bodies.xbar)} verts, {len(bodies.faces)} tris", flush=True)

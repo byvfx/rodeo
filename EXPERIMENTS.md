@@ -1401,3 +1401,13 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   chaotic. The glass and slab have the same noise (1e-7 mm) and no amplifier. Not yet done: a switch in the
   experiment scripts; the hybrid's larger spread (pile50, stack20) not examined, and deterministic mode
   not tried on the network path.
+
+## 2026-12-14 · Phase 3 · `--deterministic` switch
+- `rodeo.solvers.common.set_deterministic`; option `--deterministic` in `experiments/phase3_glue.py` and
+  `experiments/phase1_reference.py` (off by default; recorded as `deterministic` in metrics.json).
+  `tests/test_deterministic.py` (1 passed).
+- Two runs each with the switch, RTX 4000 Ada, dt 1/120: wall_break newton, 30 steps: positions and deformation
+  identical (largest difference 0.0). pile50 `g5_h10` (network + finisher), 90 steps: identical (0.0); without
+  the switch the repeats of this case were up to 96 mm apart at 0.5 s. So the hybrid's spread has the same cause.
+- Not measured: the cost on full-length runs (about 30 % in the wall's first 60 steps, logged above); the other
+  experiment scripts do not have the option.

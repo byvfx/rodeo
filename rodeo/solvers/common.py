@@ -136,3 +136,17 @@ def _backtrack(problem, q, g, res, step, armijo, max_backtracks):
             return qt, (problem.gradient(qt) if gt is None else gt), res.alpha, s, True
         s *= 0.5
     return None
+
+
+def set_deterministic(on: bool = True) -> None:
+    """Make repeated runs bit-identical on one machine (off by default: about 30 % slower on the breaking wall).
+
+    Sums over repeated indices (`index_add_`: glue, joints, contact forces per body) are added in no fixed order
+    on CUDA, so two runs differ in the last digit; a breaking scene amplifies that into a different collapse.
+    Call before the first CUDA operation: cuBLAS reads `CUBLAS_WORKSPACE_CONFIG` when it starts.
+    """
+    import os
+
+    if on:
+        os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
+    torch.use_deterministic_algorithms(on)
