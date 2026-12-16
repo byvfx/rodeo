@@ -157,7 +157,9 @@ def penetration_depths(points: np.ndarray, faces: np.ndarray, face_body: np.ndar
     tmp = wp.zeros(len(pts), dtype=float, device=device)
     for b in np.unique(face_body):
         f = np.ascontiguousarray(faces[face_body == b], np.int32)
-        mesh = wp.Mesh(points=wpts, indices=wp.array(f.ravel(), dtype=wp.int32, device=device))
+        # Without support_winding_number Warp silently votes over three axis-aligned rays instead.
+        mesh = wp.Mesh(points=wpts, indices=wp.array(f.ravel(), dtype=wp.int32, device=device),
+                       support_winding_number=True)
         mask = wp.array((surface & (vertex_body != b)).astype(np.int32), dtype=wp.int32, device=device)
         wp.launch(_inside_depth, dim=len(pts), inputs=[mesh.id, wpts, mask, 1.0e3, tmp], device=device)
         out = np.maximum(out, tmp.numpy())
