@@ -1433,3 +1433,21 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   nearest piece by its face planes). Not fixed. The wall is not pinned (no world constraints in this scene);
   only glue is read; no Bullet run of the same scene yet; no node UI yet (functions and a hython script).
 - Tests: `tests/test_scene.py` (4 passed).
+
+## 2026-12-16 · Phase 4 · Penetration metric fixed (false 5 mm readings)
+- Cause: `penetration_depths` built its meshes without `support_winding_number=True`; Warp (1.18.0) then silently
+  decides inside or outside by a vote of three axis-aligned rays. On the still wall an exact winding number is 0 at
+  every flagged vertex; with the flag the metric reads 0 there. Fix in `rodeo/metrics.py`; regression test in
+  `tests/test_phase0_tools.py` (fails without the flag, 11 mm).
+- Still wall rerun (6 frames, newton, dt 1/120, RTX 4000 Ada Laptop): penetration 0.000 mm (was 5.000), 0 broken.
+- Old against new reading on every saved rollout on this machine (651 files, 12,762 frames, every 10th frame):
+  6 files differ, all Phase 0 (4 pile blow-ups at 5 iterations, NeDO's `sphere` and `beam-stiffness-ratio`
+  examples). No file goes from zero to nonzero, so the zero-penetration results of Phases 1 to 4 stand. The depths
+  given for the Phase 0 blow-ups ("metres deep") do not: 0 to 24 mm with the winding number, on surfaces turned
+  inside out. Their metrics.json files were not rewritten.
+- Found, not fixed: `rodeo.io.scene.inset` folds Voronoi pieces with small faces (it moves vertices without dropping
+  a face that shrinks to nothing): 9 of the wall's 40 pieces have flipped triangles, 4 reach past their original
+  surface (piece25 by 8.9 mm). Both false readings in the wall runs were against such pieces (22 and 25). The
+  solver simulates these shapes, so this comes before the Bullet comparison.
+- Found, not fixed: `experiments/phase1_reference.py` passes `effective_fps` its arguments in the wrong order, so
+  `effective_fps` in metrics.json is wrong from Phase 1 on (8.5e9 for the wall). ms/step is right.
