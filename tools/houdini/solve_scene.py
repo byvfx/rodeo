@@ -50,10 +50,14 @@ def build(scene: dict, cfg: dict):
     if abs(substeps - round(substeps)) > 1e-6 or substeps < 1:
         raise ValueError(f"the scene's {float(scene['fps'])} fps does not divide the solver's {cfg['fps']} steps per second")
     meshes = []
-    for v, f in S.piece_meshes(scene):
+    for name, (v, f) in zip(scene["names"], S.piece_meshes(scene)):
         if not len(f):
-            raise ValueError("a piece has no triangles")
-        meshes.append(refine(S.inset(v, f, float(cfg.get("inset") or 0.0)), f, cfg.get("max_edge")))
+            raise ValueError(f"{name} has no triangles")
+        try:
+            v, f = S.inset(v, f, float(cfg.get("inset") or 0.0))
+        except ValueError as e:
+            raise ValueError(f"{name}: {e}") from None
+        meshes.append(refine(v, f, cfg.get("max_edge")))
     bodies, q0 = AffineBodies.from_meshes(meshes, density=[float(d) for d in scene["density"]],
                                           static=scene["active"] == 0, device="cuda", dtype=torch.float64)
     if float(bodies.volume.min()) <= 0:

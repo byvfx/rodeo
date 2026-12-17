@@ -1457,4 +1457,17 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   uses its `rollout_metrics` (the Phase 1 to 3 benchmarks, the Houdini bridge) wrote a number in the billions.
   Regression test: `tests/test_reference_metrics.py` (3.6e9 instead of 1 before the fix).
 - Old metrics.json files were not rewritten. Their right value is 60 · dt · 1000 / `ms_per_step_mean`, with dt in
-  seconds; ms/step was never affected, and no table in this log used `effective_fps`.
+  seconds; ms/step was never affected. The effective FPS in the Phase 0 tables comes from other scripts and is right.
+
+## 2026-12-17 · Phase 4 · Folded pieces fixed: the inset rebuilds a piece from its moved faces
+- `rodeo.io.scene.inset` moved vertices and kept the triangles, so a face too small to survive the move turned
+  inside out. A convex piece is now the intersection of its face planes, each moved inward: such a face is gone.
+  A piece that is not convex still moves by its vertices, and is refused with an error when that folds it.
+- The Houdini wall (41 pieces, all convex to 0.01 mm; inset 2.5 mm): smallest clearance from the original faces
+  2.50 mm on every piece (before: 9 pieces short, 4 of them outside their original surface, piece25 by 8.9 mm);
+  nearest neighbours 5.0 mm apart; volumes within 0.1 % of before; 24,818 triangles after subdivision (24,760).
+- Reruns, one each, newton, dt 1/120, seed 0, RTX 4000 Ada Laptop → `results/2026-12-17_phase4_inset/`:
+  ball at rest (6 frames) 0 broken, 0.000 mm penetration; hit at 6 m/s (48 frames) complete, 87 of 122 broken,
+  0.000 mm, 1549 ms/step, 25.4 iterations (2026-12-14: 87 broken, 1179 ms/step, 22.3). One run each cannot say
+  whether the time changed. Not played back in Houdini; the rollout format is the same.
+- Tests: `tests/test_scene.py` (7 passed; the four inset tests fail on the old code). Not run: the full suite.

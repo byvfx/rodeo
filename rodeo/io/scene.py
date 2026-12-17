@@ -23,6 +23,10 @@ from __future__ import annotations
 from pathlib import Path
 
 import numpy as np
+from scipy.sparse.csgraph import connected_components
+from scipy.spatial import HalfspaceIntersection, cKDTree
+
+from ..scenes.voronoi import _inside_point, _outward_hull
 
 KEYS = ("names", "points", "triangles", "point_piece", "active", "density", "v", "w",
         "c_a", "c_b", "c_point", "c_name", "c_strength", "c_area", "fps")
@@ -71,30 +75,68 @@ def piece_meshes(scene) -> list:
     return out
 
 
-def inset(vertices: np.ndarray, triangles: np.ndarray, distance: float) -> np.ndarray:
-    """Move every vertex so that each of its faces' planes moves inward by `distance` (exact for a convex piece;
-    a vertex inside a flat face moves straight along the normal). Fractured pieces touch; contact here needs a
-    gap of at least twice the contact radius between surfaces at the start."""
-    if distance <= 0:
-        return np.asarray(vertices, np.float64).copy()
-    v = np.asarray(vertices, np.float64)
+def _face_planes(v: np.ndarray, triangles: np.ndarray, tol: float) -> np.ndarray:
+    """Outward planes [n, −n·x] (P,4) of a surface, one per flat face: largest triangles first, a triangle that
+    lies in a plane already taken (within `tol`) adds none."""
     n = np.cross(v[triangles[:, 1]] - v[triangles[:, 0]], v[triangles[:, 2]] - v[triangles[:, 0]])
     length = np.linalg.norm(n, axis=1)
+    planes = np.zeros((0, 4))
+    for f in np.argsort(-length, kind="stable"):
+        if length[f] <= 1e-14 * max(1.0, length.max()):
+            break
+        normal, corners = n[f] / length[f], v[triangles[f]]
+        if not ((planes[:, :3] @ normal > 0.99) & (np.abs(planes[:, :3] @ corners.T + planes[:, 3:]) < tol).all(1)).any():
+            planes = np.vstack([planes, np.r_[normal, -(corners @ normal).mean()]])
+    return planes
+
+
+def _merged(points: np.ndarray, tol: float) -> np.ndarray:
+    """`points` without repeats closer than `tol`."""
+    near = cKDTree(points).sparse_distance_matrix(cKDTree(points), tol, output_type="coo_matrix")
+    near.data[:] = 1.0                                              # a distance of 0 would not count as a link
+    return points[np.unique(connected_components(near, directed=False)[1], return_index=True)[1]]
+
+
+def inset(vertices: np.ndarray, triangles: np.ndarray, distance: float) -> tuple[np.ndarray, np.ndarray]:
+    """(vertices, triangles) of the piece with every face moved inward by `distance`. Fractured pieces touch;
+    contact here needs a gap of at least twice the contact radius between surfaces at the start.
+
+    A convex piece is rebuilt from its moved face planes, so a small face may shrink to nothing and is then gone.
+    Any other piece keeps its triangles and only its vertices move; ValueError when that would fold it."""
+    v, triangles = np.asarray(vertices, np.float64), np.asarray(triangles, np.int64)
+    if distance <= 0:
+        return v.copy(), triangles.copy()
+    size = float(np.ptp(v, axis=0).max())
+    planes = _face_planes(v, triangles, 1e-4 * size)
+    if (v @ planes[:, :3].T + planes[:, 3]).max() < 1e-4 * size:    # convex, up to single-precision positions
+        moved = planes + [0.0, 0.0, 0.0, distance]
+        try:
+            inside = _inside_point(moved, v.mean(0))
+        except ValueError:
+            raise ValueError(f"nothing is left of a piece after moving its faces {distance} m inward") from None
+        return _outward_hull(_merged(HalfspaceIntersection(moved, inside).intersections, 1e-6 * size))
+
+    def normals(x):
+        return np.cross(x[triangles[:, 1]] - x[triangles[:, 0]], x[triangles[:, 2]] - x[triangles[:, 0]])
+
+    n = normals(v)
+    length = np.linalg.norm(n, axis=1)
     keep = length > 1e-14 * max(1.0, float(length.max(initial=0.0)))
-    n = n[keep] / length[keep, None]
-    faces = triangles[keep]
+    unit = n[keep] / length[keep, None]
     out = v.copy()
     incident = [[] for _ in range(len(v))]
-    for f, tri in enumerate(faces):
+    for f, tri in enumerate(triangles[keep]):
         for i in tri:
             incident[i].append(f)
     for i, fs in enumerate(incident):
         if not fs:
             continue
-        normals = np.unique(np.round(n[fs], 6), axis=0)
+        around = np.unique(np.round(unit[fs], 6), axis=0)
         # the smallest move that shifts every incident plane by `distance`
-        out[i] = v[i] + np.linalg.lstsq(normals, -distance * np.ones(len(normals)), rcond=1e-6)[0]
-    return out
+        out[i] = v[i] + np.linalg.lstsq(around, -distance * np.ones(len(around)), rcond=1e-6)[0]
+    if ((normals(out)[keep] * unit).sum(1) <= 0).any():
+        raise ValueError(f"a piece that is not convex folds when its faces move {distance} m inward; use a smaller inset")
+    return out, triangles.copy()
 
 
 def glue_columns(scene, volumes, *, stiffness_per_area: float, strength_per_area: float = np.inf,

@@ -1,0 +1,70 @@
+{
+ "status": "complete",
+ "steps_done": 240,
+ "ms_per_step_mean": 1549.3310723839386,
+ "ms_per_step_median": 864.8276934836758,
+ "iterations_mean": 25.433333333333334,
+ "iterations_max": 300,
+ "residual_rel_median": 4.983309501121868e-07,
+ "residual_rel_max": 13.248329864184544,
+ "penetration_mm_max": 0.0,
+ "min_y_mm": 1.2281633507776022,
+ "orth_max": 0.0003943038696439309,
+ "orth_final": 6.350686084811639e-06,
+ "creep_speed_max_last_0.5s": 0.6505875124717363,
+ "effective_fps": 0.32271992017216533,
+ "pieces": 41,
+ "triangles": 24818,
+ "constraints": 122,
+ "broken": 87,
+ "dt": 0.008333333333333333,
+ "steps": 240,
+ "substeps": 5,
+ "solver": "newton",
+ "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU",
+ "seed": 0,
+ "deterministic": false,
+ "settings": {
+  "name": "phase4_houdini",
+  "seed": 0,
+  "fps": 120,
+  "frames": 48,
+  "gravity": 9.81,
+  "kappa": "1.0e8",
+  "contact": {
+   "radius": 0.002,
+   "stiffness": "1.0e6",
+   "friction": 0.6,
+   "query_radius": 0.01,
+   "dat_gamma": 0.85,
+   "ee_mollifier": 0.001
+  },
+  "lagged_friction": true,
+  "ground": 0.0,
+  "inset": 0.0025,
+  "max_edge": 0.04,
+  "glue": {
+   "stiffness_per_area": "2.0e8",
+   "strength_per_area": "2.0e4"
+  },
+  "solver": "newton",
+  "solvers": {
+   "newton": {
+    "kind": "newton",
+    "max_iters": 300,
+    "rel_tol": 1e-06
+   },
+   "hybrid": {
+    "kind": "hybrid",
+    "weights": "results/2026-12-13_phase3_body_gnn/glue5/weights.pt",
+    "scale_by": "island",
+    "network_iters": 20,
+    "inner": "cg",
+    "cg_iters": 30,
+    "cg_tol": 0.01,
+    "max_iters": 10,
+    "rel_tol": 1e-06
+   }
+  }
+ }
+}

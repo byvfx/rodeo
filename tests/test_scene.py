@@ -5,9 +5,11 @@ from pathlib import Path
 import numpy as np
 import pytest
 import torch
+import trimesh
 
 from rodeo.io import scene as S
-from rodeo.scenes.primitives import box, transform
+from rodeo.scenes.primitives import box, convex_hull, transform
+from rodeo.scenes.voronoi import voronoi_box
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "tools" / "houdini"))
@@ -44,14 +46,55 @@ def test_round_trip_and_checks(tmp_path):
 
 def test_inset_moves_every_face_inward():
     v, f = box([0.2, 0.4, 0.6])
-    w = S.inset(v, f, 0.01)
+    w, g = S.inset(v, f, 0.01)
     np.testing.assert_allclose(np.abs(w).max(0), [0.09, 0.19, 0.29], atol=1e-12)     # each face moved 10 mm
     v, f = box([0.2, 0.4, 0.6], max_edge=0.05)                                         # vertices inside flat faces too
-    w = S.inset(v, f, 0.01)
-    np.testing.assert_allclose(np.abs(w).max(0), [0.09, 0.19, 0.29], atol=1e-9)
-    on_face = np.isclose(np.abs(v[:, 0]), 0.1)
-    np.testing.assert_allclose(np.abs(w[on_face, 0]), 0.09, atol=1e-9)
-    np.testing.assert_array_equal(S.inset(v, f, 0.0), v)
+    w, g = S.inset(v, f, 0.01)
+    np.testing.assert_allclose(np.abs(w), np.tile([0.09, 0.19, 0.29], (len(w), 1)), atol=1e-9)
+    assert trimesh.Trimesh(w, g, process=False).volume == pytest.approx(0.18 * 0.38 * 0.58)
+    same, g = S.inset(v, f, 0.0)
+    np.testing.assert_array_equal(same, v)
+    np.testing.assert_array_equal(g, f)
+
+
+def test_inset_drops_a_face_that_shrinks_to_nothing():
+    """A box with one corner cut off by a 2 mm facet: 10 mm further in, the facet is gone and the corner is sharp."""
+    v, _ = box([0.2, 0.4, 0.6])
+    corner = v.max(0)
+    v = np.concatenate([v[(v != corner).any(1)], corner - 0.002 * np.eye(3)])
+    w, g = S.inset(*convex_hull(v), 0.01)
+    assert len(w) == 8
+    np.testing.assert_allclose(np.abs(w), np.tile([0.09, 0.19, 0.29], (8, 1)), atol=1e-9)
+    assert trimesh.Trimesh(w, g, process=False).volume == pytest.approx(0.18 * 0.38 * 0.58)
+
+
+def test_inset_of_fractured_pieces_is_closed_and_clear_of_every_face():
+    d = 0.0025
+    for v, f in voronoi_box(40, (1.2, 0.8, 0.12), seed=0):
+        v = v.astype(np.float32).astype(np.float64)                                    # Houdini's positions
+        w, g = S.inset(v, f, d)
+        m = trimesh.Trimesh(w, g, process=False)
+        assert m.is_watertight and m.volume > 0 and (m.area_faces > 0).all()
+        n = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
+        big = np.linalg.norm(n, axis=1) > 1e-5                                         # slivers have no exact normal
+        n = n[big] / np.linalg.norm(n[big], axis=1)[:, None]
+        depth = ((v[f[big, 0]][:, None] - w[None]) * n[:, None]).sum(2)                # of each new vertex below each face
+        assert depth.min() > d - 2e-5
+        assert (np.sort(depth, axis=0)[2] < d + 2e-5).all()                            # and on three moved faces: no more lost
+
+
+def test_inset_refuses_what_it_cannot_do():
+    with pytest.raises(ValueError, match="nothing is left"):
+        S.inset(*box([0.2, 0.4, 0.004]), 0.0025)
+    outline = np.array([(0, 0), (0.3, 0), (0.3, 0.1), (0.1, 0.1), (0.1, 0.3), (0, 0.3)])      # an L, not convex
+    v = np.concatenate([np.c_[outline, np.zeros(6)], np.c_[outline, np.full(6, 0.1)]])
+    cap = np.array([(0, 1, 2), (0, 2, 3), (0, 3, 4), (0, 4, 5)])
+    side = [t for i in range(6) for j in [(i + 1) % 6] for t in ((i, j, j + 6), (i, j + 6, i + 6))]
+    f = np.concatenate([cap[:, ::-1], cap + 6, side])
+    w, g = S.inset(v, f, 0.01)
+    assert trimesh.Trimesh(w, g, process=False).volume == pytest.approx((0.28 * 0.08 + 0.08 * 0.2) * 0.08)
+    with pytest.raises(ValueError, match="folds"):
+        S.inset(v, f, 0.06)
 
 
 def test_glue_columns_area_and_strength(tmp_path):
