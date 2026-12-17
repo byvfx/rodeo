@@ -119,7 +119,7 @@ def rollout_metrics(bodies, out, dt, meta, problem):
         "orth_max": float(torch.stack([orth_residual(q[f]).max() for f in range(frames)]).max()),
         "orth_final": float(orth_residual(q[-1]).max()),
         "creep_speed_max_last_0.5s": float(tail.max()) if len(tail) else None,
-        "effective_fps": M.effective_fps(dt, 1000 * float(np.mean(out.seconds))) if out.seconds else None,
+        "effective_fps": M.effective_fps(1000 * float(np.mean(out.seconds)), dt) if out.seconds else None,
     }
     top = meta.get("top_body")
     if top is not None:

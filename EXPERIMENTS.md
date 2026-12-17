@@ -1451,3 +1451,10 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   solver simulates these shapes, so this comes before the Bullet comparison.
 - Found, not fixed: `experiments/phase1_reference.py` passes `effective_fps` its arguments in the wrong order, so
   `effective_fps` in metrics.json is wrong from Phase 1 on (8.5e9 for the wall). ms/step is right.
+
+## 2026-12-17 · `effective_fps` fixed (arguments were swapped)
+- `experiments/phase1_reference.py` passed `effective_fps` its two arguments in the wrong order; every script that
+  uses its `rollout_metrics` (the Phase 1 to 3 benchmarks, the Houdini bridge) wrote a number in the billions.
+  Regression test: `tests/test_reference_metrics.py` (3.6e9 instead of 1 before the fix).
+- Old metrics.json files were not rewritten. Their right value is 60 · dt · 1000 / `ms_per_step_mean`, with dt in
+  seconds; ms/step was never affected, and no table in this log used `effective_fps`.
