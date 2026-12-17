@@ -1471,3 +1471,23 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   0.000 mm, 1549 ms/step, 25.4 iterations (2026-12-14: 87 broken, 1179 ms/step, 22.3). One run each cannot say
   whether the time changed. Not played back in Houdini; the rollout format is the same.
 - Tests: `tests/test_scene.py` (7 passed; the four inset tests fail on the old code). Not run: the full suite.
+
+## 2026-12-17 · Baseline on the compute machine (55 runs), and that machine has a hardware fault
+- `configs/phase3_variation.yaml` at `5b4393e` → `results/2026-12-17_phase3_variation/` (`summary.md`,
+  `metrics.json`). RTX 4070 Ti SUPER 16 GB, i9-14900K, dt 1/120; counts, iterations and settings as on 2026-12-14.
+  54 of 55 complete at first; wall_break seed 3 stopped in Triton's compiler (`PassManager::run failed`, in NeDO's
+  `grid_centers_extent`). The same command then ran through (211 broken) and stands in as `s3_r0`; the failed run
+  is kept as `s3_r0_failed`. Zero penetration in all 55.
+- ms/step, laptop (2026-12-14) → compute, 5 runs of seed 0: wall_break 1957 → 1484 · glass_drop 309 → 250 ·
+  slab_break 378 → 302 · pile50 newton 681 → 545 · pile50 g5_h10 479 → 407 · stack20 newton 421 → 178 ·
+  stack20 g5_h10 516 → 400. So 1.2 to 1.3 times faster, except stack20 newton (2.4); not investigated, but the
+  laptop's own time for that scene has ranged from 255 (2026-12-11) to 459 ms.
+- Same run on both machines, largest body distance at 2 s: glass_drop 0.004 mm, slab_break seed 0 3e-5 mm
+  (other seeds up to 0.9 mm), stack20 newton 1.3 mm, pile50 newton 1.4 mm (seed 3: 140 mm); broken counts equal in
+  every glass and slab run. wall_break (up to 0.7 m) and the hybrid runs differ, as they do between repeats on
+  one machine. No sign of silently wrong results, but the wall and hybrid runs could not show a small one.
+- The machine: Windows logs 68 blue screens since 2026-09-14 (4 on 2026-12-14), with varying stop codes; 214
+  program crashes since 2026-11-19, mostly memory access errors in unrelated programs; one corrected "internal
+  parity error" from a processor core (2026-11-22). This fits the known instability of 13th/14th generation Intel
+  desktop processors; bad memory is not ruled out. Microcode is 0x12F. Until it is repaired: rerun a failed job
+  once before looking for a bug, and repeat on the laptop any result that matters.
