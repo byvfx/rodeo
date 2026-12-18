@@ -139,10 +139,13 @@ def _backtrack(problem, q, g, res, step, armijo, max_backtracks):
 
 
 def set_deterministic(on: bool = True) -> None:
-    """Make repeated runs bit-identical on one machine (off by default: about 30 % slower on the breaking wall).
+    """Make repeated runs bit-identical on one machine (off by default: 40 to 55 % slower on the breaking wall,
+    about 10 % on the Houdini wall; EXPERIMENTS.md 2026-12-18).
 
     Sums over repeated indices (`index_add_`: glue, joints, contact forces per body) are added in no fixed order
     on CUDA, so two runs differ in the last digit; a breaking scene amplifies that into a different collapse.
+    Newton runs were also bit-identical between two different GPUs; the network's `nn.Linear` was not
+    (cuBLAS rounds the biased product differently per GPU), so hybrid and network runs match only on one GPU.
     Call before the first CUDA operation: cuBLAS reads `CUBLAS_WORKSPACE_CONFIG` when it starts.
     """
     import os

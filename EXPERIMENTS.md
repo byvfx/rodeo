@@ -1494,3 +1494,33 @@ per cell; a range is given where they differ, and collapses differ in detail bet
 - Full test suite at `d654955` (both fixes of today) on the compute machine: 166 passed, 0 failed, 0 skipped,
   19 min 37 s (laptop before the fixes: 162 passed, 42 min 35 s). A laptop run at the same commit was stopped at
   127 passed, to free the GPU for other work.
+
+## 2026-12-18 · Overnight on both machines: inset cost, deterministic runs across GPUs, 20 seeds
+- Laptop full suite at `a033ef0`: 166 passed, 0 failed, 0 skipped, 46 min 55 s. The compute machine ran about 8.6 h of
+  GPU work (wall timing, 55 deterministic runs, 80 seed runs) with no crash and no rerun needed.
+- The inset fix did not make the Houdini wall slower (`configs/phase4_wall_timing.yaml`, 5 runs per variant,
+  alternating, newton, dt 1/120, 48 frames (240 steps) → `results/2026-12-17_phase4_wall_timing_{laptop,compute}/`).
+  ms/step mean (median), old `5b4393e` → new `d654955`: laptop 1491 (833) → 1433 (745); compute 1074 (585) → 984
+  (475). Iterations 23.6 → 23.1 (laptop), 26.2 → 23.1 (compute); every run hits the 300-iteration cap at least once,
+  and those steps set the mean. Broken 96 → 88 (laptop), 95 → 91 (compute), spread 72 to 101; zero penetration in
+  all 20. The 1549 ms/step of 2026-12-17 was one run, near the top of the laptop's spread (1277 to 1884).
+- `--deterministic` makes repeats bit-identical on each machine: all 55 runs of `configs/phase3_variation.yaml`
+  on each (`results/2026-12-17_phase3_deterministic_{laptop,compute}/`) and 2 Houdini wall runs, 0 mm apart.
+  Across the two GPUs, every newton rollout is bit-identical too (68 of 68 files, and the 2 wall rollouts);
+  every hybrid (g5_h10) rollout differs, from frame 1 (stack20) or frames 7 to 10 (pile50), up to 0.3 m by 2 s
+  (`experiments/cross_gpu_compare.py` → `results/2026-12-18_cross_gpu/summary.*.md`). Cause, on fixed inputs: the
+  network's `nn.Linear` rounds the last float32 digit differently on the two GPUs at 50 and 61 rows (largest 4.8e-7,
+  59 % of elements); the product without bias, tanh, SiLU, the CPU, and 20 rows agree bit for bit.
+- So the compute machine's GPU computed the same 68 newton rollouts as the laptop over 3 hours of a night with its
+  hardware fault: no sign of silent errors there. Its faults so far are crashes.
+- Cost of `--deterministic`, compute machine (no other load), against its baseline of 2026-12-17: wall_break 1484 →
+  2276 (+53 %), glass_drop +21 %, slab_break +27 %, pile50 newton +18 %, hybrid +25 %, stack20 newton +85 %,
+  hybrid +100 %; Houdini wall about +12 % on both machines. Laptop wall_break +42 %.
+- The laptop slowed down from about 02:56 for the rest of the night, with no change in the work: slab_break seed 0
+  ran 446 to 453 ms/step for four identical repeats, then 627; pile50 newton seed 0 1455 to 1106 for identical runs
+  (compute: 638 to 645). Its later timings in the deterministic set do not compare. Windows logs show only a Defender
+  update (02:44) and a scan stopped at once (03:32); power plan Balanced. Not found.
+- 20 seeds on the compute machine, not deterministic (`configs/phase3_seeds20.yaml` →
+  `results/2026-12-17_phase3_seeds20/`), all 80 complete, zero penetration: the hybrid is faster than newton on the
+  pile in 20 of 20 seeds, 423 against 625 ms/step, ratio 0.69 per seed (0.54 to 0.91; bootstrap 95 %: 0.65 to 0.73).
+  wall_break broken 202 ± 10 (187 to 219), slab_break 44 ± 13 (25 to 77), slab_break 315 to 1133 ms/step by seed.
