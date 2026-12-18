@@ -1,0 +1,10 @@
+# Phase 4: does the inset fix (d654955) change the Houdini wall's cost? The same scene through the bridge with the
+# code before and after the fix, alternating run by run so that drift in the GPU's clock hits both alike; then
+# repeats with --deterministic, which must give identical rollouts. Run: python experiments/phase4_wall_timing.py
+name: phase4_wall_timing
+scene: results/2026-12-14_phase4_bridge/wall/scene.npz   # written by Houdini on 2026-12-14 (not in git)
+runs: 5                    # per variant, alternating
+deterministic_runs: 2      # of the last variant, with --deterministic
+variants:                  # checkout: a tree of the repo at that commit, relative to the repo (`.` is this one)
+  old_inset: {checkout: ../rodeo_5b4393e, commit: 5b4393e}
+  new_inset: {checkout: ., commit: d654955}

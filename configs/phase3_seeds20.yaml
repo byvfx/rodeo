@@ -1,0 +1,12 @@
+# Phase 3 follow-up: 20 seeds, one run each, of the cases whose spread over seeds was widest in
+# results/2026-12-14_phase3_variation (5 seeds), and of the pile on which the hybrid's speed advantage rests.
+# Run: python experiments/phase3_variation.py --config configs/phase3_seeds20.yaml   (resumes)
+name: phase3_seeds20
+seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+repeats: 1
+times: [0.25, 0.5, 1.0, 2.0]
+cases:
+  wall_break:  {script: phase3_glue.py, config: configs/phase3_glue.yaml, scene: wall_break, solver: newton}
+  slab_break:  {script: phase3_glue.py, config: configs/phase3_handoff.yaml, scene: slab_break, solver: newton}
+  pile50_newton: {script: phase1_reference.py, config: configs/phase3_stacks.yaml, scene: pile50, solver: newton}
+  pile50_hybrid: {script: phase1_reference.py, config: configs/phase3_stacks.yaml, scene: pile50, solver: g5_h10}
