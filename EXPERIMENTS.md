@@ -1491,3 +1491,6 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   parity error" from a processor core (2026-11-22). This fits the known instability of 13th/14th generation Intel
   desktop processors; bad memory is not ruled out. Microcode is 0x12F. Until it is repaired: rerun a failed job
   once before looking for a bug, and repeat on the laptop any result that matters.
+- Full test suite at `d654955` (both fixes of today) on the compute machine: 166 passed, 0 failed, 0 skipped,
+  19 min 37 s (laptop before the fixes: 162 passed, 42 min 35 s). A laptop run at the same commit was stopped at
+  127 passed, to free the GPU for other work.
