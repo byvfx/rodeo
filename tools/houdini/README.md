@@ -55,7 +55,7 @@ Speed against accuracy: **Substeps** and **Max Iterations**. Breaking: **Strengt
 **Computer** > *Another Computer (SSH)* solves elsewhere, so that this one's GPU stays free. It needs key login from
 Windows' own `ssh` (test: `ssh -p <port> user@computer echo ok`) and a checkout there at the same version as this one.
 
-`verify_node.py` uses the node as a person would and checks the result (about a minute; `--host`, `--port` to solve elsewhere):
+`verify_node.py` uses the node as a person would and checks the result (a minute or two; `--host`, `--port` to solve elsewhere):
 
     hython tools/houdini/verify_node.py results/<date>_phase4_node
 

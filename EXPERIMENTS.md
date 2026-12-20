@@ -1524,3 +1524,17 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   `results/2026-12-17_phase3_seeds20/`), all 80 complete, zero penetration: the hybrid is faster than newton on the
   pile in 20 of 20 seeds, 423 against 625 ms/step, ratio 0.69 per seed (0.54 to 0.91; bootstrap 95 %: 0.65 to 0.73).
   wall_break broken 202 ± 10 (187 to 219), slab_break 44 ± 13 (25 to 77), slab_break 315 to 1133 ms/step by seed.
+
+## 2026-12-19 · Phase 4 · The solver node: a Houdini asset with Solve, cancel, playback and solving over SSH
+- `tools/houdini/build_hda.py` builds the asset (`rodeo::solver::1.0`; built file not in git), `rodeo_node.py` is its
+  Solve button; use and parameters in `tools/houdini/README.md`. It solves in WSL here or on another computer.
+- `tools/houdini/verify_node.py`, Houdini 21.0.792 here, solver on the compute machine (RTX 4070 Ti SUPER), the wall of
+  2026-12-14 (41 pieces, 122 glue), newton, dt 1/120, seed 0, 6 frames → `results/2026-12-19_phase4_node/`: 9 of 9
+  checks. Shown pieces match the rollout to 1.4e-7 m; solving again to the same file shows the new result; a cancelled
+  solve keeps its frames and leaves no solver running. Its ms/step are not timings: the test suite shared the GPU.
+- Fixed on the way: `rodeo_apply.py` kept showing the old result after a second solve to the same file; `--set` read
+  1e-06 as text; constraints other than glue were dropped silently (still not solved, now reported).
+- Solving in WSL here: start, error report and cancel checked; no full solve through it since the change (laptop GPU kept
+  free). The node has not been looked at in Houdini's interface, only used from hython.
+- Full test suite at `54866dd` on the compute machine, in five parts side by side: 167 passed, 0 failed, 0 skipped, 11 min 30 s.
+- Open in Phase 4: the other constraint types in the bridge, the A/B against Bullet, the production shot.
