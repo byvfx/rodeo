@@ -23,6 +23,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import numpy as np
+from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import HalfspaceIntersection, cKDTree
 
@@ -30,6 +31,10 @@ from ..scenes.voronoi import _inside_point, _outward_hull
 
 KEYS = ("names", "points", "triangles", "point_piece", "active", "density", "v", "w",
         "c_a", "c_b", "c_point", "c_name", "c_strength", "c_area", "fps")
+
+
+class NothingLeft(ValueError):
+    """A piece, or a part of one, is thinner than twice the inset."""
 
 
 def save_scene(path, **arrays) -> Path:
@@ -97,15 +102,52 @@ def _merged(points: np.ndarray, tol: float) -> np.ndarray:
     return points[np.unique(connected_components(near, directed=False)[1], return_index=True)[1]]
 
 
+def _closed_parts(v: np.ndarray, triangles: np.ndarray) -> list:
+    """The separate closed surfaces of a piece as [(vertices, triangles)]; the piece itself, as one entry, when any of
+    them is open or faces inward (a cavity), because it is then no solid of its own."""
+    link = coo_matrix((np.ones(2 * len(triangles)), (triangles[:, [0, 1]].ravel(), triangles[:, [1, 2]].ravel())), (len(v),) * 2)
+    label = connected_components(link, directed=False)[1][triangles[:, 0]]
+    parts = []
+    for k in np.unique(label):
+        ids, local = np.unique(triangles[label == k], return_inverse=True)
+        p, t = v[ids], local.reshape(-1, 3)
+        edges = np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]])
+        closed = np.array_equal(np.unique(edges, axis=0), np.unique(edges[:, ::-1], axis=0))
+        c = p - p.mean(0)
+        if not closed or np.einsum("ij,ij->i", c[t[:, 0]], np.cross(c[t[:, 1]], c[t[:, 2]])).sum() <= 0:
+            return [(v, triangles)]
+        parts.append((p, t))
+    return parts
+
+
+def _inset_parts(parts: list, distance: float) -> tuple[np.ndarray, np.ndarray]:
+    points, faces, offset = [], [], 0
+    for p, t in parts:
+        try:
+            p, t = inset(p, t, distance)
+        except NothingLeft:
+            continue
+        points.append(p), faces.append(t + offset)
+        offset += len(p)
+    if not points:
+        raise NothingLeft(f"nothing is left of a piece after moving its faces {distance} m inward")
+    return np.concatenate(points), np.concatenate(faces)
+
+
 def inset(vertices: np.ndarray, triangles: np.ndarray, distance: float) -> tuple[np.ndarray, np.ndarray]:
     """(vertices, triangles) of the piece with every face moved inward by `distance`. Fractured pieces touch;
     contact here needs a gap of at least twice the contact radius between surfaces at the start.
 
     A convex piece is rebuilt from its moved face planes, so a small face may shrink to nothing and is then gone.
+    A piece made of several closed parts (a convex decomposition) is treated part by part; a part too thin to survive
+    is dropped, as long as one is left.
     Any other piece keeps its triangles and only its vertices move; ValueError when that would fold it."""
     v, triangles = np.asarray(vertices, np.float64), np.asarray(triangles, np.int64)
     if distance <= 0:
         return v.copy(), triangles.copy()
+    parts = _closed_parts(v, triangles)
+    if len(parts) > 1:
+        return _inset_parts(parts, distance)
     size = float(np.ptp(v, axis=0).max())
     planes = _face_planes(v, triangles, 1e-4 * size)
     if (v @ planes[:, :3].T + planes[:, 3]).max() < 1e-4 * size:    # convex, up to single-precision positions
@@ -113,7 +155,7 @@ def inset(vertices: np.ndarray, triangles: np.ndarray, distance: float) -> tuple
         try:
             inside = _inside_point(moved, v.mean(0))
         except ValueError:
-            raise ValueError(f"nothing is left of a piece after moving its faces {distance} m inward") from None
+            raise NothingLeft(f"nothing is left of a piece after moving its faces {distance} m inward") from None
         return _outward_hull(_merged(HalfspaceIntersection(moved, inside).intersections, 1e-6 * size))
 
     def normals(x):

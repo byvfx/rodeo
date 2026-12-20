@@ -1,0 +1,31 @@
+# Phase 4: a concrete tube (40 pieces, 864 kg) rolling down a slope at 8 m/s into a post. As phase4_houdini.yaml, with stronger glue and a
+# coarser contact mesh. The spin alone loads the glue with density · speed² = 154 kPa, so the default 20 kPa cannot hold the tube together.
+# Run: python tools/houdini/solve_scene.py <scene.npz> <out.npz> --config configs/phase4_tube.yaml [--set glue.strength_per_area=3.0e6]
+name: phase4_tube
+seed: 0
+fps: 120                 # solver steps per second; the scene's frame rate must divide it (24 → 5 substeps)
+frames: 30               # frames to simulate after the start frame
+gravity: 9.81
+kappa: 1.0e8             # orthogonality stiffness [Pa]
+contact:                 # as in Phase 3 (configs/phase3_glue.yaml)
+  radius: 0.002
+  stiffness: 1.0e6
+  friction: 0.6
+  query_radius: 0.01
+  query_growth: 8.0      # detection reaches up to 8 × query_radius while pieces are fast; at 1 the tube froze when it touched the slope
+  dat_gamma: 0.85
+  ee_mollifier: 1.0e-3
+contact_ceiling: 2.0     # stiffness is raised until one contact point can carry this many times the weight of all moving
+                         # pieces (a point's largest force is stiffness · radius); null: use `stiffness` as it is
+lagged_friction: true
+ground: 0.0              # height of the ground plane; null: none
+inset: 0.0025            # every piece is shrunk by this for the simulation: fractured pieces touch, contact needs a gap
+max_edge: 0.10           # surfaces of moving pieces are subdivided to this edge length for contact; null: as they come
+glue:
+  stiffness_per_area: 1.0e10     # N/m³; 1e4 times the strength, as in the defaults: a bond stretches 0.1 mm before it breaks
+  strength_per_area: 1.0e6       # Pa, times the constraint's `strength` attribute; .inf: never breaks
+solver: newton
+solvers:
+  newton: {kind: newton, max_iters: 300, rel_tol: 1.0e-6}
+  hybrid: {kind: hybrid, weights: results/2026-12-13_phase3_body_gnn/glue5/weights.pt, scale_by: island,
+           network_iters: 20, inner: cg, cg_iters: 30, cg_tol: 1.0e-2, max_iters: 10, rel_tol: 1.0e-6}

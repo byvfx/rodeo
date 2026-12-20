@@ -18,7 +18,7 @@ contact_ceiling: 2.0     # stiffness is raised until one contact point can carry
 lagged_friction: true
 ground: 0.0              # height of the ground plane; null: none
 inset: 0.0025            # every piece is shrunk by this for the simulation: fractured pieces touch, contact needs a gap
-max_edge: 0.04           # surfaces are subdivided to this edge length for contact; null: as they come
+max_edge: 0.04           # surfaces of moving pieces are subdivided to this edge length for contact; null: as they come
 glue:
   stiffness_per_area: 2.0e8      # N/m³
   strength_per_area: 2.0e4       # Pa, times the constraint's `strength` attribute; .inf: never breaks

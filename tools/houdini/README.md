@@ -58,6 +58,11 @@ What differs from Houdini's Bullet solver, so far:
 - Fractured pieces touch; contact here needs a gap. Every piece is shrunk by `inset` (2.5 mm) for the
   simulation only. Houdini shows the original pieces, so two pieces pressed together can be seen to overlap by up to about
   twice `inset`, although the solved shapes do not touch. Pieces that start with a gap of their own need no inset (0).
+- Jagged or curved pieces can fold when they are shrunk ("a piece that is not convex folds"). Give the solver convex parts instead:
+  Convex Decomposition (by `name`, the default setup; Max Concavity 0.05 suited a 1.2 m concrete tube) before the pack. The parts of one
+  piece share its name, move as one body and never collide with each other; each part is shrunk on its own. The rollout can then move
+  the original pieces, which carry the same names.
+- Pieces that never move (`active` 0) are not subdivided by `max_edge`.
 - Glue is a stiff spring with a strength in force per area (`glue.stiffness_per_area`, `glue.strength_per_area`),
   not Bullet's impulse threshold. A constraint's area is its `area` attribute, else the smaller piece's
   volume^(2/3) shared among the constraints between those two pieces.

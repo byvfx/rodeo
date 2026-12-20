@@ -84,6 +84,28 @@ def test_inset_of_fractured_pieces_is_closed_and_clear_of_every_face():
         assert (np.sort(depth, axis=0)[2] < d + 2e-5).all()                            # and on three moved faces: no more lost
 
 
+def test_inset_of_a_decomposed_piece_shrinks_every_convex_part():
+    """An L as two touching boxes in one piece, plus a sliver too thin to survive."""
+    parts = [transform(box([0.3, 0.1, 0.1]), None, [0.15, 0.05, 0.05]), transform(box([0.1, 0.2, 0.1]), None, [0.05, 0.2, 0.05]),
+             transform(box([0.1, 0.004, 0.1]), None, [0.2, 0.102, 0.05])]
+    v = np.concatenate([p for p, _ in parts])
+    f = np.concatenate([t + 8 * k for k, (_, t) in enumerate(parts)])
+    w, g = S.inset(v, f, 0.01)
+    m = trimesh.Trimesh(w, g, process=False)
+    assert len(w) == 16 and m.is_watertight
+    assert m.volume == pytest.approx(0.28 * 0.08 * 0.08 + 0.08 * 0.18 * 0.08)
+    with pytest.raises(ValueError, match="nothing is left"):
+        S.inset(*parts[2], 0.0025)
+
+
+def test_inset_keeps_a_cavity_open():
+    """A hollow box: its inner surface faces inward, so the wall gets thinner from both sides."""
+    v, f = box([0.4] * 3)
+    u, _ = box([0.2] * 3)
+    w, g = S.inset(np.concatenate([v, u]), np.concatenate([f, f[:, ::-1] + 8]), 0.01)
+    assert trimesh.Trimesh(w, g, process=False).volume == pytest.approx(0.38 ** 3 - 0.22 ** 3)
+
+
 def test_inset_refuses_what_it_cannot_do():
     with pytest.raises(ValueError, match="nothing is left"):
         S.inset(*box([0.2, 0.4, 0.004]), 0.0025)
@@ -166,3 +188,12 @@ def test_contact_is_stiff_enough_to_carry_the_scene():
     assert solve_scene.contact_stiffness(bodies, cfg) == 1.0e6           # light scenes keep the set value
     bodies.mass[0] = 600.0
     assert solve_scene.contact_stiffness(bodies, {**cfg, "contact_ceiling": None}) == 1.0e6
+
+
+@cuda
+def test_only_moving_pieces_are_subdivided(tmp_path):
+    import solve_scene
+    cfg = {"fps": 120, "inset": 0.0025, "max_edge": 0.04}
+    bodies, *_ = solve_scene.build(S.load_scene(two_boxes(tmp_path, active=np.array([1, 0]))), cfg)
+    moving, still = np.bincount(bodies.face_body.cpu().numpy())
+    assert moving > 100 and still == 12
