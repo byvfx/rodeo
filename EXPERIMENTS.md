@@ -1620,3 +1620,27 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   on the breaking wall. Regression: the single falling box now has one step that runs to the cap. Which of the two switches costs the
   iterations is not separated on these scenes.
 - Not done: the cause of the extra iterations and of the steps left over, the hybrid check, the 20 seeds, the full test suite with this change.
+
+## 2026-12-20 · Phase 4 · The extra Newton iterations came from the secant friction stiffness; Newton now switches between the two
+- Full suite at `e3b5955`: 169 passed, 2 failed. `test_effective_fps…`: its fake result lacked the new `unconverged` field (test fixed).
+  `test_newton_inertial_start…`: one step of a box hitting a box used all 100 iterations. Cause: near the solution the secant stiffness
+  makes a sliding contact converge linearly, 0.87 per iteration. The exact Hessian took 25 iterations there, but overshot first.
+- Change: `secant_friction="auto"`, now Newton's default: start with the secant stiffness, change to the other Hessian after every iteration that did not
+  halve the residual (19 iterations there). A version that changed only after uncut steps was slower on every scene but the stack; dropped.
+- `configs/phase4_newton_friction{,_wall,_hard}.yaml` → `results/2026-12-20_phase4_newton_friction/`. RTX 4070 Ti SUPER, dt 1/120 unless said,
+  cap 300, rel_tol 1e-6, `strict` on in all, one run each (wall: seeds 0 to 2). Exact / secant / auto, ms/step · iterations · steps not converged:
+  drop 20 · 1.2 · 0 / 39 · 3.0 · 1 / 20 · 1.3 · 0; stack20 213 · 3.9 · 0 / 232 · 4.5 · 0 / 257 · 5.3 · 1;
+  pile50 280 · 10.6 · 0 / 588 · 24.6 · 1 / 305 · 11.6 · 0; hulls50 431 · 15.8 · 0 / 701 · 27.6 · 0 / 446 · 17.1 · 0;
+  breaking wall, mean 742 · 21.0 · 3 / 1454 · 47.7 · 2 / 597 · 18.3 · 3 (of 720); broken 211, 190, 193 / 208, 191, 192 / 204, 192, 192.
+- Hard scenes, solve s · iterations · steps not converged: chain 135 · 13.0 · 0 / 79 · 9.2 · 0 / 83 · 9.6 · 0; rubble 75 · 7.7 · 1 / 104 · 10.5 · 2 /
+  80 · 8.6 · 1; rubble dt 1/240 94 · 4.9 · 2 / 186 · 9.8 · 3 / 140 · 7.6 · 2. Stack (auto only) 88 · 4.2 · 0. Zero penetration in every run.
+- Reading: auto gets back nearly all that the secant stiffness cost and keeps its gain on the chain. It is not the fastest everywhere: exact is 3 to 8 % faster
+  on the piles and the rubble, 17 % on stack20 and a third on the rubble at dt 1/240; auto is 20 % faster on the wall and 38 % on the chain.
+- Weak spot: step 4 of stack20 was left unconverged in 3 of 7 fresh runs with auto and in none of 5 with exact. From one shared start with noise of 1e-9 m and
+  1e-7 m/s the two agree to one iteration on all 24 common starts (auto 63 to 167 iterations, none of 32 unconverged), and the slow tail is there with
+  either Hessian, so friction is not its cause. Not explained; one candidate is the curvature that the normal contact Hessian leaves out.
+- Correction to the two entries above: their runs used a `newton.py` without its last lines, which count a step as converged when it reaches the
+  tolerance on its last iteration or just before nothing moves. Motion and timings are not affected (by reading); their "not converged" counts
+  may be slightly too high. The runs of this entry have the lines.
+- `phase4_stall_debug.py`: `--variant` was broken by the `strict` argument; replaced by `--true-hessian`, the rest goes through `--set`.
+- Full suite with this change, on the same machine in five parts: 171 passed, 0 failed. Open: the hybrid check and the 20 seeds against this Newton.

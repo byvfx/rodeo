@@ -120,45 +120,15 @@ def finite_difference_hessian(problem, q, eps=1e-7):
     return (h + h.T) / 2
 
 
-def use_variant(names):
-    """Change one or more (comma-separated) things about Newton, to see what stalls:
-    `energy` accepts a step only when the energy falls; `guarded` lets the residual decide only where the energy is flat to
-    1e-9 of its size; `majorize` gives sliding friction its secant stiffness in every tangential direction; `exact`
-    uses the true Hessian (finite differences) with its negative directions turned positive."""
-    from rodeo.contact import nedo_bridge
-    from rodeo.solvers import common, newton
-    for name in filter(None, names.split(",")):
-        if name in ("energy", "guarded"):
-            slack = 0.0 if name == "energy" else 1e-9
+def use_true_hessian():
+    """Newton with the true Hessian (finite differences, small scenes only), its negative directions turned positive."""
+    from rodeo.solvers import newton
 
-            def backtrack(problem, q, g, res, step, armijo, max_backtracks):
-                slope, e0, r0, s = float((g * step).sum()), problem.value(q), problem.residual(g), 1.0
-                for _ in range(max_backtracks):
-                    qt = q + s * step
-                    e = problem.value(qt)
-                    if e <= e0 + armijo * s * min(slope, 0.0) or (slack and e <= e0 + slack * max(abs(e0), 1.0)
-                                                                 and problem.residual(problem.gradient(qt)) <= (1 - 0.1 * s) * r0):
-                        if res.needs_refresh:
-                            problem.refresh(qt)
-                        return qt, problem.gradient(qt), res.alpha, s, True
-                    s *= 0.5
-                return None
-            common._backtrack = backtrack
-        elif name == "majorize":
-            plain = nedo_bridge._friction
-
-            def friction(lam, ut, eps):
-                value, force, over, _, t = plain(lam, ut, eps)
-                return value, force, over, over, t
-            nedo_bridge._friction = friction
-        elif name == "exact":
-            def direction(problem, q, g, **_):
-                problem.hessian_blocks(q)                       # for the coupled groups
-                w, v = torch.linalg.eigh(finite_difference_hessian(problem, q) + torch.diag((1 - problem.free).expand_as(q).reshape(-1)))
-                return (-(v @ ((v.T @ g.reshape(-1)) / w.abs().clamp_min(1e-9 * float(w.abs().max()))))).view_as(g)
-            newton.newton_direction = direction
-        else:
-            raise ValueError(name)
+    def direction(problem, q, g, **_):
+        problem.hessian_blocks(q)                       # for the coupled groups
+        w, v = torch.linalg.eigh(finite_difference_hessian(problem, q) + torch.diag((1 - problem.free).expand_as(q).reshape(-1)))
+        return (-(v @ ((v.T @ g.reshape(-1)) / w.abs().clamp_min(1e-9 * float(w.abs().max()))))).view_as(g)
+    newton.newton_direction = direction
 
 
 def gaps(args):
@@ -198,14 +168,15 @@ def capture(args):
 
 def replay(args):
     data = torch.load(args.steps, weights_only=False)
-    use_variant(args.variant)
+    if args.true_hessian:
+        use_true_hessian()
     problem, q0, _, _, solve = make(load_scene(data["scene"]), settings(data["kind"], data["setup"], data["set"] + args.set))
     order = sorted(range(len(data["steps"])), key=lambda i: -data["steps"][i]["iterations"])[:args.worst]
     for i in order:
         s = data["steps"][i]
         trace = watch(problem) if args.trace else []
         _, log, seconds = run_step(problem, solve, s["q"].to(q0), s["v"].to(q0))
-        print(f"{args.variant or 'as it is'} {' '.join(args.set)} step {i} (was {s['iterations']}): {describe(problem, log, seconds)}", flush=True)
+        print(f"{'true Hessian' if args.true_hessian else 'as it is'} {' '.join(args.set)} step {i} (was {s['iterations']}): {describe(problem, log, seconds)}", flush=True)
         if args.trace:
             for k in range(len(log.residual)):
                 if k < 30 or k % 20 == 0 or k > len(log.residual) - 6:
@@ -226,7 +197,7 @@ def main():
     r.add_argument("steps")
     r.add_argument("--worst", type=int, default=3)
     r.add_argument("--trace", action="store_true")
-    r.add_argument("--variant", default="", help="energy or exact, see use_variant")
+    r.add_argument("--true-hessian", action="store_true", help="finite-difference Hessian; the solver options go through --set, e.g. solvers.newton.strict=false")
     g = sub.add_parser("gaps")
     g.add_argument("run")
     g.add_argument("kind")
