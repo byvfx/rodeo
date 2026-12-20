@@ -1659,3 +1659,32 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   Not in every run: in the first second alone of hulls50 (fall and landing, 120 steps, `configs/phase4_scaling.yaml`) the hybrid took 524 ms/step and Newton 667,
   with 41 and 0 of 120 steps not converged.
 - Open: whether this holds for more bodies, where the cost of Newton's dense factorisation grows fastest (`configs/phase4_scaling.yaml`, 50 to 1000 pieces, running).
+
+## 2026-12-20 · Phase 4 · 50 to 1000 pieces: the classical solver without the dense factorisation scales, the network still does not pay
+- `configs/phase4_scaling.yaml` → `results/2026-12-20_phase4_scaling/`. Random convex hulls dropped in a pile (50 / 200 / 500 / 1000 bodies,
+  2,490 / 10,104 / 25,482 / 51,242 triangles), seed 0, dt 1/120, 120 steps (fall and landing), RTX 4070 Ti SUPER, one run each, one job on the GPU.
+  `newton` (dense Cholesky), `newton_cg` (the same Newton system by preconditioned conjugate gradients, no dense matrix), `hybrid` (20 network
+  iterations, then at most 10 of the CG finisher), `hybrid_full` (the same with Newton's cap of 300). Zero penetration in every run.
+- ms/step (steps not converged of 120): 50: newton 667 (0), newton_cg 695 (0), hybrid 524 (41). 200: 1324 (0), 1221 (0), 720 (99), hybrid_full 1597 (0).
+  500: 7804 (0), 1858 (0), 804 (112), hybrid_full 2635 (0). 1000: newton did not finish one rollout in the 2 h limit; newton_cg 2650 (0),
+  hybrid 834 (111), hybrid_full 2952 (0).
+- Traces from identical Newton states (60 iterations): in the landing (steps 20 and 40) at 200 and 500 bodies the hybrid reached 1e-3 of the start
+  residual in 0.6 to 1.6 s where Newton and newton_cg did not within 60 iterations; from step 60 on newton_cg was first.
+- Reading: the dense factorisation is what fails at size (7.8 s/step at 500, 4.2 times newton_cg). Without it the classical solver grows 1.4 times from
+  500 to 1000 bodies. The capped hybrid is fast only by leaving most steps unsolved; required to solve every step it is slower than newton_cg at every
+  size (1.31, 1.42, 1.11 times). Its lead in the landing traces does not carry over to whole rollouts.
+- Caveats: one scene type and seed, 1 s only, piles of loose pieces without glue.
+
+## 2026-12-20 · Phase 4 · Production shot: a concrete tube rolling into a post (Houdini, convex decomposition)
+- From `RBD_concrete_tube_v001.hip` (NAS), rebuilt with a 9 m ramp: 40 tube pieces (1.2 m, 864 kg), 114 glue bonds, 8 m/s down a 30° slope into
+  an off-centre post. Solver shapes from Houdini's Convex Decomposition (max concavity 0.05: 52 parts; the bridge's shrink step folded 34 of 42 pieces
+  as they were). Bridge changes in `ae9858f`. `configs/phase4_tube.yaml`, outputs in `results/2026-12-20_phase4_tube/` (not tracked).
+- Default glue (20 kPa) cannot hold: the spin alone loads it with density · speed² = 154 kPa; 106 bonds broke in the first frame.
+- Glue 300 / 1000 / 3000 kPa (stiffness 1e4 times the strength), 30 frames, max_edge 0.10, query_growth 8: broken 109 / 27 / 3 of 114,
+  2 of 150 steps not converged in each, 3.5 / 2.5 / 2.5 s per step, zero penetration. 300 kPa shatters on the post as expected.
+- Solver failure found: with query_growth 1, at 1000 kPa, step 7 (first touch of the slope) stalled after 8 iterations when one piece's truncation
+  fraction reached 0; the group fallback then held every glued piece, the unfinished state was accepted, the tube lost 8 → 1.2 m/s and 38 bonds broke.
+  query_growth 8 avoids it in that step; the acceptance of a stalled step is not fixed. query_growth also doubled the time per step.
+- Open: at 1000 and 3000 kPa the tube stops dead within one frame at the post (spin 11 → 0 rad/s, no rebound, no swing past the post). Possibly
+  contacts pressed flat under the impact; to compare with Bullet on the same scene. Each iteration moves the glued tube only a few mm (gaps of 5 mm between
+  its pieces), which is why it needs 15 to 40 iterations per step.

@@ -7,6 +7,8 @@ solvers:
   newton_cg: {kind: block, inner: cg, cg_iters: 100, cg_tol: 1.0e-2, max_iters: 300, rel_tol: 1.0e-6}
   hybrid:    {kind: hybrid, weights: results/2026-12-13_phase3_body_gnn/glue5/weights.pt, scale_by: island, network_iters: 20,
               inner: cg, cg_iters: 30, cg_tol: 1.0e-2, max_iters: 10, rel_tol: 1.0e-6}
+  hybrid_full: {kind: hybrid, weights: results/2026-12-13_phase3_body_gnn/glue5/weights.pt, scale_by: island, network_iters: 20,
+                inner: cg, cg_iters: 30, cg_tol: 1.0e-2, max_iters: 300, rel_tol: 1.0e-6}     # finisher cap as Newton's: every step solved
 seed: 0
 fps: 120                 # dt = 1/fps
 steps: 120               # 1 s: the fall and the landing

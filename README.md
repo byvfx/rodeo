@@ -36,15 +36,16 @@ The last two are met by the hybrid; the first is not (see Phase 2 below).
 | 1 | Affine-body core, contact, reference solvers, scenes, export, benchmark | Done. Rollouts are checked inside Houdini, Blender and Godot. |
 | 2 | Trained body network with contact and glue edges | Done. Gate: the network alone is a no-go, the hybrid (network, then a classical finisher) is accepted. |
 | 3 | Breakable glue and the Bullet constraint set | Done with the Newton solver: glue, hard, soft, spring, cone twist, slider, the six-axis joint and its presets, gear. The network knows glue and springs; training it on joints did not help. |
-| 4 | Houdini solver node, comparison with Bullet, a production shot | In progress. The node and the comparison exist; the node reads only glue so far; the shot is not started. |
+| 4 | Houdini solver node, comparison with Bullet, a production shot | In progress. The node and the comparison exist; the node reads only glue so far. First shot (a concrete tube into a post) solved; one solver failure found on it, not yet fixed. |
 
 ### The network
 
 20 network iterations, then up to 10 iterations of the classical finisher (the *hybrid*). On a 50-piece pile it does not pay: over 20
 seeds of a 50-piece pile it takes 1.50 times as long as Newton, slower every time, and leaves 431 of 4800 steps not fully converged
 against none (RTX 4070 Ti SUPER, 2026-12-20). Until that day it looked like a gain (0.69 of Newton's time); Newton has since become 2.1
-times faster on that scene, and the hybrid has not. On the 20-box stack it takes twice as long as Newton. Larger scenes are
-being measured. Alone, 20 iterations leave the stack creeping and do not converge on a 500-piece pile.
+times faster on that scene, and the hybrid has not. On the 20-box stack it takes twice as long as Newton. On piles of 200 to 1000 pieces, made to solve every step, it is 1.1 to 1.4
+times slower than the classical solver without the dense matrix (`EXPERIMENTS.md`, 2026-12-20). That solver is also what scales:
+500 pieces in 1.9 s per step against 7.8 s for Newton's dense factorisation, and 1000 pieces in 2.7 s, every step solved. Alone, 20 iterations leave the stack creeping and do not converge on a 500-piece pile.
 
 ### Against Houdini's Bullet
 
