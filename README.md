@@ -11,7 +11,7 @@ consumer is a Houdini solver node for destruction shots.
 
 > **Status: work in progress, Phase 4 of 4.** The classical solver, the breakable constraints, the trained network and the
 > Houdini node exist and are tested. The network alone missed its goal; it is used as a hybrid, with a classical
-> finisher. Against a carefully set up Bullet there is no clear overall win yet, and RODEO is far slower.
+> finisher. Against a carefully set up Bullet there is no clear overall win yet, and RODEO is 2 to 8 times slower on the three scenes below.
 
 ![Final frames of four benchmark scenes](docs/reference_scenes.png)
 
@@ -47,14 +47,17 @@ the stack creeping and do not converge on a 500-piece pile.
 
 ### Against Houdini's Bullet
 
-Same scene files in both solvers, RTX 4070 Ti SUPER and i9-14900K, one run each, **with Newton as it was before 2026-12-20**
-(the rerun is in progress):
+Same scene files in both solvers, RTX 4070 Ti SUPER and i9-14900K, one run each, RODEO with the Newton
+solver of 2026-12-20 (`results/2026-12-20_phase4_newton_stall/`; Bullet from `results/2026-12-19_phase4_hard_contacts/`):
 
 | Scene | RODEO | Bullet, set up for the scene | Solve time, RODEO / Bullet |
 |---|---|---|---|
-| Stack of 20 boxes | stands, no overlap | stands, under 0.1 mm overlap | 82 s / 11 s |
-| 585 kg block on 40 rubble pieces | no overlap, nothing thrown | up to 1.1 mm overlap, 1 piece thrown over 1 m (40 substeps) | 133 s / 27 s |
-| Chain, end ring 100 times as dense | holds, no overlap | holds, up to 0.5 mm overlap (rings cut into convex segments) | 2227 s / 33 s |
+| Stack of 20 boxes | stands, no overlap | stands, under 0.1 mm overlap | 90 s / 11 s |
+| 585 kg block on 40 rubble pieces | no overlap, nothing thrown | up to 1.1 mm overlap, 1 piece thrown over 1 m (40 substeps) | 111 s / 27 s |
+| Chain, end ring 100 times as dense | holds, no overlap | holds, up to 0.5 mm overlap (rings cut into convex segments) | 79 s / 33 s |
+
+RODEO left 0, 1 and 0 steps not fully converged. Before the change the chain took 2227 s (other jobs ran beside it). On other
+scenes the change solves more of the hard steps but needs more iterations: see `EXPERIMENTS.md`, 2026-12-20.
 
 With its default settings Bullet fails all three. On a glued wall, RODEO's broken-bond count falls steadily with glue strength
 and Bullet's does not; a finely set Bullet overlaps as little as RODEO on the pieces shown.

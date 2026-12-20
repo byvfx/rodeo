@@ -1599,3 +1599,24 @@ per cell; a range is given where they differ, and collapses differ in detail bet
 - First full runs (one each; stack timed beside another job): rubble dt 1/120 308 ms/step, 11.9 iterations, 1 of 360 steps not
   converged (before: 369, 9.7); rubble dt 1/240 406 ms/step, 16.5 iterations, 5 of 720 not converged (before: 7190, 65.2).
   Contact stiffness is raised in both, so this is not the Newton change alone. The steps still left over are not looked into.
+
+## 2026-12-20 · Phase 4 · Newton before and after the change: hard scenes, benchmark scenes, breaking wall
+- `configs/phase4_newton_stall.yaml`, `phase4_newton_regress.yaml`, `phase4_newton_wall.yaml` → `results/2026-12-20_phase4_newton_{stall,regress,wall}/`.
+  RTX 4070 Ti SUPER, dt 1/120 unless said, cap 300, rel_tol 1e-6, one run each (wall: seeds 0 to 2). Zero penetration in every run.
+- Hard scenes (solve s · iterations · steps not converged; before = 2026-12-19, which did not count those steps):
+  chain 2227 (Bullet jobs beside it) · 156 · at least half → 79 · 9.2 · 0 of 360; secant friction alone 79 · 9.2 · 0, strict rule alone 138 · 13.2 · 0.
+  Stack 82 → 90 · 4.2 · 0 of 480. Rubble 133 · 9.7 → 111 · 11.9 · 1 of 360; dt 1/240 5177 · 65 → 292 · 16.5 · 5 of 720;
+  dt 1/480 (new) 448 · 12.6 · 13 of 1440.
+- Rubble with the contact stiffness left at 1e6: 266 s · 20.3 · 53 of 360 at dt 1/120, 256 s · 13.7 · 6 of 720 at 1/240. So at 1/240 the
+  Newton change does the work; at 1/120 the stiffer contact is needed as well.
+- Rubble block height at dt 1/120, 1/240, 1/480: 48, 42, 50 mm (1e6: 50, 40). No trend, so not evidence of accuracy in either direction.
+- Benchmark scenes, before → after (ms/step · iterations · steps not converged of 240): drop 20 · 1.2 · 0 → 40 · 3.0 · 1;
+  hulls50 492 · 16.6 · 1 → 706 · 27.6 · 0; pile50 570 · 19.0 · 6 → 595 · 24.6 · 1; stack20 200 · 3.8 · 0 → 220 · 4.5 · 0;
+  stack20y, stack5 and wall the same iterations to 0.02, 0 not converged. Creep and top drift unchanged (pile creep 4.2 → 3.8 mm/s).
+- Breaking wall, seeds 0, 1, 2: not converged 3, 10, 7 → 1, 0, 1 of 240; iterations 29.6, 38.9, 32.5 → 49.2, 47.5, 43.4; ms/step
+  1309, 1670, 1300 → 1538, 1417, 1304; broken 215, 189, 195 → 208, 191, 192. Median residual 1e-6 → 6e-6 although more steps count as
+  converged (the tolerance is relative to each step's own start); not looked into.
+- Reading: more robust, not faster everywhere. The change removes most unsolved steps, at 30 to 67 % more iterations on the piles and 22 to 66 %
+  on the breaking wall. Regression: the single falling box now has one step that runs to the cap. Which of the two switches costs the
+  iterations is not separated on these scenes.
+- Not done: the cause of the extra iterations and of the steps left over, the hybrid check, the 20 seeds, the full test suite with this change.

@@ -1,0 +1,75 @@
+{
+ "scene": "stack5",
+ "bodies": 5,
+ "vertices": 970,
+ "triangles": 1920,
+ "dt": 0.008333333333333333,
+ "steps": 240,
+ "gpu": "NVIDIA GeForce RTX 4070 Ti SUPER",
+ "contact": {
+  "radius": 0.002,
+  "stiffness": "1.0e6",
+  "friction": 0.6,
+  "query_radius": 0.01,
+  "dat_gamma": 0.85,
+  "ee_mollifier": 0.001
+ },
+ "kappa": 100000000.0,
+ "seed": 0,
+ "deterministic": false,
+ "rollouts": {
+  "before": {
+   "status": "complete",
+   "steps_done": 240,
+   "ms_per_step_mean": 18.554793328560965,
+   "ms_per_step_median": 8.362639011465944,
+   "iterations_mean": 0.14583333333333334,
+   "iterations_max": 7,
+   "steps_not_converged": 0,
+   "residual_rel_median": 3.847532481768668e-07,
+   "residual_rel_max": 1.0416622401782091e-06,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 1.9510849323993773,
+   "orth_max": 2.285531853996048e-05,
+   "orth_final": 1.1036315204049352e-05,
+   "creep_speed_max_last_0.5s": 0.0,
+   "effective_fps": 26.947214724852874,
+   "top_drift_xz_mm": 4.6728565733099035e-14,
+   "top_drop_mm": 2.570443954694579,
+   "wall_seconds": 4.6268872910004575,
+   "settings": {
+    "kind": "newton",
+    "max_iters": 300,
+    "rel_tol": 1e-06,
+    "secant_friction": false,
+    "strict": false
+   }
+  },
+  "after": {
+   "status": "complete",
+   "steps_done": 240,
+   "ms_per_step_mean": 12.77603644230112,
+   "ms_per_step_median": 8.548836995032616,
+   "iterations_mean": 0.14583333333333334,
+   "iterations_max": 7,
+   "steps_not_converged": 0,
+   "residual_rel_median": 3.8475321682806864e-07,
+   "residual_rel_max": 1.0416626807526881e-06,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 1.9510849323993769,
+   "orth_max": 2.285531853996048e-05,
+   "orth_final": 1.1036315204049352e-05,
+   "creep_speed_max_last_0.5s": 0.0,
+   "effective_fps": 39.13576814359367,
+   "top_drift_xz_mm": 3.7088292652016814e-14,
+   "top_drop_mm": 2.570443954694579,
+   "wall_seconds": 3.2521581450127997,
+   "settings": {
+    "kind": "newton",
+    "max_iters": 300,
+    "rel_tol": 1e-06
+   }
+  }
+ },
+ "traces": {}
+}

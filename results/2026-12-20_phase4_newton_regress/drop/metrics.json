@@ -1,0 +1,75 @@
+{
+ "scene": "drop",
+ "bodies": 1,
+ "vertices": 194,
+ "triangles": 384,
+ "dt": 0.008333333333333333,
+ "steps": 240,
+ "gpu": "NVIDIA GeForce RTX 4070 Ti SUPER",
+ "contact": {
+  "radius": 0.002,
+  "stiffness": "1.0e6",
+  "friction": 0.6,
+  "query_radius": 0.01,
+  "dat_gamma": 0.85,
+  "ee_mollifier": 0.001
+ },
+ "kappa": 100000000.0,
+ "seed": 0,
+ "deterministic": false,
+ "rollouts": {
+  "before": {
+   "status": "complete",
+   "steps_done": 240,
+   "ms_per_step_mean": 19.81298854176809,
+   "ms_per_step_median": 4.110409005079418,
+   "iterations_mean": 1.225,
+   "iterations_max": 22,
+   "steps_not_converged": 0,
+   "residual_rel_median": 1.5825175291617223e-07,
+   "residual_rel_max": 2.5707341224356672e-05,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 1.5098303674281583,
+   "orth_max": 2.5484159570799688e-05,
+   "orth_final": 1.226250742057381e-06,
+   "creep_speed_max_last_0.5s": 0.0,
+   "effective_fps": 25.23597078481834,
+   "top_drift_xz_mm": 56.7833552193896,
+   "top_drop_mm": 329.1966094984968,
+   "wall_seconds": 4.802436369995121,
+   "settings": {
+    "kind": "newton",
+    "max_iters": 300,
+    "rel_tol": 1e-06,
+    "secant_friction": false,
+    "strict": false
+   }
+  },
+  "after": {
+   "status": "complete",
+   "steps_done": 240,
+   "ms_per_step_mean": 40.03143154113786,
+   "ms_per_step_median": 4.569615499349311,
+   "iterations_mean": 2.975,
+   "iterations_max": 300,
+   "steps_not_converged": 1,
+   "residual_rel_median": 1.5824939390030653e-07,
+   "residual_rel_max": 2.5707341224356672e-05,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 1.5098303674281583,
+   "orth_max": 2.548417260105061e-05,
+   "orth_final": 1.2262507420122551e-06,
+   "creep_speed_max_last_0.5s": 0.0,
+   "effective_fps": 12.490185355629375,
+   "top_drift_xz_mm": 56.78346183853256,
+   "top_drop_mm": 329.1966094984968,
+   "wall_seconds": 9.652814200002467,
+   "settings": {
+    "kind": "newton",
+    "max_iters": 300,
+    "rel_tol": 1e-06
+   }
+  }
+ },
+ "traces": {}
+}
