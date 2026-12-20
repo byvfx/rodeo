@@ -1,0 +1,8 @@
+# Phase 4: the glued wall of 2026-12-14 in RODEO and in Houdini's Bullet solver, same pieces, ball and glue network
+# (experiments/phase4_bullet_ab.py). Glue strength means different things in the two (ours: force per area; Bullet:
+# an impulse), so each solver is swept over its own strength and compared at an equal number of broken bonds.
+scene: results/2026-12-14_phase4_bridge/wall/scene.npz     # 40 pieces + ball at 6 m/s, 122 glue, 24 fps (not in git)
+frames: 48
+rodeo:
+  config: configs/phase4_houdini.yaml
+  strength_per_area: [5.0e+3, 2.0e+4, 8.0e+4, 3.2e+5]      # Pa
