@@ -42,13 +42,18 @@ def run_rodeo(cfg, out):
 
 
 def run_bullet(cfg, out, hython):
+    if not all((out / "bullet" / f"{s}_{k:g}.json").exists() for s in cfg["bullet"]["setups"] for k in cfg["bullet"]["strength"]):
+        solve_bullet(REPO / cfg["scene"], out / "bullet", {**cfg["bullet"], "frames": cfg["frames"]}, hython)
+
+
+def solve_bullet(scene, out, settings, hython):
+    """Run `tools/houdini/solve_bullet.py` in Houdini's Python, from WSL."""
     windows = lambda p: subprocess.run(["wslpath", "-w", str(p)], capture_output=True, text=True, check=True).stdout.strip()  # noqa: E731
-    (out / "bullet").mkdir(parents=True, exist_ok=True)
-    if all((out / "bullet" / f"{s}_{k:g}.json").exists() for s in cfg["bullet"]["setups"] for k in cfg["bullet"]["strength"]):
-        return
-    (out / "bullet.json").write_text(json.dumps({**cfg["bullet"], "frames": cfg["frames"]}))
-    subprocess.run([hython, windows(REPO / "tools/houdini/solve_bullet.py"), windows(REPO / cfg["scene"]), windows(out / "bullet"),
-                    "--config", windows(out / "bullet.json")], cwd=REPO, check=True)
+    out.mkdir(parents=True, exist_ok=True)
+    config = out.with_suffix(".json")
+    config.write_text(json.dumps(settings))
+    subprocess.run([hython, windows(REPO / "tools/houdini/solve_bullet.py"), windows(scene), windows(out),
+                    "--config", windows(config)], cwd=REPO, check=True)
 
 
 def world(scene, rollout, frame):
@@ -153,37 +158,45 @@ def plot(cfg, rows, out):
 
 def video(cfg, out, rodeo, setup, bullet):
     """RODEO and Bullet side by side, each at the given strength → `<out>/rodeo_<a>_vs_<setup>_<b>.mp4`."""
+    scene = dict(np.load(REPO / cfg["scene"], allow_pickle=False).items())
+    side_by_side(scene, [(f"RODEO, {rodeo:g} Pa", out / "rodeo" / f"{rodeo:g}.npz"),
+                         (f"Bullet ({setup}), strength {bullet:g}", out / "bullet" / f"{setup}_{bullet:g}.npz")],
+                 out / f"rodeo_{rodeo:g}_vs_{setup}_{bullet:g}.mp4", [(2.3, 1.5, 2.6), (0.0, 0.25, -0.2), (0, 1, 0)],
+                 stills=(cfg["hit_frame"], 18, cfg["frames"]), dark="ball")
+
+
+def side_by_side(scene, rollouts, path, camera, stills=(), dark=None, ground=True):
+    """Half-speed video of `rollouts` [(label, .npz)] of one scene, next to each other; `stills`: frames kept as .png."""
     import imageio_ffmpeg
     import pyvista as pv
-    scene = dict(np.load(REPO / cfg["scene"], allow_pickle=False).items())
-    data = [dict(np.load(f, allow_pickle=False).items()) for f in
-            (out / "rodeo" / f"{rodeo:g}.npz", out / "bullet" / f"{setup}_{bullet:g}.npz")]
-    faces = scene["triangles"]
+    data = [dict(np.load(f, allow_pickle=False).items()) for _, f in rollouts]
+    faces, width = scene["triangles"], 800 * len(data) if len(data) < 3 else 640 * len(data)
     colour = (np.random.default_rng(0).uniform(0.35, 0.95, (len(scene["names"]), 3)) * 255).astype(np.uint8)
-    colour[[str(n) for n in scene["names"]].index("ball")] = (60, 60, 60)
-    plotter = pv.Plotter(shape=(1, 2), window_size=(1600, 720), off_screen=True, border=False)
+    if dark is not None:
+        colour[[str(n) for n in scene["names"]].index(dark)] = (60, 60, 60)
+    plotter = pv.Plotter(shape=(1, len(data)), window_size=(width, 720), off_screen=True, border=False)
     meshes = []
-    for k, label in enumerate((f"RODEO, {rodeo:g} Pa", f"Bullet ({setup}), strength {bullet:g}")):
+    for k, (label, _) in enumerate(rollouts):
         plotter.subplot(0, k)
         plotter.set_background("white")
         mesh = pv.PolyData(world(scene, data[k], 0), np.hstack([np.full((len(faces), 1), 3), faces]).ravel())
         mesh.cell_data["rgb"] = colour[scene["point_piece"][faces[:, 0]]]
         plotter.add_mesh(mesh, scalars="rgb", rgb=True, smooth_shading=False)
-        plotter.add_mesh(pv.Plane(center=(0, 0, 0), direction=(0, 1, 0), i_size=8, j_size=8), color="#d9d9d9")
-        plotter.camera_position = [(2.3, 1.5, 2.6), (0.0, 0.25, -0.2), (0, 1, 0)]
+        if ground:
+            plotter.add_mesh(pv.Plane(center=(0, 0, 0), direction=(0, 1, 0), i_size=8, j_size=8), color="#d9d9d9")
+        plotter.camera_position = camera
         plotter.add_text(label, font_size=12, color="black")
         meshes.append(mesh)
-    path = out / f"rodeo_{rodeo:g}_vs_{setup}_{bullet:g}.mp4"
     encoder = subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
-                                "-s", "1600x720", "-r", str(float(scene["fps"]) / 2), "-i", "-", "-pix_fmt", "yuv420p", str(path)],
-                               stdin=subprocess.PIPE)                          # half speed
-    for f in range(len(data[0]["p"])):
+                                "-s", f"{width}x720", "-r", str(float(scene["fps"]) / 2), "-i", "-", "-pix_fmt", "yuv420p", str(path)],
+                               stdin=subprocess.PIPE)
+    for f in range(min(len(d["p"]) for d in data)):
         for mesh, d in zip(meshes, data):
             mesh.points[:] = world(scene, d, f)
         plotter.render()
         image = np.ascontiguousarray(plotter.screenshot(return_img=True)[:, :, :3])
         encoder.stdin.write(image.tobytes())
-        if f in (cfg["hit_frame"], 18, len(data[0]["p"]) - 1):
+        if f in stills:
             plotter.screenshot(str(path.with_name(f"{path.stem}_frame{f}.png")))
     encoder.stdin.close()
     if encoder.wait():

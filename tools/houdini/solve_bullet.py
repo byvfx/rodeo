@@ -5,7 +5,9 @@
 The scene file is the one the bridge writes (rodeo/io/scene.py): same pieces, masses, start velocities and glue
 network. For every setup in the config's `setups` and every strength in `strength` it writes
 <out_dir>/<setup>_<strength>.npz, in the format of `rodeo.io.export.save_rollout`, and `.json` beside it. experiments/phase4_bullet_ab.py writes the config, from its
-`bullet` section, as JSON (Houdini's Python has no yaml), and runs this.
+`bullet` section, as JSON (Houdini's Python has no yaml), and runs this. A setup is solver parameters, plus optionally
+`attribs`: point attributes of every piece (such as bullet_georep: concave), and `proxy`: an .npz with points, triangles
+and point_piece to collide with in place of the pieces' own surfaces (convex parts of a concave piece).
 """
 import argparse
 import json
@@ -62,10 +64,7 @@ def build(scene, folder):
     hou.hipFile.clear(suppress_save_prompt=True)
     hou.setFps(float(scene["fps"]))
     geo = hou.node("/obj").createNode("geo", "bullet")
-    file = folder / "pieces.bgeo.sc"
-    pieces_geometry(scene).saveToFile(str(file).replace("\\", "/"))
-    read = geo.createNode("file", "pieces")
-    read.parm("file").set(str(file).replace("\\", "/"))
+    read = geo.createNode("file", "pieces")               # written per setup
     pack = geo.createNode("pack", "pack")
     pack.setInput(0, read)
     pack.setParms({"packbyname": 1, "nameattribute": "name", "transfer_attributes": "name"})
@@ -85,10 +84,10 @@ def build(scene, folder):
         "    p.setAttribValue(name, n)\n"
         "    for attrib, value in zip((v, w, d, a), r): p.setAttribValue(attrib, value)\n" % rows)
     glue = geo.createNode("file", "glue")
+    extra = geo.createNode("python", "extra")              # the setup's own attributes
+    extra.setInput(0, start)
     solver = geo.createNode("rbdbulletsolver", "solver")
-    solver.setInput(0, start)
-    solver.setInput(1, glue)
-    return geo, start, glue, solver
+    return geo, extra, glue, solver
 
 
 def piece_states(geometry, names):
@@ -119,12 +118,24 @@ def main():
         for setup, parms in cfg["setups"].items():
             if args.only and setup != args.only:
                 continue
+            parms = dict(parms)
+            attribs, proxy = parms.pop("attribs", {}), parms.pop("proxy", None)
+            shape = scene
+            if proxy:
+                with np.load(proxy, allow_pickle=False) as f:
+                    shape = {**scene, **{k: f[k] for k in f.files}}
+            file = Path(tmp) / ("pieces_%s.bgeo.sc" % setup)
+            pieces_geometry(shape).saveToFile(str(file).replace("\\", "/"))
+            geo.node("pieces").parm("file").set(str(file).replace("\\", "/"))
+            start.parm("python").set("geo = hou.pwd().geometry()\nfor k, v in %r.items():\n"
+                                     "    geo.addAttrib(hou.attribType.Point, k, v)\n" % attribs)
             for strength in cfg["strength"]:
                 # a fresh solver per run: nothing of the last run's simulation is left in it
                 solver.destroy()
                 solver = geo.createNode("rbdbulletsolver", "solver")
                 solver.setInput(0, start)
-                solver.setInput(1, glue)
+                if len(scene["c_a"]):
+                    solver.setInput(1, glue)
                 file = Path(tmp) / ("glue_%s_%g.bgeo.sc" % (setup, strength))
                 constraints_geometry(scene, float(strength), cfg["half_life"], cfg["propagation_rate"]).saveToFile(
                     str(file).replace("\\", "/"))
@@ -146,9 +157,9 @@ def main():
                     P, M = piece_states(g, names)
                     p.append(P + np.einsum("bj,bjk->bk", com - P0, M))          # row vectors: x = P + (x0 - P0) M
                     A.append(np.swapaxes(M, 1, 2))
-                    network = solver.geometry(1)
-                    gone = network.findPrimGroup("broken")
-                    left.append(len(network.prims()) - (len(gone.prims()) if gone is not None else 0))
+                    network = solver.geometry(1) if len(scene["c_a"]) else None
+                    gone = network.findPrimGroup("broken") if network is not None else None
+                    left.append(0 if network is None else len(network.prims()) - (len(gone.prims()) if gone is not None else 0))
                 name = "%s_%g" % (setup, strength)
                 np.savez_compressed(out / (name + ".npz"), names=np.array(names), p=np.array(p), A=np.array(A), com_rest=com,
                                     rest_points=scene["points"], faces=scene["triangles"], vertex_body=scene["point_piece"],
@@ -156,7 +167,7 @@ def main():
                 total = len(scene["c_a"])
                 report = {"status": "complete", "solver": "bullet", "setup": setup, "strength": strength, "constraints": total,
                           "broken": total - left[-1], "broken_per_frame": [total - n for n in left], "seconds": seconds,
-                          "frames": cfg["frames"], "houdini": hou.applicationVersionString(), "parms": {**cfg["parms"], **parms}}
+                          "frames": cfg["frames"], "houdini": hou.applicationVersionString(), "parms": {**cfg["parms"], **parms}, "attribs": attribs, "proxy": bool(proxy)}
                 (out / (name + ".json")).write_text(json.dumps(report, indent=1))
                 print("%s: %d of %d broken, %.1f s" % (name, total - left[-1], total, seconds), flush=True)
     return 0

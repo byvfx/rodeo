@@ -1557,3 +1557,22 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   (107 to 122 broken). Not explained. One candidate: our glue breaks on stretch only here; the separate impact strength is off in the bridge.
 - `solve_scene.py` now also reports the bonds broken per frame. A first Bullet sweep broke nothing: with the glue's Default Operation at
   Set Never the strength never reached the solver.
+
+## 2026-12-19 · Phase 4 · Three hard contact scenes in RODEO and in Houdini's Bullet solver
+- `configs/phase4_hard_contacts.yaml`, `experiments/phase4_hard_contacts.py` → `results/2026-12-19_phase4_hard_contacts/` (summary.md, three
+  videos). No glue, no inset: what is solved is what is shown. stack: 20 cubes of 0.1 m; rubble: 40 convex pieces under a 585 kg block;
+  chain: 9 rings, the top one held, the last 100 times as dense and pushed at 1 m/s. RTX 4070 Ti SUPER, i9-14900K, Houdini 21.0.559, one run each.
+  RODEO: newton, dt 1/120, seed 0. Bullet: `default`, `fine` (5 substeps, 50 iterations, 2.5 mm padding), `best` (20, 200, 1 mm), plus per scene below.
+- stack: RODEO stands (top drifts 2.3 mm), 82 s. Bullet default falls; fine and best stand (1.8 and 0.4 mm, overlap under 0.1 mm), 1.8 and 10.8 s.
+- rubble: RODEO no overlap, nothing thrown over 1 m, fastest piece 1.5 m/s, 133 s. Bullet default and fine let the block down to the ground.
+  At 20, 40, 80 substeps: block 36, 43, 48 mm up, 3, 1, 9 pieces thrown, fastest 8.6, 5.9, 29.4 m/s, overlap up to 1.6 mm, 17 to 51 s.
+  RODEO's height is not settled either: 47 mm, and 41 mm at dt 1/240. Height favours neither; the calm rubble does hold at both steps.
+- chain: RODEO holds, no overlap, 2227 s (Bullet jobs ran beside it). Bullet opens links with convex hulls (they fill the holes) and with concave
+  rings even at `best`; with each ring cut into 24 convex segments it holds, overlap up to 0.9 mm (fine, 7 s) and 0.5 mm (best, 33 s).
+- Weak spot, convergence: the chain's median relative residual is 5.6e-6 against a target of 1e-6, so at least half its steps did not converge
+  (156 iterations/step, 6.2 s/step). Rubble at dt 1/240: 65 iterations/step, 7.2 s/step, against 9.7 and 0.37 s at 1/120 (some measuring
+  and tests ran beside it). A smaller step made it much slower. Cause not looked into.
+- Reading: Bullet set up with care handles the stack and the chain 8 to 70 times faster. RODEO has zero overlap in all three with one set of solver
+  settings and the calmest rubble. No clear win overall; speed and convergence come before a production shot.
+- `solve_bullet.py` takes point attributes and proxy collision shapes per setup, and scenes without constraints; the glued wall
+  at strength 50 (default) still breaks the same bonds at every frame.
