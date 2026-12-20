@@ -40,10 +40,11 @@ The last two are met by the hybrid; the first is not (see Phase 2 below).
 
 ### The network
 
-20 network iterations, then up to 10 iterations of the classical finisher (the *hybrid*). Over 20 seeds of a 50-piece
-pile the hybrid is faster than Newton every time, with 0.69 of its time on average (RTX 4070 Ti SUPER, before the Newton
-change described below). On the 20-box stack and the breaking wall it is not faster. Alone, 20 iterations leave
-the stack creeping and do not converge on a 500-piece pile.
+20 network iterations, then up to 10 iterations of the classical finisher (the *hybrid*). On a 50-piece pile it does not pay: over 20
+seeds of a 50-piece pile it takes 1.50 times as long as Newton, slower every time, and leaves 431 of 4800 steps not fully converged
+against none (RTX 4070 Ti SUPER, 2026-12-20). Until that day it looked like a gain (0.69 of Newton's time); Newton has since become 2.1
+times faster on that scene, and the hybrid has not. On the 20-box stack it takes twice as long as Newton. Larger scenes are
+being measured. Alone, 20 iterations leave the stack creeping and do not converge on a 500-piece pile.
 
 ### Against Houdini's Bullet
 

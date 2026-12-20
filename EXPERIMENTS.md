@@ -1644,3 +1644,18 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   may be slightly too high. The runs of this entry have the lines.
 - `phase4_stall_debug.py`: `--variant` was broken by the `strict` argument; replaced by `--true-hessian`, the rest goes through `--set`.
 - Full suite with this change, on the same machine in five parts: 171 passed, 0 failed. Open: the hybrid check and the 20 seeds against this Newton.
+
+## 2026-12-20 · Phase 4 · 20 seeds and the hybrid against the corrected Newton: at 50 pieces the hybrid no longer pays
+- Hybrid check: `configs/phase4_hybrid_finisher.yaml` → `results/2026-12-20_phase4_hybrid_finisher/`, RTX 4070 Ti SUPER, dt 1/120, 240 steps, seed 0, one run each.
+  20 network iterations, then up to 10 of the classical finisher. ms/step, hybrid (its best setting, today's default) / Newton: stack20 326 / 160, pile50 408 / 293,
+  hulls50 461 / 451. Steps not converged, hybrid / Newton: 5 / 0, 23 / 0, 43 / 0 of 240. Zero penetration.
+- 20 seeds: `configs/phase3_seeds20.yaml` → `results/2026-12-20_phase4_seeds20/`, same machine and config as 2026-12-17 (`2026-12-17_phase3_seeds20`). Before → after,
+  mean ± sd over seeds, ms/step: pile50 Newton 625 ± 85 → 295 ± 20; pile50 hybrid 423 ± 30 → 441 ± 19; breaking wall (Newton) 1490 ± 222 → 577 ± 43;
+  breaking slab (Newton) 807 ± 240 → 338 ± 36. All 80 runs complete, zero penetration. Bonds broken: wall 202 ± 10 → 204 ± 9, slab 44 ± 13 → 42 ± 12.
+- Hybrid time over Newton time, seed by seed on pile50: 0.69 ± 0.10 (0.54 to 0.91, hybrid faster in 20 of 20) → 1.50 ± 0.10 (1.28 to 1.73, in 0 of 20).
+  Steps not converged: Newton 0, hybrid 431 of 4800. Wall 12 and slab 65 of 4800. The earlier seeds did not record this count.
+- Reading: the hybrid did not get worse, Newton got 2.1 times faster. The hybrid's case from Phase 2 and 3 was made against a Newton that was slow for
+  reasons of its own. In these runs (240 steps, 20 and 50 bodies) Newton is at least as fast and leaves fewer steps unfinished.
+  Not in every run: in the first second alone of hulls50 (fall and landing, 120 steps, `configs/phase4_scaling.yaml`) the hybrid took 524 ms/step and Newton 667,
+  with 41 and 0 of 120 steps not converged.
+- Open: whether this holds for more bodies, where the cost of Newton's dense factorisation grows fastest (`configs/phase4_scaling.yaml`, 50 to 1000 pieces, running).
