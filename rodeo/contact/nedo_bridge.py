@@ -309,11 +309,15 @@ class ContactBridge:
     # ---------------------------------------------------------------- Hessian data
 
     @torch.no_grad()
-    def hessian_terms(self, x, x_start, snapshot: ContactSnapshot, lag: FrictionLag | None = None):
+    def hessian_terms(self, x, x_start, snapshot: ContactSnapshot, lag: FrictionLag | None = None, *,
+                      secant_friction: bool = False):
         """Pair terms (ids (P,4), w (P,4), H3 (P,3,3)) and per-vertex ground H3 (N,3,3) or None.
 
         Normal part: Gauss–Newton, c_n n nᵀ with c_n = 2k·pen/r (drops the curvature of the distance
-        function, PSD). Friction part: exact Hessian of the lagged friction work, PSD.
+        function, PSD). Friction part: exact Hessian of the lagged friction work, PSD. It is zero along the slip
+        of a sliding contact, so a Newton step there overshoots by far; `secant_friction` uses force / slip in
+        every tangential direction instead, an upper bound of the work around x (it equals the work at x and
+        lies above it elsewhere), so the step it gives cannot overshoot.
         """
         x, xs = x.double(), x_start.double()
         p = self.params
@@ -324,6 +328,7 @@ class ContactBridge:
 
         def friction_h3(terms, n):
             _, _, over, curv, t = terms
+            curv = over if secant_friction else curv
             proj = eye - n[..., :, None] * n[..., None, :]
             tt = t[:, :, None] * t[:, None, :]
             return over[:, None, None] * (proj - tt) + curv[:, None, None] * tt
@@ -343,19 +348,19 @@ class ContactBridge:
 
 
 def body_hessian_blocks(bodies: AffineBodies, x, x_start, bridge: ContactBridge, snapshot, lag=None, *, dtype=None,
-                        diagonal_only: bool = False, chunk: int = 8192):
+                        diagonal_only: bool = False, chunk: int = 8192, secant_friction: bool = False):
     """Contact + friction Hessian reduced to bodies: J_aᵀ H3 J_b = (u_a u_bᵀ) ⊗ H3.
 
     Returns (diag (B,12,12), off_index (K,2) body pairs a<b, off_blocks (K,12,12) for H[a,b]).
     `diagonal_only`: the per-body blocks alone (empty off-diagonals), accumulated `chunk` contact pairs at a
     time. The full version holds 16 blocks of 144 numbers per pair at once, which runs a 12 GB card out of
-    memory on the packed training batches.
+    memory on the packed training batches. `secant_friction`: see `ContactBridge.hessian_terms`.
     """
     dtype = dtype or bodies.u.dtype
     B = bodies.num_bodies
     dev = x.device
     diag = torch.zeros((B, 4, 3, 4, 3), dtype=dtype, device=dev)
-    ids, w, h3, vertex_h3 = bridge.hessian_terms(x, x_start, snapshot, lag)
+    ids, w, h3, vertex_h3 = bridge.hessian_terms(x, x_start, snapshot, lag, secant_friction=secant_friction)
 
     if vertex_h3 is not None:
         act = vertex_h3.abs().amax(dim=(1, 2)) > 0

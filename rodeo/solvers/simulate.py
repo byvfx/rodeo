@@ -16,6 +16,7 @@ class Rollout:
     logs: dict[int, SolveLog] = field(default_factory=dict)   # step index -> iteration trace
     final_residual: list[float] = field(default_factory=list)
     iterations: list[int] = field(default_factory=list)
+    unconverged: list[int] = field(default_factory=list)      # steps the solver left above its tolerance
     status: str = "complete"
 
 
@@ -43,6 +44,8 @@ def simulate(problem: AbdProblem, q0: torch.Tensor, steps: int, solve_step, *, v
         out.seconds.append(now() - t0)
         out.final_residual.append(log.residual[-1])
         out.iterations.append(len(log.residual) - 1)
+        if log.status != "converged":
+            out.unconverged.append(step)
         if keep_logs_every and step % keep_logs_every == 0:
             out.logs[step] = log
         if on_step is not None:

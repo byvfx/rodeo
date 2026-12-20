@@ -227,6 +227,42 @@ def test_lagged_friction_is_a_potential_with_exact_hessian():
     assert (fd - full).abs().max().item() < 0.05 * full.abs().max().item()
 
 
+def test_secant_friction_hessian_bounds_the_sliding_contact():
+    """A top box sliding 1 mm: the exact friction Hessian has no stiffness along the slip. The secant one is at
+    least the exact one in every direction, and its quadratic model never lies below the friction work."""
+    bodies, q0 = two_box_scene()
+    bridge = ContactBridge(bodies, q0, ContactParams(friction=0.6), DT)
+    x0 = bodies.positions(q0)
+    snap = bridge.detect(x0)
+    lag = bridge.friction_lag(x0, snap)
+    q = q0.clone()
+    q[1, 0, 0] += 1e-3
+    dense = []
+    for secant in (False, True):
+        diag, _, off = body_hessian_blocks(bodies, bodies.positions(q), x0, bridge, snap, lag, dtype=torch.float64, secant_friction=secant)
+        h = torch.zeros(24, 24, dtype=torch.float64, device="cuda")
+        h[:12, :12], h[12:, 12:], h[:12, 12:], h[12:, :12] = diag[0], diag[1], off[0], off[0].T
+        dense.append(h)
+    exact, secant = dense
+    slip = torch.zeros(24, dtype=torch.float64, device="cuda")
+    slip[12] = 1.0                                                      # the top box along x, its way of sliding
+    over, curv = bridge._friction_eval(lag, bodies.positions(q), x0)[0][2:4]
+    assert curv.abs().max().item() == 0.0 and over.sum().item() > 0     # every pair slides: no friction stiffness in `exact`
+    assert abs(float(slip @ (secant - exact) @ slip) / float(over.sum()) - 1) < 0.05
+    assert torch.linalg.eigvalsh(secant - exact).min().item() > -1e-9 * secant.abs().max().item()
+
+    work = lambda z: float(bridge._friction_eval(lag, bodies.positions(z), x0)[0][0].sum())  # noqa: E731
+    zero = torch.zeros_like(q)
+    for step in (-3e-3, -1e-3, -5e-4, 5e-4, 3e-3):                      # through rest and on
+        d = zero.clone()
+        d[1, 0, 0] = step
+        pair = bridge._friction_eval(lag, bodies.positions(q), x0)[0]
+        rel = (lag.w[:, :, None] * bodies.displacements(d)[lag.ids]).sum(1)
+        rel = rel - (rel * lag.n).sum(1, keepdim=True) * lag.n
+        model = work(q) + float((pair[1] * rel).sum()) + 0.5 * float((pair[2] * (rel * rel).sum(1)).sum())
+        assert work(q + d) <= model + 1e-12
+
+
 def test_edge_edge_mollifier_removes_parallel_edge_kink():
     """Aligned boxes: every edge–edge pair is parallel. Tilting the top box, the jump between one-sided
     FD slopes of the energy stays put as h → 0 without the mollifier (a kink) and vanishes ∝ h with it."""

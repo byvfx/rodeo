@@ -152,3 +152,17 @@ def test_solve_scene_options(tmp_path):
     scene = S.load_scene(two_boxes(tmp_path, c_name=np.array(["glue", "Hard"])))
     assert solve_scene.ignored_constraints(scene) == {"Hard": 1}
     assert solve_scene.ignored_constraints(S.load_scene(two_boxes(tmp_path))) == {}
+
+
+def test_contact_is_stiff_enough_to_carry_the_scene():
+    """One contact point's largest force (stiffness · radius) covers the weight of everything that moves."""
+    from types import SimpleNamespace
+
+    import solve_scene
+    bodies = SimpleNamespace(mass=torch.tensor([600.0, 1.0, 5000.0]), static=torch.tensor([False, False, True]))
+    cfg = {"gravity": 10.0, "contact_ceiling": 2.0, "contact": {"stiffness": 1.0e6, "radius": 0.002}}
+    assert solve_scene.contact_stiffness(bodies, cfg) == pytest.approx(2 * 6010 / 0.002)
+    bodies.mass[0] = 1.0
+    assert solve_scene.contact_stiffness(bodies, cfg) == 1.0e6           # light scenes keep the set value
+    bodies.mass[0] = 600.0
+    assert solve_scene.contact_stiffness(bodies, {**cfg, "contact_ceiling": None}) == 1.0e6

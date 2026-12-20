@@ -1576,3 +1576,26 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   settings and the calmest rubble. No clear win overall; speed and convergence come before a production shot.
 - `solve_bullet.py` takes point attributes and proxy collision shapes per setup, and scenes without constraints; the glued wall
   at strength 50 (default) still breaks the same bonds at every frame.
+
+## 2026-12-20 · Phase 4 · Why Newton stalled on the chain and the loaded rubble (diagnosis; full runs still going)
+- `experiments/phase4_stall_debug.py`: `capture` restarts a run at a stored frame and saves each step's start state, `replay`
+  solves saved steps again with one thing changed, `gaps` lists the smallest gaps per frame. Steps from the runs of
+  2026-12-19; RTX 4070 Ti SUPER, newton (cap 300, rel_tol 1e-6). The captured steps are not in git (`results/stall_steps/`).
+- Chain, three causes tried on its worst steps. Friction off: 24 and 46 iterations instead of 300. Edge–edge mollifier 0 or 0.1:
+  no real help. So friction: the exact Hessian of a sliding contact is zero along the slip, and Newton asked for moves of
+  10 to 50 mm. And the line search took any step that lowered the residual, also when it raised the energy.
+- Iterations on steps 20, 22 (from frame 30) and 5, 6 (from the start): before 300, 300, 232, 193; energy decides 10, 11, 30, 32;
+  secant friction stiffness 6, 8, 10, 9; both 6, 8, 10, 9. (A first "energy" variant accepted every step by mistake; discarded.)
+- Rubble at dt 1/240: the contact force ceiling again (stiffness · radius = 2000 N a point; the block weighs 5.7 kN). The most
+  loaded pair went 1216 N, 1865 N, 1996 N at frames 8, 44, 52; its gap closed to 0.0018 mm, the truncation then allowed no
+  move, and zero-length steps were accepted up to the cap. So the 41 mm block height of 2026-12-19 at dt 1/240 is from a
+  locked run and says nothing about the time step. The dt 1/120 run was heading there (1868 N at its last frame).
+- Changes: `secant_friction` in the Newton Hessian; the residual decides only where the energy is flat to 1e-9 (`strict`); a step
+  that moves nothing ends the solve; `contact_ceiling` in the Houdini bridge raises the stiffness with the weight of the scene;
+  metrics report `steps_not_converged`. Block descent and the hybrid get the `strict` rule too, not yet measured there.
+- Tests for each; 39 passed in the four files they touch, before the same switches were added to block descent. Full suite not run yet.
+- Going: `configs/phase4_newton_stall.yaml`, `phase4_newton_wall.yaml`, `phase4_newton_regress.yaml`. Then: `phase4_hybrid_finisher.yaml` and
+  the 20 seeds of `phase3_seeds20.yaml`, since a faster Newton may undo the hybrid's lead on the pile.
+- First full runs (one each; stack timed beside another job): rubble dt 1/120 308 ms/step, 11.9 iterations, 1 of 360 steps not
+  converged (before: 369, 9.7); rubble dt 1/240 406 ms/step, 16.5 iterations, 5 of 720 not converged (before: 7190, 65.2).
+  Contact stiffness is raised in both, so this is not the Newton change alone. The steps still left over are not looked into.

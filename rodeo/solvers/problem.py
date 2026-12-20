@@ -134,8 +134,9 @@ class AbdProblem:
         return (g + self.bodies.reduce(gx.to(self.dtype))) * self.free
 
     @torch.no_grad()
-    def hessian_blocks(self, q: torch.Tensor, *, psd: bool = True):
-        """(diag (B,12,12), off_index (K,2) with a<b, off_blocks (K,12,12)): Gauss–Newton for contact."""
+    def hessian_blocks(self, q: torch.Tensor, *, psd: bool = True, secant_friction: bool = False):
+        """(diag (B,12,12), off_index (K,2) with a<b, off_blocks (K,12,12)): Gauss–Newton for contact.
+        `secant_friction`: see `ContactBridge.hessian_terms`."""
         self.counters["hessian"] += 1
         p = self.params
         orth = EO.orth_hessian(q, self.kv)
@@ -143,7 +144,8 @@ class AbdProblem:
             orth = EO.project_psd(orth)
         diag = EI.inertia_hessian(self.m4, p.dt) + orth
         cd, off_i, off_b = body_hessian_blocks(self.bodies, self.bodies.positions(q), self.x_start,
-                                               self.bridge, self.snapshot, self.lag, dtype=self.dtype)
+                                               self.bridge, self.snapshot, self.lag, dtype=self.dtype,
+                                               secant_friction=secant_friction)
         diag = diag + cd
         for extra in self.terms:
             kd, k_i, k_b = extra.hessian(q, p.dt, psd=psd)
@@ -173,6 +175,11 @@ class AbdProblem:
         if static.any():
             diag[static] = torch.eye(12, dtype=self.dtype, device=q.device)
         return diag
+
+    @property
+    def conservative(self) -> bool:
+        """Whether `gradient` is the gradient of `value` (not so with NeDO's own friction, see above)."""
+        return self.params.lagged_friction
 
     @staticmethod
     def residual(g: torch.Tensor) -> float:

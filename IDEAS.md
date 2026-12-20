@@ -6,7 +6,7 @@
   a learned RBD world model.
 - Data: Houdini generates unlimited RBD sims (renders or point/state tensors). Ground truth comes free, so
   you can probe whether the latent space encodes contacts and fracture. This project's metrics
-  (`rbdnedo/metrics.py`) and the Houdini export/loader from Phase 1 carry over.
+  (`rodeo/metrics.py`) and the Houdini export/loader from Phase 1 carry over.
 - Hardware: RTX 3060 → ViT-L in fp16, ~16–32 frames, skip the ViT-g/G (1B) variants. Maxwell Titan X →
   fp32, smaller batches.
 - Reading: https://github.com/AbdelStark/awesome-jepa (lightweight energy-based JEPA library,
@@ -37,6 +37,8 @@ Owner's suggestion while Phase 2 was training: besides breakable glue, support s
 - Cost: the reference solvers take new energies directly; the body network would need joints as a second
   edge type and retraining with jointed scenes.
 - Decided 2026-12-11: in scope, with the rest of the Bullet constraint set; see HANDOFF Phase 3.
+- Done 2026-12-13: springs, cone twist and the other joints run in the reference solvers (`rodeo/constraints/`). Joint
+  inputs for the network were tried on 2026-12-14 and did not help. The Houdini bridge reads only glue so far.
 
 ## State switching for constraints and bodies (Phase 3/4) · noted 2026-12-11
 
@@ -56,3 +58,5 @@ Owner's question: how constraints and pieces change state (glue → spring or co
 - Network: the state enters as body flags and edge types; bodies whose state changed get their optimizer
   history reset (`BodyGNNSolver.reset(bodies)` exists).
 - Decided 2026-12-11: in scope (HANDOFF Phase 3). The damage model stays optional.
+- Done 2026-12-14: switching when a constraint breaks (`rodeo/constraints/switch.py`) and animated bodies that are
+  released (`animation.py`). Not done: the damage model, and reading either from Houdini.

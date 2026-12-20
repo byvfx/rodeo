@@ -4,13 +4,14 @@
 
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20RODEO-ff5e5b?logo=ko-fi&logoColor=white)](https://ko-fi.com/byvfx)
 
-Research code towards a *learned* iterative solver for rigid bodies and fracture. The idea: take
+A research solver for rigid bodies and fracture, with a *learned* optimizer in front of a classical one. The idea: take
 [NeDO](https://zhoujingyu.com/nedo/), a learned optimizer for cloth and soft bodies, and move it from one node
 per vertex to one node per rigid body, using Affine Body Dynamics (12 degrees of freedom per body). The first
-consumer is meant to be a Houdini solver SOP for destruction shots.
+consumer is a Houdini solver node for destruction shots.
 
-> **Status: work in progress.** The classical core, the reference solvers and the benchmark exist and are
-> tested. The learned body network does not exist yet. There is no learned rigid solver in this repository.
+> **Status: work in progress, Phase 4 of 4.** The classical solver, the breakable constraints, the trained network and the
+> Houdini node exist and are tested. The network alone missed its goal; it is used as a hybrid, with a classical
+> finisher. Against a carefully set up Bullet there is no clear overall win yet, and RODEO is far slower.
 
 ![Final frames of four benchmark scenes](docs/reference_scenes.png)
 
@@ -25,19 +26,41 @@ From the spec ([HANDOFF.md](HANDOFF.md)), the learned solver has to:
 - leave zero intersections per frame;
 - reach a lower residual per millisecond than an AVBD-style block-descent baseline.
 
+The last two are met by the hybrid; the first is not (see Phase 2 below).
+
 ## Where it stands
 
 | Phase | Content | State |
 |---|---|---|
 | 0 | NeDO unchanged on stiff tetrahedral "rigid" bodies | Done. Not viable: wobbly when soft, bouncy when stiff, and the 20-stack never holds. |
 | 1 | Affine-body core, contact, reference solvers, scenes, export, benchmark | Done. Rollouts are checked inside Houdini, Blender and Godot. |
-| 2 | Trained body network with contact and glue edges | Not started. This is the go/no-go gate. |
-| 3 | Voronoi pre-fracture with breakable glue | Not started. |
-| 4 | Houdini solver SOP | Not started. |
+| 2 | Trained body network with contact and glue edges | Done. Gate: the network alone is a no-go, the hybrid (network, then a classical finisher) is accepted. |
+| 3 | Breakable glue and the Bullet constraint set | Done with the Newton solver: glue, hard, soft, spring, cone twist, slider, the six-axis joint and its presets, gear. The network knows glue and springs; training it on joints did not help. |
+| 4 | Houdini solver node, comparison with Bullet, a production shot | In progress. The node and the comparison exist; the node reads only glue so far; the shot is not started. |
 
+### The network
+
+20 network iterations, then up to 10 iterations of the classical finisher (the *hybrid*). Over 20 seeds of a 50-piece
+pile the hybrid is faster than Newton every time, with 0.69 of its time on average (RTX 4070 Ti SUPER, before the Newton
+change described below). On the 20-box stack and the breaking wall it is not faster. Alone, 20 iterations leave
+the stack creeping and do not converge on a 500-piece pile.
+
+### Against Houdini's Bullet
+
+Same scene files in both solvers, RTX 4070 Ti SUPER and i9-14900K, one run each, **with Newton as it was before 2026-12-20**
+(the rerun is in progress):
+
+| Scene | RODEO | Bullet, set up for the scene | Solve time, RODEO / Bullet |
+|---|---|---|---|
+| Stack of 20 boxes | stands, no overlap | stands, under 0.1 mm overlap | 82 s / 11 s |
+| 585 kg block on 40 rubble pieces | no overlap, nothing thrown | up to 1.1 mm overlap, 1 piece thrown over 1 m (40 substeps) | 133 s / 27 s |
+| Chain, end ring 100 times as dense | holds, no overlap | holds, up to 0.5 mm overlap (rings cut into convex segments) | 2227 s / 33 s |
+
+With its default settings Bullet fails all three. On a glued wall, RODEO's broken-bond count falls steadily with glue strength
+and Bullet's does not; a finely set Bullet overlaps as little as RODEO on the pieces shown.
 ### The 20-box stack, solver by solver
 
-The 20-stack is the scene every candidate has been judged on so far. All runs: 10 cm boxes of 1 kg, friction 0.6,
+The scene every candidate was first judged on, in Phase 1. All runs: 10 cm boxes of 1 kg, friction 0.6,
 2 s of simulation, RTX 4000 Ada Laptop GPU (12 GB).
 
 | Solver | Iterations per step | Result |
@@ -51,8 +74,8 @@ The 20-stack is the scene every candidate has been judged on so far. All runs: 1
 These rows are **not** a speed comparison, and the residuals are comparable in trend only. The first three
 solvers minimize this repository's energy (NeDO's vertex contact projected onto bodies, in float64, with Python
 overhead: 0.25 to 3 s per step). The last two run inside Newton on Newton's own contact model at about 0.2 to 6 ms
-per step. What the table does show is that no existing fast solver tried here brings a deep stack to rest, which
-is the gap the Phase 2 network has to close.
+per step. What the table does show is that no existing fast solver tried in Phase 1 brings a deep stack to rest. (Houdini's
+Bullet, tried later, does hold 20 boxes once its substeps and padding are set for it.)
 
 Other findings, each with numbers in the lab log ([EXPERIMENTS.md](EXPERIMENTS.md)):
 
@@ -68,22 +91,25 @@ Other findings, each with numbers in the lab log ([EXPERIMENTS.md](EXPERIMENTS.m
 
 ```
 rodeo/
-  abd/        rest moments, mass matrix, inertia / gravity / orthogonality energies
-  contact/    NeDO vertex contact projected onto bodies, pair geometry, body-level truncation
-  solvers/    projected Newton, block descent, NeDO tet wrapper, time stepping
-  nn/         4-node mapping that feeds bodies to NeDO's pretrained network
-  scenes/     boxes, stacks, walls, Voronoi and convex-hull piles, tet meshes
-  io/         npz export and mp4 rendering
-  metrics.py  residual, penetration depth, rigidity drift, creep, stack drift
-configs/      one YAML per experiment
-experiments/  one thin script per experiment
-results/      <date>_<name>/ with metrics.json, summary tables and plots (videos and npz are not tracked)
-tests/        unit tests and finite-difference gradient checks
-tools/wsl/    wrappers that run scripts in the right environment
-tools/houdini/ Python SOP scripts that load an exported rollout onto packed primitives
-tools/blender/ importer: one object per piece, video, animated glTF
-tools/godot/   viewer project for the glTF
-tools/dcc/     batch scripts and notes for the three applications
+  abd/          rest moments, mass matrix, inertia / gravity / orthogonality energies
+  contact/      NeDO vertex contact projected onto bodies, pair geometry, body-level truncation
+  constraints/  glue, springs, hard and soft constraints, joints, gears, breaking and switching, animated bodies
+  solvers/      projected Newton, block descent (with a conjugate-gradient inner solve), the body network as a solver,
+                NeDO tet wrapper, time stepping
+  nn/           the body network, and the 4-node mapping that feeds bodies to NeDO's pretrained network
+  train/        unsupervised training of the body network
+  scenes/       boxes, stacks, walls, Voronoi and convex-hull piles, fractured scenes, random training worlds, tet meshes
+  io/           npz export, scene files from Houdini, glTF, mp4 rendering
+  metrics.py    residual, penetration depth, rigidity drift, creep, stack drift
+configs/        one YAML per experiment
+experiments/    one thin script per experiment
+results/        <date>_<name>/ with metrics.json, summary tables and plots (videos, npz and weights are not tracked)
+tests/          unit tests and finite-difference gradient checks
+tools/wsl/      wrappers that run scripts in the right environment
+tools/houdini/  the solver node, its bridge to the solver, the Bullet comparison, rollout loader
+tools/blender/  importer: one object per piece, video, animated glTF
+tools/godot/    viewer project for the glTF
+tools/dcc/      batch scripts and notes for the three applications
 third_party/nedo   NeDO, as a git submodule (never edited)
 ```
 
@@ -103,6 +129,18 @@ go in `third_party/nedo-examples/` (link in NeDO's README) and its checkpoint co
 tools/wsl/py.sh -m pytest                        # unit tests and gradient checks
 tools/wsl/phase1_reference.sh                    # reference benchmark: 7 scenes x 5 solvers
 tools/wsl/phase1_reference.sh --scenes stack20 --solvers newton,block
+tools/wsl/py.sh experiments/phase3_glue.py       # breaking wall and springs
+tools/wsl/py.sh experiments/phase4_hard_contacts.py --only rodeo    # stack, loaded rubble, chain (--hython <path> adds Bullet)
+```
+
+`--deterministic` (glue, reference and Houdini scripts) makes repeated runs bit-identical on one machine. Without it, chaotic
+scenes such as the breaking wall differ between runs of the same seed.
+
+**Houdini.** Build the node once and install it; it solves in WSL on this computer or on another one over SSH. See
+[tools/houdini/README.md](tools/houdini/README.md).
+
+```bash
+hython tools/houdini/build_hda.py
 ```
 
 **Newton environment.** A second, separate environment holds the NeDO authors' rigid branch of Newton
@@ -122,7 +160,7 @@ From Windows, prefix with `wsl -d Ubuntu -- bash /mnt/c/<checkout>/`.
 - [HANDOFF.md](HANDOFF.md): the spec. Goal, design, phases and acceptance criteria.
 - [EXPERIMENTS.md](EXPERIMENTS.md): the append-only lab log. Every number above comes from an entry there.
 - [IDEAS.md](IDEAS.md): parked ideas.
-- [tools/houdini/README.md](tools/houdini/README.md): loading a rollout in Houdini.
+- [tools/houdini/README.md](tools/houdini/README.md): the Houdini node, its inputs and parameters, and loading a rollout.
 - [tools/dcc/README.md](tools/dcc/README.md): rollouts in Houdini, Blender and Godot, and what to watch for.
 
 ## References

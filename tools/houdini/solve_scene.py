@@ -102,6 +102,15 @@ def build(scene: dict, cfg: dict):
     return bodies, q0, v0, cs, int(round(substeps))
 
 
+def contact_stiffness(bodies, cfg: dict) -> float:
+    """The set stiffness, raised where needed so that one contact point can carry `contact_ceiling` times the weight of
+    all moving pieces. The contact force has a largest value, stiffness · radius; a point asked for more is pressed
+    flat, the gap closes, and nothing near it can move any more."""
+    contact, ceiling = cfg["contact"], float(cfg.get("contact_ceiling") or 0.0)
+    weight = float(bodies.mass[~bodies.static].sum()) * float(cfg["gravity"])
+    return max(float(contact["stiffness"]), ceiling * weight / float(contact["radius"]))
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("scene")
@@ -126,6 +135,7 @@ def main(argv=None):
     scene = S.load_scene(args.scene)
     bodies, q0, v0, cs, substeps = build(scene, cfg)
     dt = 1.0 / float(cfg["fps"])
+    cfg["contact"]["stiffness"] = contact_stiffness(bodies, cfg)
     contact = ContactParams(**{k: float(v) for k, v in cfg["contact"].items()},
                             ground_y=None if cfg.get("ground") is None else float(cfg["ground"]))
     params = AbdParams(dt=dt, gravity=float(cfg["gravity"]), kappa=float(cfg["kappa"]),
@@ -134,7 +144,7 @@ def main(argv=None):
     solve, kw, _ = make_solver(dict(cfg["solvers"][name]), problem, cfg)
     steps = int(cfg["frames"]) * substeps
     print(f"{bodies.num_bodies} pieces, {len(bodies.faces)} triangles, {len(cs) if cs is not None else 0} constraints, "
-          f"{steps} steps ({substeps} per frame), solver {name}", flush=True)
+          f"{steps} steps ({substeps} per frame), solver {name}, contact stiffness {contact.stiffness:.2g}", flush=True)
     ignored = ignored_constraints(scene)
     if ignored:
         print(f"not read (only glue is): {ignored}", flush=True)
@@ -168,7 +178,7 @@ def main(argv=None):
               "deterministic": args.deterministic, "settings": cfg})
     Path(str(args.rollout) + ".json").write_text(json.dumps(m, indent=1, default=str))
     print(f"{out.status}: {m['ms_per_step_mean'] or 0:.0f} ms/step, {m['iterations_mean'] or 0:.1f} iterations, "
-          f"penetration {m['penetration_mm_max']:.3f} mm, broken {m['broken']}", flush=True)
+          f"{len(out.unconverged)} of {m['steps_done']} steps not converged, penetration {m['penetration_mm_max']:.3f} mm, broken {m['broken']}", flush=True)
     return 0 if out.status == "complete" else 1
 
 

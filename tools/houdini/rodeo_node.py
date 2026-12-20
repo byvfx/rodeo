@@ -29,6 +29,9 @@ def describe(metrics, frames, seconds):
         metrics["status"], metrics["steps_done"] // metrics["substeps"], frames, seconds,
         metrics["ms_per_step_mean"] or 0, metrics["gpu"], metrics["broken"], metrics["constraints"],
         metrics["penetration_mm_max"])
+    if metrics.get("steps_not_converged"):
+        text += "; %d of %d steps not fully solved (more Max Iterations or Substeps may help)" % (
+            metrics["steps_not_converged"], metrics["steps_done"])
     ignored = metrics.get("constraints_ignored")
     if ignored:
         text += "; NOT SOLVED (only glue is read): " + ", ".join("%d %s" % (n, kind) for kind, n in sorted(ignored.items()))

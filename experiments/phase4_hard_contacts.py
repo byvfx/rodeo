@@ -121,7 +121,7 @@ def run(kind, cfg, out, hython, only):
         settings = {"inset": 0, "max_edge": "null" if edge is None else edge, **changes}
         with open(folder / f"{name}.log", "w") as log:
             subprocess.run([sys.executable, str(REPO / "tools/houdini/solve_scene.py"), str(folder / "scene.npz"), str(file),
-                            "--frames", str(scene_cfg["frames"]), *[a for k, v in settings.items() for a in ("--set", f"{k}={v}")]],
+                            "--frames", str(scene_cfg["frames"]), *[a for k, v in settings.items() for a in ("--set", f"{k}={'null' if v is None else v}")]],
                            cwd=REPO, stdout=log, stderr=log)
         print(f"{kind} {name}: {(folder / f'{name}.log').read_text().strip().splitlines()[-1]}", flush=True)
 
@@ -166,7 +166,7 @@ def summarize(cfg, out, video):
         files = [(s, folder / f"{s}.npz", folder / f"{s}.npz.json") for s in rodeo_setups(cfg, kind)] + [
             (f"bullet {s}", folder / "bullet" / f"{s}_1.npz", folder / "bullet" / f"{s}_1.json") for s in bullet_setups(cfg, kind)]
         lines += [f"## {kind}", "", f"{len(scene['names'])} pieces, {scene_cfg['frames']} frames.", "",
-                  "| solver | status | solve s | overlap max / median / end mm | below ground mm | fastest piece, last 0.5 s, m/s | scene |", "|" + "---|" * 7]
+                  "| solver | status | solve s | iterations a step | steps not converged | overlap max / median / end mm | below ground mm | fastest piece, last 0.5 s, m/s | scene |", "|" + "---|" * 9]
         for solver, file, report in files:
             if not report.exists():
                 continue
@@ -174,11 +174,11 @@ def summarize(cfg, out, video):
             m = measure(kind, scene, dict(np.load(file, allow_pickle=False).items()))
             seconds = r["seconds"] if "seconds" in r else r["ms_per_step_mean"] * r["steps_done"] / 1000
             rows.append({"scene": kind, "solver": solver, "status": r["status"], "seconds": seconds, **m,
-                         **{k: r[k] for k in ("gpu", "ms_per_step_mean", "iterations_mean", "iterations_max", "residual_rel_median", "residual_rel_max", "triangles", "houdini", "parms", "attribs") if k in r}})
+                         **{k: r[k] for k in ("gpu", "ms_per_step_mean", "iterations_mean", "iterations_max", "residual_rel_median", "residual_rel_max", "steps_not_converged", "settings", "triangles", "houdini", "parms", "attribs") if k in r}})
             note = {"stack": lambda: f"{'stands' if m['stands'] else 'FELL'}, top drift {m['top_drift_mm']:.1f} mm",
                     "rubble": lambda: f"block ends {m['block_bottom_mm'][-1]:.0f} mm up, tilted {m['block_tilt_deg']:.0f}°; {m['thrown_over_1m']} pieces thrown over 1 m, fastest {m['fastest']:.1f} m/s",
                     "chain": lambda: f"{m['links_open']} links open, rings at most {m['centre_distance_mm_max']:.1f} mm apart"}[kind]()
-            lines.append(f"| {solver} | {r['status']} | {seconds:.1f} | {m['overlap_mm_max']:.2f} / {m['overlap_mm_median']:.2f} / {m['overlap_mm_end']:.2f} | "
+            lines.append(f"| {solver} | {r['status']} | {seconds:.1f} | {r.get('iterations_mean', 0) or 0:.1f} | {r.get('steps_not_converged', '')} | {m['overlap_mm_max']:.2f} / {m['overlap_mm_median']:.2f} / {m['overlap_mm_end']:.2f} | "
                          f"{m['below_ground_mm_max']:.2f} | {m['fastest_last_half_second']:.4f} | {note} |")
         lines.append("")
         if video:

@@ -1,0 +1,28 @@
+# Phase 4: what each change to Newton does on the hard contact scenes (experiments/phase4_hard_contacts.py --config this).
+# `rodeo` is the solver as it is now. Scenes as in configs/phase4_hard_contacts.yaml, whose results hold the solver before.
+scenes:
+  stack:                 # 20 cubes of 0.1 m on top of each other; the right answer is that it stands
+    frames: 96
+    max_edge: 0.035
+  rubble:                # 40 convex rubble pieces dropped 2 layers deep, and a 585 kg steel block on top of them
+    frames: 72
+    max_edge: 0.04
+    pieces: 40
+    block: {size: [0.5, 0.3, 0.5], density: 7800, gap: 0.02}
+  chain:                 # 9 interlocked rings, the top one held, a ring 100 times as dense at the end, pushed sideways
+    frames: 72
+    max_edge: null
+    rings: 9
+    ring: {major: 0.06, minor: 0.012, gap: 0.003}
+    heavy: 100
+    push: 1.0            # m/s, the heavy ring
+rodeo_setups:
+  chain:
+    secant friction only: {solvers.newton.strict: false}
+    strict merit only: {solvers.newton.secant_friction: false}
+  rubble:
+    stiffness 1e6: {contact_ceiling: null}
+    half step: {fps: 240}
+    half step, stiffness 1e6: {fps: 240, contact_ceiling: null}
+    quarter step: {fps: 480}
+bullet: {strength: [1], setups: {}}

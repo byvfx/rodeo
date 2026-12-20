@@ -113,6 +113,7 @@ def rollout_metrics(bodies, out, dt, meta, problem):
         "ms_per_step_median": 1000 * float(np.median(out.seconds)) if out.seconds else None,
         "iterations_mean": float(np.mean(out.iterations)) if out.iterations else None,
         "iterations_max": int(np.max(out.iterations)) if out.iterations else None,
+        "steps_not_converged": len(out.unconverged),          # left above the tolerance (a fixed-iteration solver: all)
         "residual_rel_median": float(np.median(res)) if len(res) else None,     # ‖∇E‖ / (g‖m‖) at step end
         "residual_rel_max": float(res.max()) if len(res) else None,
         "penetration_mm_max": 1000 * pen, "min_y_mm": 1000 * miny,

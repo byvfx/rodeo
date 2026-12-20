@@ -39,8 +39,8 @@ def greedy_coloring(num_bodies: int, off_index: torch.Tensor) -> list[torch.Tens
 
 
 @torch.no_grad()
-def block_direction(problem: AbdProblem, q, g, *, sweeps: int = 1):
-    diag, off_i, off_b = problem.hessian_blocks(q)
+def block_direction(problem: AbdProblem, q, g, *, sweeps: int = 1, secant_friction=False):
+    diag, off_i, off_b = problem.hessian_blocks(q, secant_friction=secant_friction)
     b = diag.shape[0]
     gf = g.reshape(b, 12)
     d = torch.zeros_like(gf)
@@ -175,9 +175,9 @@ def glued_pairs(problem: AbdProblem, device) -> torch.Tensor:
 
 
 @torch.no_grad()
-def cg_direction(problem: AbdProblem, q, g, *, iters=30, tol=1e-2, clusters=True):
+def cg_direction(problem: AbdProblem, q, g, *, iters=30, tol=1e-2, clusters=True, secant_friction=False):
     """Inexact Newton direction: the same block system as the sweep, solved by `cg_solve`."""
-    diag, off_i, off_b = problem.hessian_blocks(q)
+    diag, off_i, off_b = problem.hessian_blocks(q, secant_friction=secant_friction)
     coarse = ClusterCorrection(q, diag, off_i, off_b, glued_pairs(problem, q.device)) if clusters else None
     d, done = cg_solve(diag, off_i, off_b, -g.reshape(-1, 12), iters=iters, tol=tol, coarse=coarse)
     return d.reshape(g.shape), done
@@ -186,10 +186,11 @@ def cg_direction(problem: AbdProblem, q, g, *, iters=30, tol=1e-2, clusters=True
 @torch.no_grad()
 def solve_step(problem: AbdProblem, q, *, max_iters=50, rel_tol=1e-6, abs_tol=0.0, sweeps=1,
                line_search=True, inner="sweep", cg_iters=30, cg_tol=1e-2, clusters=True,
-               start_passes=0) -> tuple:
+               start_passes=0, secant_friction=False, strict=True) -> tuple:
     """inner = "sweep": one coloured Gauss–Seidel pass per iteration (Phases 1–2).
     inner = "cg": preconditioned conjugate gradients with the cluster correction, for glued bodies, where
-    the sweep needs hundreds of passes (EXPERIMENTS.md, Phase 3)."""
+    the sweep needs hundreds of passes (EXPERIMENTS.md, Phase 3).
+    `secant_friction`, `strict`: see `newton.solve_step`."""
     log = SolveLog()
     t0 = now()
     g = problem.gradient(q)
@@ -205,13 +206,15 @@ def solve_step(problem: AbdProblem, q, *, max_iters=50, rel_tol=1e-6, abs_tol=0.
             log.status = "converged"
             break
         if inner == "cg":
-            d, _ = cg_direction(problem, q, g, iters=cg_iters, tol=cg_tol, clusters=clusters)
+            d, _ = cg_direction(problem, q, g, iters=cg_iters, tol=cg_tol, clusters=clusters, secant_friction=secant_friction)
         else:
-            d, _ = block_direction(problem, q, g, sweeps=sweeps)
+            d, _ = block_direction(problem, q, g, sweeps=sweeps, secant_friction=secant_friction)
         q, g, alpha, s, ok = globalized_update(problem, q, g, d, line_search=line_search,
-                                               groups=coupled_groups(q.shape[0], problem.coupling))
+                                               groups=coupled_groups(q.shape[0], problem.coupling), strict=strict)
         log.record(problem.residual(g), t0, alpha, s)
         if not ok or float(alpha.max()) == 0.0:
             log.status = "stalled" if not ok else "truncated"
             break
+    if log.residual[-1] <= target:
+        log.status = "converged"        # on the last iteration allowed, or just before nothing moved any more
     return q, log
