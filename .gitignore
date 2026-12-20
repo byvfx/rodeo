@@ -17,3 +17,4 @@ results/smoke/
 !tests/data/*.npz
 .vscode/
 tools/godot/.godot/
+tools/houdini/otls/

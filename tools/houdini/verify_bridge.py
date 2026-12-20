@@ -74,6 +74,40 @@ def build(pieces, ball_speed, fps):
     return geo, merge, glue
 
 
+def check_playback(node, data, scene, start=1):
+    """Compare the packed pieces `node` shows with the rollout, at five frames: ([{frame, max_error_m,
+    max_displacement_m}], whether exactly the rollout's pieces are shown). Stored frame 0 is Houdini frame `start`."""
+    # Houdini shows the original pieces; the file moves the shrunk ones. Both follow x = p + A (x_rest − com_rest).
+    frames = len(data["p"])
+    names = [str(n) for n in data["names"]]
+    rows, piece_points = [], None
+    for frame in sorted({0, frames // 4, frames // 2, 3 * frames // 4, frames - 1}):
+        hou.setFrame(frame + start)
+        named, _ = rodeo_scene._resolved_names(node.geometry())        # Assemble names points, not primitives
+        g = rodeo_scene._verb("unpack", named, transfer_attributes="name")
+        if node.errors() or node.warnings():
+            raise RuntimeError(f"{node.path()}: {node.errors() or node.warnings()}")
+        if piece_points is None:
+            sets = {}
+            for name, prim in zip(g.primStringAttribValues("name"), g.prims()):
+                sets.setdefault(name, set()).update(v.point().number() for v in prim.vertices())
+            piece_points = {name: sorted(numbers) for name, numbers in sets.items()}
+        pts = np.array(g.pointFloatAttribValues("P"), np.float64).reshape(-1, 3)
+        worst, moved = 0.0, 0.0
+        for b, name in enumerate(names):
+            rest = scene["points"][scene["point_piece"] == b]
+            want = data["p"][frame][b] + (rest - data["com_rest"][b]) @ data["A"][frame][b].T
+            have = pts[piece_points[name]]
+            if not (np.isfinite(have).all() and np.isfinite(want).all()):
+                raise RuntimeError(f"{name}: non-finite positions at stored frame {frame}")
+            d = np.linalg.norm(want[:, None, :] - have[None, :, :], axis=-1)
+            worst = max(worst, float(d.min(1).max()), float(d.min(0).max()))
+            moved = max(moved, float(np.linalg.norm(want - rest, axis=1).max()))
+        rows.append({"frame": int(frame), "max_error_m": worst, "max_displacement_m": moved})
+        print(rows[-1], flush=True)
+    return rows, set(names) == set(piece_points)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("out_dir")
@@ -105,36 +139,9 @@ def main():
     hou.playbar.setFrameRange(1, frames)
     hou.playbar.setPlaybackRange(1, frames)
 
-    # Houdini shows the original pieces; the file moves the shrunk ones. Both follow x = p + A (x_rest − com_rest).
-    names = [str(n) for n in data["names"]]
-    rows, piece_points = [], None
-    for frame in sorted({0, frames // 4, frames // 2, 3 * frames // 4, frames - 1}):
-        hou.setFrame(frame + 1)
-        named, _ = rodeo_scene._resolved_names(apply.geometry())       # Assemble names points, not primitives
-        g = rodeo_scene._verb("unpack", named, transfer_attributes="name")
-        for node in (apply,):
-            if node.errors() or node.warnings():
-                raise RuntimeError(f"{node.path()}: {node.errors() or node.warnings()}")
-        if piece_points is None:
-            sets = {}
-            for name, prim in zip(g.primStringAttribValues("name"), g.prims()):
-                sets.setdefault(name, set()).update(v.point().number() for v in prim.vertices())
-            piece_points = {name: sorted(numbers) for name, numbers in sets.items()}
-        pts = np.array(g.pointFloatAttribValues("P"), np.float64).reshape(-1, 3)
-        worst, moved = 0.0, 0.0
-        for b, name in enumerate(names):
-            rest = scene["points"][scene["point_piece"] == b]
-            want = data["p"][frame][b] + (rest - data["com_rest"][b]) @ data["A"][frame][b].T
-            have = pts[piece_points[name]]
-            if not (np.isfinite(have).all() and np.isfinite(want).all()):
-                raise RuntimeError(f"{name}: non-finite positions at stored frame {frame}")
-            d = np.linalg.norm(want[:, None, :] - have[None, :, :], axis=-1)
-            worst = max(worst, float(d.min(1).max()), float(d.min(0).max()))
-            moved = max(moved, float(np.linalg.norm(want - rest, axis=1).max()))
-        rows.append({"frame": int(frame), "max_error_m": worst, "max_displacement_m": moved})
-        print(rows[-1], flush=True)
+    rows, names_shown = check_playback(apply, data, scene)
     ok = (metrics.get("status") == "complete" and all(r["max_error_m"] < POSITION_TOL for r in rows)
-          and rows[-1]["max_displacement_m"] > 0.01 and set(names) == set(piece_points))
+          and rows[-1]["max_displacement_m"] > 0.01 and names_shown)
     hou.hipFile.save(str(out / "bridge.hip").replace("\\", "/"))
     if args.render:
         expected = dict(data)

@@ -1,16 +1,20 @@
 """Solve a scene file from Houdini and write the rollout Houdini reads back (runs in the solver's environment).
 
     tools/wsl/py.sh tools/houdini/solve_scene.py <scene.npz> <rollout.npz> [--config configs/phase4_houdini.yaml]
-        [--frames N] [--solver newton|hybrid] [--set glue.strength_per_area=1e4 ...] [--deterministic]
+        [--frames N] [--solver newton|hybrid] [--set glue.strength_per_area=1e4 ...] [--deterministic] [--stop-on-eof]
 
 Writes the rollout (`rodeo.io.export.save_rollout`, one stored frame per scene frame, pieces named as in the
-scene) and `<rollout>.json` with the run's metrics. Exit code 1 when the run does not complete.
+scene) and `<rollout>.json` with the run's metrics. Exit code 1 when the run does not complete; the steps done are
+still written. With --stop-on-eof the run stops when its standard input closes: that is how Houdini cancels it, and
+a run whose Houdini is gone stops too.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
+import threading
 from pathlib import Path
 
 import numpy as np
@@ -41,7 +45,33 @@ def override(cfg: dict, items) -> None:
         *path, last = key.split(".")
         for part in path:
             node = node.setdefault(part, {})
-        node[last] = yaml.safe_load(value)
+        value = yaml.safe_load(value)
+        if isinstance(value, str):
+            try:
+                value = float(value)           # YAML reads 1e-06 (no decimal point) as a string
+            except ValueError:
+                pass
+        node[last] = value
+
+
+def stop_on_eof(fd: int) -> threading.Event:
+    """An event that is set once the pipe `fd` closes. (Read unbuffered: a thread still waiting inside sys.stdin
+    would hold its lock and crash Python on exit.)"""
+    stopped = threading.Event()
+
+    def wait():
+        while os.read(fd, 1024):
+            pass
+        stopped.set()
+
+    threading.Thread(target=wait, daemon=True).start()
+    return stopped
+
+
+def ignored_constraints(scene: dict) -> dict:
+    """{constraint_name: count} of the constraints this bridge does not read yet (everything but glue)."""
+    names, counts = np.unique(scene["c_name"].astype(str), return_counts=True)
+    return {str(n): int(c) for n, c in zip(names, counts) if n.lower() not in ("", "glue")}
 
 
 def build(scene: dict, cfg: dict):
@@ -81,7 +111,9 @@ def main(argv=None):
     ap.add_argument("--solver", default=None)
     ap.add_argument("--set", action="append", default=[], help="override a setting: key.sub=value")
     ap.add_argument("--deterministic", action="store_true")
+    ap.add_argument("--stop-on-eof", action="store_true", help="stop when standard input closes")
     args = ap.parse_args(argv)
+    stopped = stop_on_eof(sys.stdin.fileno()) if args.stop_on_eof else threading.Event()
     cfg = yaml.safe_load(Path(args.config).read_text())
     override(cfg, args.set)
     if args.frames is not None:
@@ -103,8 +135,13 @@ def main(argv=None):
     steps = int(cfg["frames"]) * substeps
     print(f"{bodies.num_bodies} pieces, {len(bodies.faces)} triangles, {len(cs) if cs is not None else 0} constraints, "
           f"{steps} steps ({substeps} per frame), solver {name}", flush=True)
+    ignored = ignored_constraints(scene)
+    if ignored:
+        print(f"not read (only glue is): {ignored}", flush=True)
 
     def stop_if(q):
+        if stopped.is_set():
+            return "stopped by the user"
         if float(orth_residual(q).max()) > 5.0:
             return "deformed (orth > 5)"
         if float(q[:, 0].abs().max()) > 1000.0:
@@ -122,11 +159,12 @@ def main(argv=None):
     m = rollout_metrics(bodies, out, dt, {}, problem)
     m.update({"pieces": bodies.num_bodies, "triangles": int(len(bodies.faces)),
               "constraints": len(cs) if cs is not None else 0,
+              "constraints_ignored": ignored,
               "broken": int(problem.counters.get("broken", 0)), "dt": dt, "steps": steps, "substeps": substeps,
               "solver": name, "gpu": torch.cuda.get_device_name(0), "seed": cfg["seed"],
               "deterministic": args.deterministic, "settings": cfg})
     Path(str(args.rollout) + ".json").write_text(json.dumps(m, indent=1, default=str))
-    print(f"{out.status}: {m['ms_per_step_mean']:.0f} ms/step, {m['iterations_mean']:.1f} iterations, "
+    print(f"{out.status}: {m['ms_per_step_mean'] or 0:.0f} ms/step, {m['iterations_mean'] or 0:.1f} iterations, "
           f"penetration {m['penetration_mm_max']:.3f} mm, broken {m['broken']}", flush=True)
     return 0 if out.status == "complete" else 1
 

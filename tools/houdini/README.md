@@ -33,7 +33,33 @@ which Houdini rejects; it now writes the `transform` intrinsic directly.
 The video is a viewport (OpenGL ROP) render: no ground shadows. Open the saved `.hip` to look around, or
 to render with Karma.
 
-## Bridge: solve a Houdini scene (Phase 4, first slice: glue)
+## The RODEO Solver node
+
+Build the asset once (and again after changing `build_hda.py` or `rodeo_apply.py`), then install it with
+Assets > Install Asset Library:
+
+    hython tools/houdini/build_hda.py          # writes tools/houdini/otls/rodeo_solver.hda
+
+Leave the file where it is: its Solve button runs `rodeo_node.py` from this checkout. To keep it elsewhere, set
+`RODEO_REPO` to the checkout.
+
+1. First input: packed, named pieces. Second input (optional): the constraint network. Both as described below.
+2. **Start Frame** is where the inputs are read and held; **Frames** is how many to solve after it.
+3. **Solve**. Houdini waits, with progress; Esc stops the solver and keeps the frames done. **Status** says what
+   came out, including constraints that were not solved because they are not glue.
+4. The node's output is the same packed pieces, moving. It plays from **Rollout File**, so it needs no solver.
+   Changing a parameter or an input does not change the result until the next Solve.
+
+Speed against accuracy: **Substeps** and **Max Iterations**. Breaking: **Strength** on the Glue tab.
+
+**Computer** > *Another Computer (SSH)* solves elsewhere, so that this one's GPU stays free. It needs key login from
+Windows' own `ssh` (test: `ssh -p <port> user@computer echo ok`) and a checkout there at the same version as this one.
+
+`verify_node.py` uses the node as a person would and checks the result (about a minute; `--host`, `--port` to solve elsewhere):
+
+    hython tools/houdini/verify_node.py results/<date>_phase4_node
+
+## Behind the node: the bridge
 
 The solver runs in the WSL environment; Houdini sends it a scene file and reads the rollout back.
 

@@ -130,3 +130,23 @@ def test_solve_scene_glued_pair_falls_together(tmp_path):
     np.testing.assert_allclose(apart, 0.2, atol=2e-3)
     with pytest.raises(ValueError, match="does not divide"):
         solve_scene.main([str(two_boxes(tmp_path, fps=np.float64(25.0))), str(out)])
+
+
+def test_solve_scene_options(tmp_path):
+    """--set reads numbers YAML would leave as text; closing the pipe stops a run; only glue counts as read."""
+    import os
+
+    import solve_scene
+    cfg = {"glue": {"strength_per_area": 1.0}}
+    solve_scene.override(cfg, ["solvers.newton.rel_tol=1e-06", "glue.strength_per_area=.inf", "ground=null", "solver=hybrid"])
+    assert cfg == {"solvers": {"newton": {"rel_tol": 1e-6}}, "glue": {"strength_per_area": float("inf")},
+                   "ground": None, "solver": "hybrid"}
+    read, write = os.pipe()
+    stopped = solve_scene.stop_on_eof(read)
+    assert not stopped.wait(0.1)
+    os.close(write)
+    assert stopped.wait(5.0)
+    os.close(read)
+    scene = S.load_scene(two_boxes(tmp_path, c_name=np.array(["glue", "Hard"])))
+    assert solve_scene.ignored_constraints(scene) == {"Hard": 1}
+    assert solve_scene.ignored_constraints(S.load_scene(two_boxes(tmp_path))) == {}

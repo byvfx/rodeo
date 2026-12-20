@@ -9,6 +9,8 @@
 # vectors. Houdini packed primitives use row vectors, x = P + (x_rest - pivot) * M, so
 #     M = transpose(A),   P = p + A (pivot - com_rest),   pivot = the packed point's rest position.
 # The input must be the un-transformed rest pose (straight from Assemble/Pack).
+import os
+
 import numpy as np
 
 node = hou.pwd()
@@ -16,10 +18,15 @@ geo = node.geometry()
 
 _cache = hou.session.__dict__.setdefault("_rodeo_npz", {})
 path = node.evalParm("npz")
-if path not in _cache:
+if not os.path.isfile(path):
+    raise hou.NodeWarning("not solved yet: no rollout at %s" % (path or "(no path)"))       # shows the rest pose
+key = (path, os.stat(path).st_mtime_ns)          # solving again writes the same path
+if key not in _cache:
+    with np.load(path, allow_pickle=False) as stored:         # closed again, so that it can be replaced on Windows
+        loaded = {k: stored[k] for k in stored.files}
     _cache.clear()
-    _cache[path] = {k: v for k, v in np.load(path, allow_pickle=False).items()}
-data = _cache[path]
+    _cache[key] = loaded
+data = _cache[key]
 
 offset_parm = node.parm("frame_offset")
 offset = offset_parm.eval() if offset_parm is not None else 1

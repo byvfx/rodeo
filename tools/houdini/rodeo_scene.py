@@ -15,7 +15,13 @@ primitive attributes `constraint_name` (only Glue is read so far), `strength` (a
 unbreakable) and `area` are optional; primitives in the `broken` group are left out.
 """
 import json
+import os
+import queue
+import shlex
 import subprocess
+import threading
+import time
+import uuid
 from pathlib import Path
 
 import hou
@@ -23,6 +29,8 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+STOP_SECONDS = 180      # a cancelled solver may still be starting up, or inside a long step
 KEYS = ("names", "points", "triangles", "point_piece", "active", "density", "v", "w",
         "c_a", "c_b", "c_point", "c_name", "c_strength", "c_area", "fps")
 
@@ -164,30 +172,103 @@ def wsl_path(path):
     return "/mnt/" + p.drive[0].lower() + p.as_posix()[2:]
 
 
-def solve(scene, rollout, frames=None, solver=None, settings=None, deterministic=False, distro="Ubuntu", echo=print):
-    """Run the solver in WSL on a scene file. `settings`: {"glue.strength_per_area": 1e4, ...} overrides of
-    configs/phase4_houdini.yaml. Returns the run's metrics (the `.json` beside the rollout)."""
-    cmd = ["wsl", "-d", distro, "--", "bash", wsl_path(REPO / "tools/wsl/py.sh"), "tools/houdini/solve_scene.py",
-           wsl_path(scene), wsl_path(rollout)]
+class Cancelled(Exception):
+    """The caller cancelled before the solver finished a single frame."""
+
+
+def _arguments(scene, rollout, frames, solver, settings, deterministic):
+    args = ["tools/houdini/solve_scene.py", scene, rollout, "--stop-on-eof"]
     if frames is not None:
-        cmd += ["--frames", str(int(frames))]
+        args += ["--frames", str(int(frames))]
     if solver:
-        cmd += ["--solver", solver]
+        args += ["--solver", solver]
     for key, value in (settings or {}).items():
-        cmd += ["--set", "%s=%s" % (key, value)]
-    if deterministic:
-        cmd.append("--deterministic")
-    report = Path(str(rollout) + ".json")
-    if report.exists():
-        report.unlink()
-    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, creationflags=flags)
-    tail = []
-    for line in proc.stdout:
-        tail = (tail + [line.rstrip()])[-25:]
-        if echo is not None and (line.startswith("frame ") or "pieces," in line or "ms/step" in line):
-            echo(line.rstrip())
-    code = proc.wait()
-    if code != 0 and not report.exists():
-        raise RuntimeError("the solver failed:\n" + "\n".join(tail))
-    return json.loads(report.read_text())
+        args += ["--set", "%s=%s" % (key, "null" if value is None else value)]
+    return args + (["--deterministic"] if deterministic else [])
+
+
+def _run(cmd, echo, cancelled):
+    """Run a command, hand its lines to `echo`, and close its standard input once `cancelled()` is true.
+    Returns (exit code, last lines)."""
+    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                            encoding="utf-8", errors="replace", creationflags=NO_WINDOW)
+    lines = queue.Queue()
+
+    def read():
+        for line in proc.stdout:
+            lines.put(line.rstrip())
+        lines.put(None)
+
+    threading.Thread(target=read, daemon=True).start()
+    tail, deadline = [], None
+    try:
+        while True:
+            try:
+                line = lines.get(timeout=0.2)
+                if line is None:
+                    break
+                tail = (tail + [line])[-25:]
+                if echo is not None:
+                    echo(line)
+            except queue.Empty:
+                pass
+            if deadline is None and cancelled is not None and cancelled():
+                proc.stdin.close()                         # the solver finishes its step, writes what it has and stops
+                deadline = time.monotonic() + STOP_SECONDS
+            if deadline is not None and time.monotonic() > deadline:
+                proc.kill()
+                raise RuntimeError("the solver did not stop within %d s of being cancelled" % STOP_SECONDS)
+        return proc.wait(), tail
+    finally:
+        if not proc.stdin.closed:
+            proc.stdin.close()
+
+
+def _call(cmd, what):
+    done = subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                          encoding="utf-8", errors="replace", creationflags=NO_WINDOW)
+    if done.returncode:
+        raise RuntimeError("%s failed:\n%s" % (what, done.stdout.strip()))
+
+
+def solve(scene, rollout, frames=None, solver=None, settings=None, deterministic=False, distro="Ubuntu",
+          host=None, port=None, repo="/mnt/c/rodeo", echo=print, cancelled=None):
+    """Run the solver on a scene file, in WSL here or, with `host`, on another computer over SSH (key login; `repo`:
+    its checkout, seen from the shell SSH lands in). `settings`: {"glue.strength_per_area": 1e4, ...} overrides of
+    configs/phase4_houdini.yaml. `echo` gets every line the solver prints; `cancelled` is asked a few times a second,
+    and once it returns true the solver stops and the frames it finished are kept. Returns the run's metrics (the
+    `.json` beside the rollout). The old rollout is replaced only when a new one is there."""
+    scene, rollout = Path(scene).resolve(), Path(rollout).resolve()
+    rollout.parent.mkdir(parents=True, exist_ok=True)
+    part = rollout.with_name(rollout.stem + ".part.npz")
+    part_report, report = Path(str(part) + ".json"), Path(str(rollout) + ".json")
+    for old in (part, part_report):
+        old.unlink(missing_ok=True)
+    extra = (frames, solver, settings, deterministic)
+    if host:
+        ssh = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10"] + (["-p", str(port)] if port else []) + [host]
+        scp = ["scp", "-q", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10"] + (["-P", str(port)] if port else [])
+        folder = "/tmp/rodeo_bridge_" + uuid.uuid4().hex
+        there = folder + "/rollout.npz"
+        _call(ssh + ["mkdir " + folder], "connecting to " + host)
+        try:
+            _call(scp + [str(scene), "%s:%s/scene.npz" % (host, folder)], "sending the scene")
+            args = ["bash", repo.rstrip("/") + "/tools/wsl/py.sh"] + _arguments(folder + "/scene.npz", there, *extra)
+            code, tail = _run(ssh + [" ".join(shlex.quote(a) for a in args)], echo, cancelled)
+            if subprocess.run(ssh + ["test -f %s.json" % there], stdin=subprocess.DEVNULL, creationflags=NO_WINDOW).returncode == 0:
+                _call(scp + ["%s:%s" % (host, there), str(part)], "fetching the rollout")
+                _call(scp + ["%s:%s.json" % (host, there), str(part_report)], "fetching the metrics")
+        finally:
+            subprocess.run(ssh + ["rm -rf " + folder], stdin=subprocess.DEVNULL, creationflags=NO_WINDOW)
+    else:
+        code, tail = _run(["wsl", "-d", distro, "--", "bash", wsl_path(REPO / "tools/wsl/py.sh")]
+                          + _arguments(wsl_path(scene), wsl_path(part), *extra), echo, cancelled)
+    if not (part.exists() and part_report.exists()):
+        raise RuntimeError("the solver failed (exit code %s):\n%s" % (code, "\n".join(tail)))
+    metrics = json.loads(part_report.read_text())
+    if metrics["steps_done"] < metrics["substeps"] and str(metrics["status"]).startswith("stopped"):
+        part.unlink(), part_report.unlink()
+        raise Cancelled("cancelled before the first frame was done")
+    os.replace(part, rollout)
+    os.replace(part_report, report)
+    return metrics
