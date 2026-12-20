@@ -148,8 +148,11 @@ def main(argv=None):
             return "flew away"
         return None
 
+    broken_per_frame = [0]
+
     def on_step(step, q, log):
         if (step + 1) % substeps == 0:
+            broken_per_frame.append(int(problem.counters.get("broken", 0)))
             print(f"frame {(step + 1) // substeps}/{cfg['frames']}", flush=True)
 
     out = simulate(problem, q0, steps, solve, v0=v0, keep_logs_every=0, on_step=on_step, stop_if=stop_if, **kw)
@@ -160,7 +163,7 @@ def main(argv=None):
     m.update({"pieces": bodies.num_bodies, "triangles": int(len(bodies.faces)),
               "constraints": len(cs) if cs is not None else 0,
               "constraints_ignored": ignored,
-              "broken": int(problem.counters.get("broken", 0)), "dt": dt, "steps": steps, "substeps": substeps,
+              "broken": int(problem.counters.get("broken", 0)), "broken_per_frame": broken_per_frame, "dt": dt, "steps": steps, "substeps": substeps,
               "solver": name, "gpu": torch.cuda.get_device_name(0), "seed": cfg["seed"],
               "deterministic": args.deterministic, "settings": cfg})
     Path(str(args.rollout) + ".json").write_text(json.dumps(m, indent=1, default=str))

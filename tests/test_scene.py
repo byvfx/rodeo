@@ -1,4 +1,5 @@
 """Scene files from a DCC (rodeo/io/scene.py) and the bridge's solver entry (tools/houdini/solve_scene.py)."""
+import json
 import sys
 from pathlib import Path
 
@@ -124,6 +125,7 @@ def test_solve_scene_glued_pair_falls_together(tmp_path):
     assert solve_scene.main([str(path), str(out), "--frames", "8", "--set", "glue.strength_per_area=.inf"]) == 0
     data = np.load(out)
     assert list(data["names"]) == ["left", "right"] and len(data["p"]) == 9 and float(data["fps"]) == 24.0
+    assert json.loads(Path(f"{out}.json").read_text())["broken_per_frame"] == [0] * 9      # one count per stored frame
     fall = data["p"][0, :, 1] - data["p"][-1, :, 1]
     assert (fall > 0.2).all()                                             # 8 frames at 24 fps: about 0.3 m with the landing
     apart = np.linalg.norm(data["p"][:, 0] - data["p"][:, 1], axis=1)

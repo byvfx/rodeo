@@ -1538,3 +1538,22 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   free). The node has not been looked at in Houdini's interface, only used from hython.
 - Full test suite at `54866dd` on the compute machine, in five parts side by side: 167 passed, 0 failed, 0 skipped, 11 min 30 s.
 - Open in Phase 4: the other constraint types in the bridge, the A/B against Bullet, the production shot.
+
+## 2026-12-19 · Phase 4 · The glued wall in RODEO and in Houdini's Bullet solver
+- `configs/phase4_bullet_ab.yaml`, `experiments/phase4_bullet_ab.py`, `tools/houdini/solve_bullet.py` →
+  `results/2026-12-19_phase4_bullet_ab/` (summary.md, broken.png, two side-by-side videos at half speed). Same pieces, ball,
+  glue network, friction and gravity as on 2026-12-14; 48 frames at 24 fps; compute machine (RTX 4070 Ti SUPER, i9-14900K);
+  one run each. RODEO: newton, dt 1/120, seed 0, 6 strengths. Bullet (Houdini 21.0.559): 12 strengths, in two setups,
+  `default` and `fine` (5 global substeps, 50 iterations, 2.5 mm padding instead of 20). All measured on the pieces as Houdini shows them.
+- Speed: Bullet 0.4 to 0.9 s for the shot (`fine`: about 2 to 3 s); RODEO about 236 s (984 ms/step, 2026-12-18, run alone).
+  About 300 and 100 times slower. (This set's RODEO runs shared the GPU: no timings.)
+- Overlap: RODEO 0.000 mm on the shrunk pieces it solves, but 5.0 to 6.7 mm on the pieces shown: each is shrunk by 2.5 mm, so two
+  can overlap by about twice that. Bullet default 6 to 31 mm between pieces and up to 69 mm into the ground; `fine` 0 to 4.5 mm and up to
+  8 mm. So on this scene a tuned Bullet looks as clean as RODEO. Bullet's numbers checked against Houdini's unpacked points (2e-7 m, two runs).
+- Glue: in RODEO more strength broke fewer bonds at every step, by the hit (119, 59, 29, 12, 0, 0 for 5, 20, 40, 80, 160, 320 kPa) and in the end
+  (122, 90, 29, 12, 0, 0). In Bullet it did not: in the end 122, 106, 121, 122 at 10, 20, 30, 50 (default). Matched on the hit, 20 kPa is
+  about 50 in Bullet's units and 80 kPa about 70 to 100, for this scene and dt only.
+- The largest difference: from 40 kPa up RODEO's toppled wall lands without breaking; the Bullet walls matched to it shatter on landing
+  (107 to 122 broken). Not explained. One candidate: our glue breaks on stretch only here; the separate impact strength is off in the bridge.
+- `solve_scene.py` now also reports the bonds broken per frame. A first Bullet sweep broke nothing: with the glue's Default Operation at
+  Set Never the strength never reached the solver.
