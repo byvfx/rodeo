@@ -1688,3 +1688,20 @@ per cell; a range is given where they differ, and collapses differ in detail bet
 - Open: at 1000 and 3000 kPa the tube stops dead within one frame at the post (spin 11 → 0 rad/s, no rebound, no swing past the post). Possibly
   contacts pressed flat under the impact; to compare with Bullet on the same scene. Each iteration moves the glued tube only a few mm (gaps of 5 mm between
   its pieces), which is why it needs 15 to 40 iterations per step.
+
+## 2026-12-20 · Phase 4 · Newton by conjugate gradients against dense Newton on every checked scene; a stalled step is now solved again
+- Owner decision: RODEO is presented as a classical solver, the network as a negative result; Newton (dense) stays the node's default and
+  conjugate gradients become a node option for large scenes. `cg` = `{kind: block, inner: cg, cg_iters: 100, cg_tol: 1e-2, max_iters: 300,
+  rel_tol: 1e-6, secant_friction: auto}` (the automatic friction switch is new to it). `configs/phase4_classical_default{,_wall,_hard}.yaml`,
+  `configs/phase4_tube.yaml` → `results/2026-12-20_phase4_classical_default/`. RTX 4070 Ti SUPER, seed 0 (wall seeds 0 to 2), one job on the GPU.
+- ms/step newton / cg, same result in every row (penetration 0 everywhere): drop 20.5 / 19.9; stack20 225 / 297; pile50 288 / 297;
+  hulls50 434 / 458; breaking wall 676 / 959, 592 / 947, 588 / 962 (broken 209 / 208, 191 / 189, 192 / 192); hard scenes stack 186 / 247,
+  rubble 238 / 301 (2 and 2 steps not converged), chain 242 / 336. At these sizes Newton is 1.0 to 1.6 times faster.
+- Tube, 300 kPa glue, query_growth 8: newton 3539 ms/step, 109 of 114 broken, all at the post (frame 9). cg as first run: 92 broken, 82 of
+  them in frame 4 on the slope. Replay: in step 15 the first update lowered the energy and raised the residual 115 → 505 (inner solve only to
+  1e-2); three iterations later nothing could move, the step ended "stalled" above its start residual, and the state was accepted. With
+  cg_tol 1e-4 (400 iterations) or 1e-6 the same step converges in about 40 iterations at 8.1 m/s, as Newton.
+- Change: `block_descent.solve_step(retries=1)`: a cg step that stalls or truncates is solved again from its start (contacts detected again
+  there), cg_tol / 100 and cg_iters × 4. Tube with it: 4229 ms/step, 108 broken, at the post in frame 9, 2 of 150 not converged. Hard scenes
+  with it unchanged (247 / 301 / 336 ms/step; `hard_retry/`); the other scenes had no stalled cg step, so it cannot change them.
+- Not changed: Newton accepts a stalled step as before (the freeze at query_growth 1 in the entry above); counted in steps_not_converged.

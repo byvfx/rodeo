@@ -27,5 +27,6 @@ glue:
 solver: newton
 solvers:
   newton: {kind: newton, max_iters: 300, rel_tol: 1.0e-6}
+  cg:     {kind: block, inner: cg, cg_iters: 100, cg_tol: 1.0e-2, max_iters: 300, rel_tol: 1.0e-6, secant_friction: auto}   # no dense matrix
   hybrid: {kind: hybrid, weights: results/2026-12-13_phase3_body_gnn/glue5/weights.pt, scale_by: island,
            network_iters: 20, inner: cg, cg_iters: 30, cg_tol: 1.0e-2, max_iters: 10, rel_tol: 1.0e-6}

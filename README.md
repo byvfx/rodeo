@@ -4,14 +4,17 @@
 
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20RODEO-ff5e5b?logo=ko-fi&logoColor=white)](https://ko-fi.com/byvfx)
 
-A research solver for rigid bodies and fracture, with a *learned* optimizer in front of a classical one. The idea: take
-[NeDO](https://zhoujingyu.com/nedo/), a learned optimizer for cloth and soft bodies, and move it from one node
-per vertex to one node per rigid body, using Affine Body Dynamics (12 degrees of freedom per body). The first
-consumer is a Houdini solver node for destruction shots.
+A research solver for rigid bodies and fracture, with a Houdini solver node for destruction shots. It started as an attempt to
+put a *learned* optimizer in front of a classical one: take [NeDO](https://zhoujingyu.com/nedo/), a learned optimizer for cloth
+and soft bodies, and move it from one node per vertex to one node per rigid body, using Affine Body Dynamics (12 degrees of
+freedom per body). The learned part did not pay (see [The network: a negative result](#the-network-a-negative-result)).
+What remains is a classical solver: affine bodies, NeDO's contact, a truncation that keeps every iterate free of
+intersections, and breakable glue and joints, solved by Newton's method.
 
 > **Status: work in progress, Phase 4 of 4.** The classical solver, the breakable constraints, the trained network and the
-> Houdini node exist and are tested. The network alone missed its goal; it is used as a hybrid, with a classical
-> finisher. Against a carefully set up Bullet there is no clear overall win yet, and RODEO is 2 to 8 times slower on the three scenes below.
+> Houdini node exist and are tested. Once the classical solver was tuned, the network no longer made it faster, so RODEO is
+> now presented as a classical solver. Against a carefully set up Bullet, RODEO never lets pieces overlap
+> and Bullet does, by up to 1.1 mm; RODEO is 2 to 8 times slower on the three scenes below.
 
 ![Final frames of four benchmark scenes](docs/reference_scenes.png)
 
@@ -26,7 +29,8 @@ From the spec ([HANDOFF.md](HANDOFF.md)), the learned solver has to:
 - leave zero intersections per frame;
 - reach a lower residual per millisecond than an AVBD-style block-descent baseline.
 
-The last two are met by the hybrid; the first is not (see Phase 2 below).
+These were written for the learned solver. The last two were met by the hybrid, the first was not (see Phase 2 below). The
+classical solver settles the stack and has no intersections, but needs more than 20 iterations a step.
 
 ## Where it stands
 
@@ -38,7 +42,27 @@ The last two are met by the hybrid; the first is not (see Phase 2 below).
 | 3 | Breakable glue and the Bullet constraint set | Done with the Newton solver: glue, hard, soft, spring, cone twist, slider, the six-axis joint and its presets, gear. The network knows glue and springs; training it on joints did not help. |
 | 4 | Houdini solver node, comparison with Bullet, a production shot | In progress. The node and the comparison exist; the node reads only glue so far. First shot (a concrete tube into a post) solved; one solver failure found on it, not yet fixed. |
 
-### The network
+### Choosing a solver
+
+The same Newton steps can be solved two ways, and the node offers both. *Newton* factors one dense matrix for the whole scene.
+*Newton, conjugate gradients* (`kind: block, inner: cg`) solves the same system iteratively, without that matrix. On every scene
+Newton was checked on, both give the same result (`results/2026-12-20_phase4_classical_default/`, RTX 4070 Ti SUPER, one run each):
+
+| Scene | Newton, ms/step | Conjugate gradients, ms/step | Same result |
+|---|---|---|---|
+| Stack of 20 boxes | 225 | 297 | yes, at rest, no overlap |
+| Pile of 50 pieces / 50 convex hulls | 288 / 434 | 297 / 458 | yes |
+| Breaking wall, 3 seeds | 588 to 676 | 947 to 962 | yes, 192 to 209 bonds broken, within 2 |
+| Tall stack / block on rubble / chain | 186 / 238 / 242 | 247 / 301 / 336 | yes, the same steps not converged (0 / 2 / 0) |
+| Concrete tube, 42 pieces, 300 kPa glue | 3539 | 4229 | yes, 109 and 108 of 114 bonds broken, both at the post (frame 9) |
+
+Before 2026-12-20 the conjugate-gradient solver accepted a step it could not finish, and on the tube that snapped 82 bonds five
+frames early, on the slope; such a step is now solved again from its start with a 100 times tighter inner solve.
+
+Up to a few hundred pieces Newton is faster, so it stays the default. Beyond that the dense matrix is what fails: 7.8 s a step at
+500 pieces against 1.9 s, and no finished run at 1000 pieces in 2 h, against 2.7 s a step, every step solved (measured before the friction switch and the restart were added to it).
+
+### The network: a negative result
 
 20 network iterations, then up to 10 iterations of the classical finisher (the *hybrid*). On a 50-piece pile it does not pay: over 20
 seeds of a 50-piece pile it takes 1.50 times as long as Newton, slower every time, and leaves 431 of 4800 steps not fully converged

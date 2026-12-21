@@ -75,12 +75,17 @@ def parameters():
         integer("frames", "Frames", 48, "Frames to simulate after the start frame.", high=240),
         rollout, reload,
         folder("solver_tab", "Solver", [
-            hou.MenuParmTemplate("solver", "Solver", ("newton", "hybrid"), ("Newton", "Network + Newton"), 0,
-                                 help="Newton: the reference. Network + Newton: the trained network first, then Newton; "
-                                      "faster on loose rubble (a 50-piece pile), not on the glued wall."),
+            hou.MenuParmTemplate("solver", "Solver", ("newton", "cg", "hybrid"),
+                                 ("Newton", "Newton, Conjugate Gradients (Large Scenes)", "Network + Newton"), 0,
+                                 help="Newton: the reference, with a dense matrix; slow from a few hundred pieces on. "
+                                      "Conjugate Gradients: the same steps without the dense matrix, for large scenes "
+                                      "(1000 pieces at 2.7 s a step, where Newton took 7.8 s at 500). Network + Newton: the "
+                                      "trained network first; not faster than either once every step is solved."),
             integer("substeps", "Substeps", 5, "Solver steps per frame. 5 at 24 fps is the tested 1/120 s.", high=20),
             only_when(integer("maxiters_newton", "Max Iterations", 300, "Fewer is faster and less converged; a step "
                               "stops early at the tolerance.", high=300), "{ solver != newton }"),
+            only_when(integer("maxiters_cg", "Max Iterations", 300, "Fewer is faster and less converged; a step "
+                              "stops early at the tolerance.", high=300), "{ solver != cg }"),
             only_when(integer("maxiters_hybrid", "Max Newton Iterations", 10, "Newton iterations after the network's 20.",
                               high=100), "{ solver != hybrid }"),
             number("tolerance", "Tolerance", 1e-6, "A step is done when its remaining force is this fraction of the "

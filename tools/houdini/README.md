@@ -24,6 +24,11 @@ Leave the file where it is: its Solve button runs `rodeo_node.py` from this chec
 
 Speed against accuracy: **Substeps** and **Max Iterations**. Breaking: **Strength** on the Glue tab.
 
+**Solver**: *Newton* (the default) factors one dense matrix for the whole scene, which is quick up to a couple of hundred
+pieces and slow beyond (7.8 s a step at 500). *Newton, Conjugate Gradients* takes the same steps without that matrix: use it for
+large scenes (2.7 s a step at 1000 pieces, every step solved; `EXPERIMENTS.md`, 2026-12-20). *Network + Newton* runs the
+trained network first; it is kept for comparison and is not faster than either.
+
 **Computer** > *Another Computer (SSH)* solves elsewhere, so that this one's GPU stays free. It needs key login from
 Windows' own `ssh` (test: `ssh -p <port> user@computer echo ok`) and a checkout there at the same version as this one.
 

@@ -1,0 +1,30 @@
+# Phase 4: should the Newton system be solved by conjugate gradients (`cg`, no dense matrix) instead of the dense factorisation
+# (`newton`) by default? Same scenes as phase4_newton_friction.yaml. Run: python experiments/phase1_reference.py --config this --no-video
+name: phase4_classical_default
+solvers:
+  newton: {kind: newton, max_iters: 300, rel_tol: 1.0e-6}
+  cg:     {kind: block, inner: cg, cg_iters: 100, cg_tol: 1.0e-2, max_iters: 300, rel_tol: 1.0e-6, secant_friction: auto}
+seed: 0
+fps: 120                 # dt = 1/fps
+steps: 240               # 2 s
+density: 1000.0
+gravity: 9.81
+kappa: 1.0e8             # orthogonality stiffness [Pa]
+weights: third_party/nedo/checkpoints/2026-12-05.pt
+contact:
+  radius: 0.002
+  stiffness: 1.0e6
+  friction: 0.6
+  query_radius: 0.01
+  dat_gamma: 0.85
+  ee_mollifier: 1.0e-3
+lagged_friction: true
+save_stride: 2           # stored frames at 60 fps
+trace:                   # residual-vs-time traces: every solver restarted from the same Newton states
+  steps: [0, 60, 120]
+  iterations: 60
+scenes:
+  drop:     {kind: drop}
+  stack20:  {kind: stack, count: 20}
+  pile50:   {kind: voronoi_pile, count: 50}
+  hulls50:  {kind: hull_pile, count: 50}

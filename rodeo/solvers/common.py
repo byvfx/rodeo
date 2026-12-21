@@ -24,6 +24,7 @@ class SolveLog:
     alpha_mean: list[float] = field(default_factory=list)
     line_search: list[float] = field(default_factory=list)   # accepted global step scale
     status: str = "max_iters"
+    retries: int = 0                                         # times the step was solved again from its start
 
     def record(self, residual, t0, alpha=None, s=1.0):
         self.residual.append(float(residual))

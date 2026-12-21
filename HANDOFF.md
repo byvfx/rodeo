@@ -5,7 +5,8 @@
 **Owner:** Brandon Young (@byvfx)
 **Plan board:** https://claude.ai/code/artifact/8e7d9ceb-096f-415f-8ae0-a84d3b1bfc44
 **Status (2026-12-20):** Phases 0 to 3 closed, Phase 4 in progress. Phase 2 ended in the hybrid, not the network alone
-(§7). This file is the plan as written on 2026-12-10, with dated owner decisions added; where things stand is in
+(§7). Owner decision, 2026-12-20: once Newton was tuned the hybrid no longer paid, so RODEO is presented as a classical solver and
+the network is written up as a negative result; Newton stays the node's default, with conjugate gradients offered for large scenes. This file is the plan as written on 2026-12-10, with dated owner decisions added; where things stand is in
 `README.md`, what was measured in `EXPERIMENTS.md`.
 
 > **Kickoff prompt (used on 2026-12-10, kept for the record):**

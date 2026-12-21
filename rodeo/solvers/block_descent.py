@@ -186,13 +186,18 @@ def cg_direction(problem: AbdProblem, q, g, *, iters=30, tol=1e-2, clusters=True
 @torch.no_grad()
 def solve_step(problem: AbdProblem, q, *, max_iters=50, rel_tol=1e-6, abs_tol=0.0, sweeps=1,
                line_search=True, inner="sweep", cg_iters=30, cg_tol=1e-2, clusters=True,
-               start_passes=0, secant_friction=False, strict=True) -> tuple:
+               start_passes=0, secant_friction=False, strict=True, retries=1) -> tuple:
     """inner = "sweep": one coloured Gauss–Seidel pass per iteration (Phases 1–2).
     inner = "cg": preconditioned conjugate gradients with the cluster correction, for glued bodies, where
     the sweep needs hundreds of passes (EXPERIMENTS.md, Phase 3).
-    `secant_friction`, `strict`: see `newton.solve_step`."""
+    `secant_friction`, `strict`: see `newton.solve_step`.
+    `retries` (inner "cg"): a direction solved only to `cg_tol` can lower the energy and raise the residual, and the step
+    then stalls in a worse state than it started; accepted, that state snapped 82 glue bonds of the tube at once
+    (EXPERIMENTS.md, 2026-12-20). A step that stalls is solved again from its start, the inner solve 100 times tighter,
+    up to this many times. Steps that converge cost nothing more."""
     log = SolveLog()
     t0 = now()
+    q_start = q
     g = problem.gradient(q)
     log.record(problem.residual(g), t0)
     target = max(rel_tol * max(log.residual[0], problem.force_scale), abs_tol)
@@ -201,20 +206,34 @@ def solve_step(problem: AbdProblem, q, *, max_iters=50, rel_tol=1e-6, abs_tol=0.
         if used:
             g = problem.gradient(q)
             log.record(problem.residual(g), t0)
-    for _ in range(max_iters):
+    for attempt in range(1 + (retries if inner == "cg" else 0)):
+        if attempt:
+            cg_tol, cg_iters = cg_tol * 1e-2, cg_iters * 4
+            q = q_start
+            problem.refresh(q)
+            g = problem.gradient(q)
+            log.record(problem.residual(g), t0)
+            log.retries += 1
+        log.status = "max_iters"
+        secant = bool(secant_friction)
+        for _ in range(max_iters):
+            if log.residual[-1] <= target:
+                log.status = "converged"
+                break
+            if inner == "cg":
+                d, _ = cg_direction(problem, q, g, iters=cg_iters, tol=cg_tol, clusters=clusters, secant_friction=secant)
+            else:
+                d, _ = block_direction(problem, q, g, sweeps=sweeps, secant_friction=secant)
+            q, g, alpha, s, ok = globalized_update(problem, q, g, d, line_search=line_search,
+                                                   groups=coupled_groups(q.shape[0], problem.coupling), strict=strict)
+            log.record(problem.residual(g), t0, alpha, s)
+            if not ok or float(alpha.max()) == 0.0:
+                log.status = "stalled" if not ok else "truncated"
+                break
+            if secant_friction == "auto" and log.residual[-1] > 0.5 * log.residual[-2]:
+                secant = not secant
         if log.residual[-1] <= target:
-            log.status = "converged"
+            log.status = "converged"        # on the last iteration allowed, or just before nothing moved any more
+        if log.status not in ("stalled", "truncated"):
             break
-        if inner == "cg":
-            d, _ = cg_direction(problem, q, g, iters=cg_iters, tol=cg_tol, clusters=clusters, secant_friction=secant_friction)
-        else:
-            d, _ = block_direction(problem, q, g, sweeps=sweeps, secant_friction=secant_friction)
-        q, g, alpha, s, ok = globalized_update(problem, q, g, d, line_search=line_search,
-                                               groups=coupled_groups(q.shape[0], problem.coupling), strict=strict)
-        log.record(problem.residual(g), t0, alpha, s)
-        if not ok or float(alpha.max()) == 0.0:
-            log.status = "stalled" if not ok else "truncated"
-            break
-    if log.residual[-1] <= target:
-        log.status = "converged"        # on the last iteration allowed, or just before nothing moved any more
     return q, log
