@@ -57,7 +57,15 @@ The solver takes whole steps of 1/120 s, so the scene's frame rate must divide 1
 Contact stiffness: one contact point pushes back with at most stiffness × radius (2000 N at the set values). Under a
 heavier load the gap closes to nothing and the pieces there lock. `contact_ceiling` therefore raises the stiffness
 until one point can carry that many times (2) the weight of everything that moves. The run prints the value it used, and
-`steps_not_converged` in its metrics says how many steps the solver left unfinished: 0 is what you want.
+`steps_not_converged` in its metrics says how many steps the solver left unfinished: 0 is what you want. A hard impact needs
+much more: stopping a speed v within one step takes about v / (9.81 × step time) times the weight, 100 for 8 m/s at 120 steps a
+second. At 2 the concrete tube stopped dead on the post; at 100 (**Contact Strength** on the Physics tab) it rolls on, as in Bullet
+(`EXPERIMENTS.md`, 2026-12-21). More costs iterations (931 against 465 ms a step on the tube).
+
+Glued pieces: by default (**Glued Pieces Collide** off, `glued_contact: false`) two pieces held by glue that breaks before it
+closes the gap between them (2 × `inset` − radius) are not checked against each other until it breaks. Checking them gives the
+same result but holds a fast glued object to a few mm an iteration: the tube took 2467 ms a step that way, 465 without.
+Glue that never breaks, plastic glue and springs always collide.
 
 What differs from Houdini's Bullet solver, so far:
 - Fractured pieces touch; contact here needs a gap. Every piece is shrunk by `inset` (2.5 mm) for the

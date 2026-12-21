@@ -40,7 +40,7 @@ classical solver settles the stack and has no intersections, but needs more than
 | 1 | Affine-body core, contact, reference solvers, scenes, export, benchmark | Done. Rollouts are checked inside Houdini, Blender and Godot. |
 | 2 | Trained body network with contact and glue edges | Done. Gate: the network alone is a no-go, the hybrid (network, then a classical finisher) is accepted. |
 | 3 | Breakable glue and the Bullet constraint set | Done with the Newton solver: glue, hard, soft, spring, cone twist, slider, the six-axis joint and its presets, gear. The network knows glue and springs; training it on joints did not help. |
-| 4 | Houdini solver node, comparison with Bullet, a production shot | In progress. The node and the comparison exist; the node reads only glue so far. First shot (a concrete tube into a post) solved; one solver failure found on it, not yet fixed. |
+| 4 | Houdini solver node, comparison with Bullet, a production shot | In progress. The node and the comparison exist; the node reads only glue so far. First shot (a concrete tube into a post) solved. It stopped dead at the post; the cause (a contact pressed flat, and glued neighbours checked against each other) is fixed by two node settings, and it now rolls on as in Bullet. |
 
 ### Choosing a solver
 
@@ -59,8 +59,10 @@ Newton was checked on, both give the same result (`results/2026-12-20_phase4_cla
 Before 2026-12-20 the conjugate-gradient solver accepted a step it could not finish, and on the tube that snapped 82 bonds five
 frames early, on the slope; such a step is now solved again from its start with a 100 times tighter inner solve.
 
-Up to a few hundred pieces Newton is faster, so it stays the default. Beyond that the dense matrix is what fails: 7.8 s a step at
-500 pieces against 1.9 s, and no finished run at 1000 pieces in 2 h, against 2.7 s a step, every step solved (measured before the friction switch and the restart were added to it).
+On the scenes in the table Newton is faster, so it stays the default. On a pile of 200 convex hulls conjugate
+gradients was already faster (695 against 830 ms a step, `results/2026-12-21_phase4_large_piles/`), and beyond that the dense matrix
+is what fails: 7.8 s a step at 500 pieces against 1.9 s, and no finished run at 1000 pieces in 2 h (2026-12-20, before the friction
+switch and the restart). With both, a 1000-piece pile took 1.27 s a step, every step solved.
 
 ### The network: a negative result
 
@@ -87,6 +89,27 @@ ran beside it). What each change does on the other scenes: `EXPERIMENTS.md`, 202
 
 With its default settings Bullet fails all three. On a glued wall, RODEO's broken-bond count falls steadily with glue strength
 and Bullet's does not; a finely set Bullet overlaps as little as RODEO on the pieces shown.
+
+The concrete tube (40 glued pieces, 8 m/s into a post; `results/2026-12-21_phase4_tube_post/`, 30 frames; RODEO on the
+RTX 4070 Ti SUPER with 3 MPa glue before, 30 MPa after (3 and 0 of 114 bonds broken); Bullet with glue that never breaks):
+
+| | Speed after the hit, m/s | Travel | Solve time |
+|---|---|---|---|
+| RODEO before 2026-12-21 | 4.5, then 0: stops dead | 2.97 m | 370 s (2467 ms/step) |
+| RODEO, glued pairs skipped, Contact Strength 100 | 4.7 → 2.3 → 3.4 | 4.90 m | 89 s (591 ms/step) |
+| Bullet, default / best | 3.7 → 1.1 → 4.4 / 3.9 → 3.4 → 5.5 | 3.85 / 5.78 m | 0.7 s / 4.7 s (laptop CPU) |
+
+The dead stop was a solver failure, not physics: under the impact the contact with the post was pressed flat, and the
+truncation that keeps pieces apart then allows no move towards it. RODEO's tube spins 6 to 7 rad/s after the hit, Bullet's 10 to 11.
+
+Large piles of random convex hulls, 2 s (`results/2026-12-21_phase4_large_piles/`; RODEO with conjugate gradients on the RTX 4070
+Ti SUPER, Bullet on the laptop's CPU):
+
+| Pieces | RODEO | Bullet default | Bullet best (20 substeps, 200 iterations) |
+|---|---|---|---|
+| 200 | 167 s, no overlap | 2.0 s, up to 17 mm overlap, 24 mm into the ground | 44 s, up to 1.4 mm overlap |
+| 1000 | 305 s, no overlap, nothing thrown | 5.4 s, up to 21 mm overlap, 31 mm into the ground | 190 s, up to 2.5 mm overlap, 3 pieces thrown over 1 m |
+
 ### The 20-box stack, solver by solver
 
 The scene every candidate was first judged on, in Phase 1. All runs: 10 cm boxes of 1 kg, friction 0.6,

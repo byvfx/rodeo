@@ -1,0 +1,31 @@
+# Phase 4: large piles of random convex hulls in RODEO and in Houdini's Bullet solver: do RODEO's results (no overlap, nothing
+# thrown) hold at 200 and 1000 pieces, and at what cost? Same pieces as configs/phase4_scaling.yaml (seed 0), 2 s.
+# Run: python experiments/phase4_hard_contacts.py --config this --out <folder> [--only bullet --hython <hython.exe>] [--summarize --video]
+title: "Large piles of convex hulls in RODEO and in Houdini's Bullet solver"
+scenes:
+  pile200:               # 200 hulls, 4 layers: dense Newton is still affordable here
+    kind: pile
+    frames: 48
+    max_edge: 0.04
+    pieces: 200
+    layers: 4
+  pile1000:              # 1000 hulls, 8 layers: dense Newton did not finish 1 s of this in 2 h (results/2026-12-20_phase4_scaling)
+    kind: pile
+    frames: 48
+    max_edge: 0.04
+    pieces: 1000
+    layers: 8
+    rodeo_default: false
+rodeo_setups:            # "rodeo" is the bridge default (dense Newton)
+  pile200: {cg: {solver: cg}}
+  pile1000: {cg: {solver: cg}}
+bullet:                  # as configs/phase4_hard_contacts.yaml
+  strength: [1]          # no glue: one run per setup
+  half_life: 0.1
+  propagation_rate: 1.0
+  parms: {useground: "1", gravityy: -9.81, friction: 0.7745966692, ground_friction: 0.7745966692, bounce: 0.0,
+          ground_bounce: 0.0, usecollisions: 0}
+  setups:
+    default: {}                                                        # convex hulls, 20 mm padding, 10 substeps, 10 iterations
+    fine: {substep: 5, numiteration: 50, margin: 0.0025}
+    best: {substep: 20, numiteration: 200, margin: 0.001}

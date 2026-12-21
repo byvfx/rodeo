@@ -14,6 +14,8 @@ def settings(node):
         "fps": value("substeps") * hou.fps(),
         "gravity": value("gravity"),
         "contact.friction": value("friction"),
+        "contact_ceiling": value("contactceiling"),
+        "glued_contact": bool(value("gluedcollide")),
         "ground": value("groundheight") if value("useground") else None,
         "inset": value("inset"),
         "max_edge": value("maxedge") if value("usemaxedge") else None,

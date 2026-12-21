@@ -1705,3 +1705,63 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   there), cg_tol / 100 and cg_iters × 4. Tube with it: 4229 ms/step, 108 broken, at the post in frame 9, 2 of 150 not converged. Hard scenes
   with it unchanged (247 / 301 / 336 ms/step; `hard_retry/`); the other scenes had no stalled cg step, so it cannot change them.
 - Not changed: Newton accepts a stalled step as before (the freeze at query_growth 1 in the entry above); counted in steps_not_converged.
+
+## 2026-12-21 · Phase 4 · The tube's dead stop at the post was a solver failure; glued pieces no longer collide with each other
+- Bullet first (`configs/phase4_tube_post.yaml`, `experiments/phase4_tube_post.py` → `results/2026-12-21_phase4_tube_post/`; laptop CPU,
+  Houdini 21.0.671, glue that never breaks, the pieces as Houdini's convex parts): the tube does not stop at the post. Default setup 0.7 s,
+  best 4.7 s for 30 frames; after the hit 3.7 / 3.9 m/s and 10 to 11 rad/s, then it speeds up again; travel 3.85 / 5.78 m.
+- RODEO (newton, 3000 and 1000 kPa, rollouts of 2026-12-20): 7.4 → 4.5 → 0.0 m/s at frames 8 to 10, spin 11.5 → 0.1, at rest after; travel 2.97 m.
+- Replay (`experiments/phase4_tube_replay.py`, logs in `debug/`, not tracked; RTX 4070 Ti SUPER): steps 0 to 42 converge at about 8 m/s in 36 to 53
+  iterations each; step 43 (touching the post) stalls after 23 with the residual 130 → 380 and is accepted at 0.86 m/s; step 44 stalls
+  after 2 at 0.01 m/s. Not the step size: at 240 steps a second the same happens (step 51). The blocked piece's truncation fraction falls to
+  0 over iterations 9 to 23, from NeDO's division planes, not from the ground rule (`experiments/phase4_tube_stall_debug.py`).
+- Two causes. (1) Glued neighbours were contact pairs: a division plane between two pieces 5 mm apart lets each move only about
+  γ·gap/2 towards the other per iteration, though both move together, so the tube crawled ~2 mm an iteration (the 15 to 40 iterations a
+  step noted on 2026-12-20). (2) At the post the contact is pressed flat: a blocked vertex sits 0.087 mm from the post's face (contact
+  radius 2 mm). The contact force has a ceiling, stiffness · radius, set by `contact_ceiling: 2` to 2 × the tube's weight; stopping 8 m/s in
+  one 1/120 s step needs about v / (g·dt) ≈ 100 ×. With the gap shut no move towards the post is allowed, and the group fallback then holds
+  every glued piece.
+- Change: `AbdParams.glued_gap` / `AbdProblem.held_pairs`: two bodies held by a zero-length bond that breaks before it stretches,
+  compresses or turns (bond angle × piece radius) by more than glued_gap, with no plastic flow, are left out of contact detection while it
+  holds; unbreakable, plastic or spring bonds keep their pair. Off by default; `solve_scene.py` sets it to 2 × inset − radius (3 mm) with
+  `glued_contact: false`. `tests/test_glued_contact.py` (3 tests); with test_block_cg, test_line_search, test_constraints and test_impact,
+  40 passed on the compute machine.
+- Tube, 30 frames, compute machine, one run each, zero penetration in all:
+  | run | ms/step | iterations | not converged | broken |
+  |---|---|---|---|---|
+  | 3 MPa, every pair (2026-12-20) | 2467 | 14.8 | 2 | 3 |
+  | 3 MPa, glued pairs skipped | 465 | 8.0 | 2 | 0 |
+  | 3 MPa, glued pairs skipped, contact_ceiling 100 | 931 | 15.4 | 0 | 39 |
+  | 30 MPa, glued pairs skipped, contact_ceiling 100 | 591 | 10.1 | 0 | 0 |
+  With glued pairs skipped the motion is the same to the printed digit until the post (speeds 8.05, 8.09, 8.14 … in the replay) and the dead
+  stop stays; with contact_ceiling 100 as well it is gone. 30 MPa (bonds break at 1 mm, still held) matches Bullet's glue that never breaks:
+  after the hit 4.7 → 3.2 → 2.3 → 3.4 m/s, travel 4.90 m (Bullet 3.85 default, 5.78 best), spin 6 to 7 rad/s against Bullet's 10 to 11.
+  At 3 MPa the impact breaks 39 bonds and the pieces scatter up to 3.4 m.
+- Not explained: with every pair checked, contact_ceiling 20 froze the tube on the slope (step 22, a piece blocked by its pairs with the
+  slope, a 12-triangle slab with edges up to 9.3 m); with glued pairs skipped at 20 it froze at step 16. 2 and 100 do not. Still open as
+  well: Newton accepts a stalled step (now counted, and not seen in the runs at 100).
+- Spin on the slope: RODEO 12 rad/s, Bullet 13 to 14. The tube is about 1.3 m across, so rolling at 8.6 m/s is 12.5 to 14 rad/s: neither
+  clearly slips. After the post RODEO spins 6 to 7 rad/s, Bullet 10 to 11: not looked into.
+- Same check on the glued wall from Houdini (`results/2026-12-14_phase4_bridge/wall/scene.npz`, `configs/phase4_houdini.yaml`, 48 frames,
+  compute machine, two runs each, alternating → `results/2026-12-21_phase4_glued_contact/wall/`, not tracked): every pair 637 / 607 ms/step,
+  16.2 / 15.4 iterations; glued pairs skipped 641 / 630, 15.4 / 15.5; all four 79 broken, 1 of 240 not converged, zero penetration. All 122
+  bonds count as holding, so the change was active: the wall stands still until the ball hits, and nothing gained or lost. Hence
+  `glued_contact: false` is now the default in `configs/phase4_houdini.yaml` and the node (*Glued Pieces Collide*, off), and the node
+  has *Contact Strength* (`contact_ceiling`, default 2 as before). HDA rebuilt with hython 21.0.671; its settings checked in hython.
+
+## 2026-12-21 · Phase 4 · Piles of 200 and 1000 convex hulls in RODEO and in Houdini's Bullet solver
+- `configs/phase4_large_piles.yaml`, `experiments/phase4_hard_contacts.py` (a `pile` scene kind) → `results/2026-12-21_phase4_large_piles/`
+  (summary.md, side-by-side videos, not tracked). Random hulls dropped in layers (4 and 8), 48 frames at 24 fps, seed 0. RODEO on the
+  RTX 4070 Ti SUPER (compute machine); Bullet on the laptop CPU (Houdini 21.0.671, 16 threads), not the i9-14900K of 2026-12-19.
+- 200 pieces: Newton 199 s (830 ms/step, 23.6 iterations), cg 167 s (695 ms/step, 22.8); 0 of 240 steps unconverged, 0.00 mm overlap
+  and nothing below the ground in both. Bullet default / fine / best 2.0 / 7.0 / 44 s, overlap at most 17 / 3.6 / 1.4 mm, up to 24 / 4.2 /
+  1.9 mm below the ground.
+- 1000 pieces (cg only; dense Newton did not finish 1000 in 2 h on 2026-12-20): 305 s (1272 ms/step, 36.3 iterations), 0 unconverged,
+  0.00 mm overlap. Bullet 5.4 / 35 / 190 s, overlap at most 21 / 5.3 / 2.5 mm, 31 / 5.3 / 2.1 mm below the ground; best throws 3 pieces
+  over 1 m and its fastest piece still moves at 3.7 m/s in the last 0.5 s (RODEO 0.27).
+- Reading: RODEO's results hold at 1000 pieces (no overlap, nothing thrown). Its time is 1.6 times Bullet's best setup at 1000 pieces
+  (3.8 times at 200) and 57 times Bullet's default (84 times at 200), on different processors. At 200 pieces cg was already faster than
+  dense Newton.
+- The first cg run at 1000 stopped in frame 38: `torch.linalg.eigh` (cuSOLVER, batched) failed to converge on one body's orthogonality
+  Hessian. The rerun, unchanged, completed (the numbers above). `energy_orth.project_psd` now solves the blocks on the CPU when that
+  happens (`tests/test_abd_core.py`, 9 passed on CPU).

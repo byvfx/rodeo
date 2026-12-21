@@ -58,5 +58,10 @@ def orth_hessian(q, kappa_volume):
 def project_psd(h: torch.Tensor, floor: float = 0.0) -> torch.Tensor:
     """Clamp eigenvalues of symmetric (…, n, n) blocks to ≥ floor."""
     h = 0.5 * (h + h.transpose(-1, -2))
-    w, v = torch.linalg.eigh(h)
+    try:
+        w, v = torch.linalg.eigh(h)
+    except torch.linalg.LinAlgError:
+        # cuSOLVER's batched solver can fail to converge on blocks with repeated eigenvalues (a nearly rigid body's
+        # orthogonality Hessian): one 1000-piece run stopped so in frame 38 of 48, and its rerun did not (2026-12-21).
+        w, v = (t.to(h.device) for t in torch.linalg.eigh(h.cpu()))
     return (v * w.clamp_min(floor)[..., None, :]) @ v.transpose(-1, -2)

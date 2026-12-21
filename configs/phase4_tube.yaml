@@ -16,7 +16,9 @@ contact:                 # as in Phase 3 (configs/phase3_glue.yaml)
   dat_gamma: 0.85
   ee_mollifier: 1.0e-3
 contact_ceiling: 2.0     # stiffness is raised until one contact point can carry this many times the weight of all moving
-                         # pieces (a point's largest force is stiffness · radius); null: use `stiffness` as it is
+                         # pieces (a point's largest force is stiffness · radius); null: use `stiffness` as it is.
+                         # 2026-12-21: at 2 the post presses its contact flat and the tube stops dead; it gets past the post with
+                         # --set contact_ceiling=100 --set glued_contact=false (configs/phase4_tube_post.yaml, EXPERIMENTS.md)
 lagged_friction: true
 ground: 0.0              # height of the ground plane; null: none
 inset: 0.0025            # every piece is shrunk by this for the simulation: fractured pieces touch, contact needs a gap

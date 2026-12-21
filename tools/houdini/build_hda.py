@@ -102,6 +102,10 @@ def parameters():
             number("inset", "Shrink Pieces", 0.0025, "Metres. Fractured pieces touch and contact needs a gap, so each one "
                    "is shrunk by this for the solve only. Keep it under half the thinnest piece.", high=0.02,
                    min_is_strict=True),
+            number("contactceiling", "Contact Strength", 2.0, "How many times the weight of all moving pieces one contact point can "
+                   "carry before it is pressed flat; then nothing near it can move, and an impact stops dead. A hard hit needs about "
+                   "speed / (9.81 × step time): 100 for 8 m/s at 120 steps a second. More costs iterations.", low=1.0, high=200.0,
+                   min_is_strict=True),
             toggle("usemaxedge", "Subdivide Surfaces", True, "Contact is found at the vertices, so large faces need more of them."),
             disabled_when(number("maxedge", "Max Edge Length", 0.04, "Metres.", low=0.005, high=0.5, min_is_strict=True),
                           "{ usemaxedge == 0 }"),
@@ -111,6 +115,9 @@ def parameters():
                    "constraint's `strength` attribute (negative: never breaks).", high=1e6, min_is_strict=True),
             number("gluestiffness", "Stiffness", 2.0e8, "N/m³: how little a bond gives before it breaks.", high=1e9,
                    min_is_strict=True),
+            toggle("gluedcollide", "Glued Pieces Collide", False, "Off: two glued pieces are not checked against each other while "
+                   "their glue holds, if it breaks before it can close the gap between them (unbreakable glue always collides). "
+                   "Same result; a fast glued object needs far fewer iterations."),
         ]),
         folder("machine_tab", "Computer", [
             hou.MenuParmTemplate("machine", "Solve On", ("local", "ssh"), ("This Computer (WSL)", "Another Computer (SSH)"), 0),

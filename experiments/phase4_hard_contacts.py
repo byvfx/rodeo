@@ -1,4 +1,4 @@
-"""Phase 4: a tall stack, a heavy block on rubble and a loaded chain, in RODEO and in Houdini's Bullet solver.
+"""Phase 4: a tall stack, a heavy block on rubble, a loaded chain and large piles, in RODEO and in Houdini's Bullet solver.
 
     python experiments/phase4_hard_contacts.py --hython <hython.exe> [--scenes stack,rubble,chain] [--only bullet|rodeo]
     python experiments/phase4_hard_contacts.py --out <dir> --summarize [--video]
@@ -29,14 +29,22 @@ from rodeo.scenes.pile import hull_pile  # noqa: E402
 from rodeo.scenes.primitives import box, transform, yaw  # noqa: E402
 from rodeo.scenes.stack import box_stack  # noqa: E402
 
-BEST = {"stack": "bullet best", "rubble": "bullet 80 steps", "chain": "bullet best segments"}             # shown in the videos
+BEST = {"stack": "bullet best", "rubble": "bullet 80 steps", "chain": "bullet best segments", "pile": "bullet best"}             # shown in the videos
 CAMERAS = {"stack": [(3.2, 1.8, 3.6), (0.0, 0.9, 0.0), (0, 1, 0)], "rubble": [(1.5, 0.9, 1.7), (0.0, 0.2, 0.0), (0, 1, 0)],
-           "chain": [(0.5, 0.75, 1.6), (0.0, 0.7, 0.0), (0, 1, 0)]}
+           "chain": [(0.5, 0.75, 1.6), (0.0, 0.7, 0.0), (0, 1, 0)], "pile": [(3.0, 2.2, 3.4), (0.0, 0.25, 0.0), (0, 1, 0)]}
+
+
+def scene_kind(name, cfg):
+    """A scene's kind: its `kind` entry (several pile sizes), else its name."""
+    return cfg["scenes"][name].get("kind", name)
 
 
 def build(kind, cfg):
     """Scene arrays: meshes named piece0…, with the heavy / held / pushed piece set."""
-    if kind == "stack":
+    if kind == "pile":         # random convex hulls dropped in layers, as configs/phase4_scaling.yaml
+        meshes, _ = hull_pile(cfg["pieces"], layers=cfg["layers"], max_edge=None)
+        density, active, v = np.full(len(meshes), 1000.0), np.ones(len(meshes), int), np.zeros((len(meshes), 3))
+    elif kind == "stack":
         meshes, _ = box_stack(20, max_edge=None)
         density, active, v = np.full(20, 1000.0), np.ones(20, int), np.zeros((20, 3))
     elif kind == "rubble":
@@ -94,14 +102,16 @@ def bullet_setups(cfg, kind):
 
 
 def rodeo_setups(cfg, kind):
-    return {"rodeo": {}, **{f"rodeo {k}": v for k, v in cfg.get("rodeo_setups", {}).get(kind, {}).items()}}
+    """"rodeo" is the bridge as it comes (dense Newton), left out where the scene says `rodeo_default: false`."""
+    default = {"rodeo": {}} if cfg["scenes"][kind].get("rodeo_default", True) else {}
+    return {**default, **{f"rodeo {k}": v for k, v in cfg.get("rodeo_setups", {}).get(kind, {}).items()}}
 
 
 def run(kind, cfg, out, hython, only):
     scene_cfg = cfg["scenes"][kind]
     folder = out / kind
     if not (folder / "scene.npz").exists():
-        save_scene(folder / "scene.npz", **build(kind, scene_cfg))
+        save_scene(folder / "scene.npz", **build(scene_kind(kind, cfg), scene_cfg))
     if only != "rodeo" and hython:
         settings = {k: cfg["bullet"][k] for k in ("strength", "half_life", "propagation_rate", "parms")}
         settings["frames"] = scene_cfg["frames"]
@@ -142,6 +152,8 @@ def measure(kind, scene, rollout, device="cuda:0"):
         m["top_drift_mm"] = 1000 * float(np.linalg.norm((p[-1, -1] - p[0, -1])[[0, 2]]))
         m["top_drop_mm"] = 1000 * float(p[0, -1, 1] - p[-1, -1, 1])
         m["stands"] = bool(m["top_drop_mm"] < 100)
+    elif kind == "pile":
+        m["thrown_over_1m"] = int((np.linalg.norm((p[-1] - p[0])[:, [0, 2]], axis=1) > 1.0).sum())
     elif kind == "rubble":
         corners = scene["points"][scene["point_piece"] == len(p[0]) - 1]
         m["block_bottom_mm"] = [1000 * float((p[f, -1] + (corners - rollout["com_rest"][-1]) @ A[f, -1].T)[:, 1].min()) for f in range(len(p))]
@@ -157,7 +169,7 @@ def measure(kind, scene, rollout, device="cuda:0"):
 
 
 def summarize(cfg, out, video):
-    rows, lines = [], ["# Three hard contact scenes in RODEO and in Houdini's Bullet solver", ""]
+    rows, lines = [], ["# " + cfg.get("title", "Three hard contact scenes in RODEO and in Houdini's Bullet solver"), ""]
     for kind, scene_cfg in cfg["scenes"].items():
         folder = out / kind
         if not (folder / "scene.npz").exists():
@@ -171,19 +183,22 @@ def summarize(cfg, out, video):
             if not report.exists():
                 continue
             r = json.loads(report.read_text())
-            m = measure(kind, scene, dict(np.load(file, allow_pickle=False).items()))
+            m = measure(scene_kind(kind, cfg), scene, dict(np.load(file, allow_pickle=False).items()))
             seconds = r["seconds"] if "seconds" in r else r["ms_per_step_mean"] * r["steps_done"] / 1000
             rows.append({"scene": kind, "solver": solver, "status": r["status"], "seconds": seconds, **m,
                          **{k: r[k] for k in ("gpu", "ms_per_step_mean", "iterations_mean", "iterations_max", "residual_rel_median", "residual_rel_max", "steps_not_converged", "settings", "triangles", "houdini", "parms", "attribs") if k in r}})
             note = {"stack": lambda: f"{'stands' if m['stands'] else 'FELL'}, top drift {m['top_drift_mm']:.1f} mm",
                     "rubble": lambda: f"block ends {m['block_bottom_mm'][-1]:.0f} mm up, tilted {m['block_tilt_deg']:.0f}°; {m['thrown_over_1m']} pieces thrown over 1 m, fastest {m['fastest']:.1f} m/s",
-                    "chain": lambda: f"{m['links_open']} links open, rings at most {m['centre_distance_mm_max']:.1f} mm apart"}[kind]()
+                    "chain": lambda: f"{m['links_open']} links open, rings at most {m['centre_distance_mm_max']:.1f} mm apart",
+                    "pile": lambda: f"fastest piece {m['fastest']:.1f} m/s; {m['thrown_over_1m']} pieces end over 1 m from where they started"}[scene_kind(kind, cfg)]()
             lines.append(f"| {solver} | {r['status']} | {seconds:.1f} | {r.get('iterations_mean', 0) or 0:.1f} | {r.get('steps_not_converged', '')} | {m['overlap_mm_max']:.2f} / {m['overlap_mm_median']:.2f} / {m['overlap_mm_end']:.2f} | "
                          f"{m['below_ground_mm_max']:.2f} | {m['fastest_last_half_second']:.4f} | {note} |")
         lines.append("")
         if video:
-            have = [(s.replace("rodeo", "RODEO").replace("bullet", "Bullet"), f) for s, f, r in files if r.exists() and s in ("rodeo", "bullet default", BEST[kind])]
-            side_by_side(scene, have, out / f"{kind}.mp4", CAMERAS[kind], stills=(scene_cfg["frames"] // 4, scene_cfg["frames"]))
+            have = [(s.replace("rodeo", "RODEO").replace("bullet", "Bullet"), f) for s, f, r in files if r.exists()]
+            k = scene_kind(kind, cfg)
+            have = [(s, f) for s, f in have if s in ("RODEO", "RODEO cg", "Bullet default", BEST[k].replace("bullet", "Bullet"))]
+            side_by_side(scene, have, out / f"{kind}.mp4", CAMERAS[k], stills=(scene_cfg["frames"] // 4, scene_cfg["frames"]))
     (out / "metrics.json").write_text(json.dumps({"config": cfg, "runs": rows}, indent=1))
     (out / "summary.md").write_text("\n".join(lines))
     print("\n".join(lines))

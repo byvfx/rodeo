@@ -112,6 +112,15 @@ def contact_stiffness(bodies, cfg: dict) -> float:
     return max(float(contact["stiffness"]), ceiling * weight / float(contact["radius"]))
 
 
+def glued_gap(cfg: dict) -> float:
+    """`AbdParams.glued_gap` for this config. With `glued_contact: false`, two glued pieces are not checked for contact
+    with each other while their glue breaks before it closes the gap they start at down to the contact radius
+    (2 × inset − radius). Absent or true: every pair is checked, as before 2026-12-21."""
+    if cfg.get("glued_contact", True):
+        return 0.0
+    return max(2.0 * float(cfg.get("inset") or 0.0) - float(cfg["contact"]["radius"]), 0.0)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("scene")
@@ -140,7 +149,7 @@ def main(argv=None):
     contact = ContactParams(**{k: float(v) for k, v in cfg["contact"].items()},
                             ground_y=None if cfg.get("ground") is None else float(cfg["ground"]))
     params = AbdParams(dt=dt, gravity=float(cfg["gravity"]), kappa=float(cfg["kappa"]),
-                       lagged_friction=bool(cfg["lagged_friction"]), contact=contact)
+                       lagged_friction=bool(cfg["lagged_friction"]), contact=contact, glued_gap=glued_gap(cfg))
     problem = AbdProblem(bodies, q0, params, cs)
     solve, kw, _ = make_solver(dict(cfg["solvers"][name]), problem, cfg)
     steps = int(cfg["frames"]) * substeps

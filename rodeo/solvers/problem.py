@@ -24,7 +24,7 @@ from ..abd import energy_orth as EO
 from ..abd.bodies import AffineBodies
 from ..constraints.anchor import ConstraintSet, coalesce
 from ..constraints.joint import JointSet
-from ..contact.nedo_bridge import ContactBridge, ContactParams, body_hessian_blocks
+from ..contact.nedo_bridge import ContactBridge, ContactParams, ContactSnapshot, body_hessian_blocks
 from ..contact.truncation import Truncation, truncate
 
 
@@ -35,6 +35,9 @@ class AbdParams:
     kappa: float = 1.0e8            # orthogonality stiffness κ [Pa] (ABD paper: 1e8 for "rigid")
     lagged_friction: bool = True    # freeze μ·load, normal and contact point at the step start (IPC)
     contact: ContactParams = field(default_factory=ContactParams)
+    # Two bodies held together by glue that breaks before it deforms this much [m] are not checked for contact
+    # with each other while the glue holds (0: every pair is checked). See `AbdProblem.held_pairs`.
+    glued_gap: float = 0.0
 
 
 class AbdProblem:
@@ -64,8 +67,53 @@ class AbdProblem:
         self.lag = None
         self.coupling = None
         self.counters = {"gradient": 0, "value": 0, "hessian": 0, "detect": 0}
+        self.holds = self._holding_constraints(q0, params.glued_gap)
+        if self.holds is not None:
+            vb = bodies.vertex_body.long()
+            self._face_body = vb[self.bridge.faces_i32[:, 0].long()]
+            self._edge_body = self.bridge.edge_body.long()
 
-    # ---------------------------------------------------------------- step bookkeeping
+    @torch.no_grad()
+    def _holding_constraints(self, q0: torch.Tensor, gap: float):
+        """(K,) bool: the constraints that keep their two bodies apart by themselves, or None.
+
+        Fractured pieces start a gap apart (`rodeo.io.scene.inset`). A zero-length glue bond with no plastic flow
+        breaks once it stretches or compresses by strength/stiffness, or turns by the angle whose torque is its
+        torque strength; while it holds, its two bodies stay within that of their start pose. Where that is less
+        than `gap` they cannot reach each other, and checking them for contact only costs: the truncation then
+        limits each one's move towards its neighbour to a part of the gap, though both move together, so a
+        fast glued object needs tens of Newton iterations a step, and a gap pressed shut by an impact stops it
+        (EXPERIMENTS.md 2026-12-21)."""
+        cs = self.constraints
+        if not gap > 0 or cs is None or not len(cs):
+            return None
+        x, vb = self.bodies.positions(q0), self.bodies.vertex_body.long()
+        centre = torch.zeros(self.bodies.num_bodies, 3, dtype=x.dtype, device=x.device).index_add_(0, vb, x)
+        centre /= torch.bincount(vb, minlength=self.bodies.num_bodies).clamp_min(1)[:, None].to(x.dtype)
+        radius = torch.zeros(self.bodies.num_bodies, dtype=x.dtype, device=x.device)
+        radius.scatter_reduce_(0, vb, (x - centre[vb]).norm(dim=1), reduce="amax")
+        a, b = cs.body_a, cs.body_b
+        reach = torch.maximum(radius[a], radius[b.clamp_min(0)]).to(cs.stiffness.dtype)
+        stretch = cs.strength / cs.stiffness.clamp_min(1e-300)
+        sine = cs.rot_strength / (2.0 * cs.rot_stiffness).clamp_min(1e-300)    # torque 2 k_rot sin θ, see `update`
+        holds = ((b >= 0) & (a != b) & (cs.rest_length == 0) & (cs.stiffness > 0)
+                 & torch.isinf(cs.plastic_threshold) & torch.isinf(cs.rot_plastic_threshold)
+                 & (stretch <= gap) & (sine.clamp(max=1.0) * reach <= gap))
+        return holds if bool(holds.any()) else None
+
+    @torch.no_grad()
+    def held_pairs(self) -> torch.Tensor | None:
+        """(B·B,) bool over keys min·B + max: body pairs held by an active constraint of `holds`, and by no other
+        active constraint (a spring between the same two bodies still lets them collide)."""
+        cs, B = self.constraints, self.bodies.num_bodies
+        two = cs.active & (cs.body_b >= 0) & (cs.body_a != cs.body_b)
+        if not bool((two & self.holds).any()):
+            return None
+        key = torch.minimum(cs.body_a, cs.body_b).long() * B + torch.maximum(cs.body_a, cs.body_b).long()
+        held = torch.zeros(B * B, dtype=torch.bool, device=key.device)
+        held[key[two & self.holds]] = True
+        held[key[two & ~self.holds]] = False
+        return held
 
     @torch.no_grad()
     def begin_step(self, q: torch.Tensor, v: torch.Tensor):
@@ -91,6 +139,13 @@ class AbdProblem:
     def refresh(self, q: torch.Tensor):
         self.snapshot = self.bridge.detect(self.bodies.positions(q))
         self.counters["detect"] += 1
+        held = self.held_pairs() if self.holds is not None else None
+        if held is not None:
+            c, B, vb = self.snapshot.contacts, self.bodies.num_bodies, self.bodies.vertex_body.long()
+            key = lambda i, j: torch.minimum(i, j) * B + torch.maximum(i, j)  # noqa: E731
+            vt = ~held[key(vb[c.vertex_ids.long()], self._face_body[c.face_ids.long()])]
+            ee = ~held[key(self._edge_body[c.edge_a.long()], self._edge_body[c.edge_b.long()])]
+            self.snapshot = ContactSnapshot(self.snapshot.reference, c.select(vt, ee))
 
     @torch.no_grad()
     def end_step(self, q: torch.Tensor) -> torch.Tensor:
