@@ -165,7 +165,7 @@ def video(cfg, out, rodeo, setup, bullet):
                  stills=(cfg["hit_frame"], 18, cfg["frames"]), dark="ball")
 
 
-def side_by_side(scene, rollouts, path, camera, stills=(), dark=None, ground=True):
+def side_by_side(scene, rollouts, path, camera, stills=(), dark=None, ground=True, ground_centre=(0, 0, 0), ground_size=8):
     """Half-speed video of `rollouts` [(label, .npz)] of one scene, next to each other; `stills`: frames kept as .png."""
     import imageio_ffmpeg
     import pyvista as pv
@@ -183,7 +183,7 @@ def side_by_side(scene, rollouts, path, camera, stills=(), dark=None, ground=Tru
         mesh.cell_data["rgb"] = colour[scene["point_piece"][faces[:, 0]]]
         plotter.add_mesh(mesh, scalars="rgb", rgb=True, smooth_shading=False)
         if ground:
-            plotter.add_mesh(pv.Plane(center=(0, 0, 0), direction=(0, 1, 0), i_size=8, j_size=8), color="#d9d9d9")
+            plotter.add_mesh(pv.Plane(center=ground_centre, direction=(0, 1, 0), i_size=ground_size, j_size=ground_size), color="#d9d9d9")
         plotter.camera_position = camera
         plotter.add_text(label, font_size=12, color="black")
         meshes.append(mesh)

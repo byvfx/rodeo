@@ -98,6 +98,53 @@ def convex_parts(solver, scene, max_concavity):
     return out, sum(count.values())
 
 
+def record_bullet(solver, scene, stem, frames, report):
+    """Cook the solver from its start frame for `frames` frames and write <stem>.npz (a rollout of every piece of
+    `scene`, in the format of `rodeo.io.export.save_rollout`; a piece named "collision" stays put) and <stem>.json."""
+    start = int(solver.evalParm("startframe"))
+    hou.setFrame(start)
+    names = [str(n) for n in scene["names"]]
+    moving = [n for n in names if n != "collision"]                  # the collision piece stays where it is
+    rows = [names.index(n) for n in moving]
+    com = np.array([volume_centre(scene["points"], scene["triangles"][scene["point_piece"][scene["triangles"][:, 0]] == b])
+                    for b in range(len(names))])
+    P0, M0 = piece_states(input_geometry(solver, 0), moving)
+    if np.abs(M0 - np.eye(3)).max() > 1e-6:
+        raise RuntimeError("the packed pieces carry a transform at the start; the rollout assumes they do not")
+    p, A, seconds = [], [], 0.0
+    for frame in range(start, start + frames + 1):
+        t = time.perf_counter()
+        hou.setFrame(frame)
+        g = solver.geometry(0)
+        seconds += time.perf_counter() - t
+        if solver.errors():
+            raise RuntimeError("%s" % (solver.errors(),))
+        P, M = piece_states(g, moving)
+        pf, Af = com.copy(), np.tile(np.eye(3), (len(names), 1, 1))
+        pf[rows] = P + np.einsum("bj,bjk->bk", com[rows] - P0, M)
+        Af[rows] = np.swapaxes(M, 1, 2)
+        p.append(pf)
+        A.append(Af)
+    stem = Path(stem)
+    np.savez_compressed(stem.with_suffix(".npz"), names=np.array(names), p=np.array(p), A=np.array(A), com_rest=com,
+                        rest_points=scene["points"], faces=scene["triangles"], vertex_body=scene["point_piece"],
+                        dt=1.0 / float(scene["fps"]), fps=float(scene["fps"]), meta=np.array("{'solver': 'bullet'}"))
+    changed = {p.name(): p.eval() for p in solver.parms() if not p.isAtDefault()
+               and p.parmTemplate().type() not in (hou.parmTemplateType.Folder, hou.parmTemplateType.FolderSet)}
+    # broken constraints leave the network (they are deleted, not grouped)
+    hou.setFrame(start)
+    first = solver.geometry(1)
+    total = len(first.prims()) if first is not None else 0
+    hou.setFrame(start + frames)
+    last = solver.geometry(1)
+    broken = total - len(last.prims()) if last is not None and total else None
+    report = {"solver": "bullet", "start_frame": start, "frames": frames, "seconds": seconds,
+              "houdini": hou.applicationVersionString(), "changed_parms": changed, "broken": broken, **report}
+    stem.with_suffix(".json").write_text(json.dumps(report, indent=1, default=str))
+    print("bullet: %d frames in %.1f s, %s constraints broken" % (frames, seconds, broken), flush=True)
+    return report
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("hip")
@@ -130,37 +177,7 @@ def main():
         return 0
     with np.load(out / ("scene_pieces.npz" if args.max_concavity else "scene.npz"), allow_pickle=False) as f:
         scene = {k: f[k] for k in f.files}
-    names = [str(n) for n in scene["names"]]
-    moving = [n for n in names if n != "collision"]                  # the collision piece stays where it is
-    rows = [names.index(n) for n in moving]
-    com = np.array([volume_centre(scene["points"], scene["triangles"][scene["point_piece"][scene["triangles"][:, 0]] == b])
-                    for b in range(len(names))])
-    P0, M0 = piece_states(input_geometry(solver, 0), moving)
-    if np.abs(M0 - np.eye(3)).max() > 1e-6:
-        raise RuntimeError("the packed pieces carry a transform at the start; the rollout assumes they do not")
-    p, A, seconds = [], [], 0.0
-    for frame in range(start, start + args.frames + 1):
-        t = time.perf_counter()
-        hou.setFrame(frame)
-        g = solver.geometry(0)
-        seconds += time.perf_counter() - t
-        if solver.errors():
-            raise RuntimeError("%s" % (solver.errors(),))
-        P, M = piece_states(g, moving)
-        pf, Af = com.copy(), np.tile(np.eye(3), (len(names), 1, 1))
-        pf[rows] = P + np.einsum("bj,bjk->bk", com[rows] - P0, M)
-        Af[rows] = np.swapaxes(M, 1, 2)
-        p.append(pf)
-        A.append(Af)
-    np.savez_compressed(out / "bullet.npz", names=np.array(names), p=np.array(p), A=np.array(A), com_rest=com,
-                        rest_points=scene["points"], faces=scene["triangles"], vertex_body=scene["point_piece"],
-                        dt=1.0 / float(scene["fps"]), fps=float(scene["fps"]), meta=np.array("{'solver': 'bullet'}"))
-    changed = {p.name(): p.eval() for p in solver.parms() if not p.isAtDefault()
-               and p.parmTemplate().type() not in (hou.parmTemplateType.Folder, hou.parmTemplateType.FolderSet)}
-    report = {"solver": "bullet", "hip": args.hip, "node": args.solver, "start_frame": start, "frames": args.frames,
-              "seconds": seconds, "houdini": hou.applicationVersionString(), "changed_parms": changed, "scene": info}
-    (out / "bullet.json").write_text(json.dumps(report, indent=1, default=str))
-    print("bullet: %d frames in %.1f s" % (args.frames, seconds), flush=True)
+    record_bullet(solver, scene, out / "bullet", args.frames, {"hip": args.hip, "node": args.solver, "scene": info})
     return 0
 
 

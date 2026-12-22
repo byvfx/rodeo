@@ -1,0 +1,49 @@
+# Phase 4: scaffolding collapses (experiments/phase4_scaffolding.py). The user's scaffolding (assets/scaffolding, 165 parts)
+# with stiff parts and glued joints that break by force: realistic collapses with little bending (the user, 2026-12-21).
+# The bridge settings are those of configs/phase4_houdini.yaml with the changes below; `scaffolding` sets up the shots.
+name: phase4_scaffolding
+seed: 0
+fps: 120                 # solver steps per second (24 fps frames → 5 substeps)
+frames: 120              # 5 s
+gravity: 9.81
+kappa: 1.0e8
+contact:
+  radius: 0.002
+  stiffness: 1.0e6
+  friction: 0.5
+contact_ceiling: 100.0   # a 1 t block landing at about 8 m/s
+lagged_friction: true
+ground: 0.0
+inset: 0.0025
+glued_contact: false
+max_edge: 0.4           # m: subdivision is uniform, so 4 cm would give 2.8 million triangles on 2.5 m planks and diagonals
+glue:
+  stiffness_per_area: 2.0e8      # N/m³
+  strength_per_area: 1.0e6       # Pa: a ledger joint (area about 0.025 m²) gives at about 25 kN, a base jack's at about 6 kN
+houdini_glue: false              # joints break by force, so a scaffold that loses a support fails under its own weight
+solver: cg
+solvers:
+  newton: {kind: newton, max_iters: 300, rel_tol: 1.0e-6}
+  cg:     {kind: block, inner: cg, cg_iters: 100, cg_tol: 1.0e-2, max_iters: 300, rel_tol: 1.0e-6, secant_friction: auto}
+
+scaffolding:
+  asset: assets/scaffolding/scaffolding.obj
+  # The parts are solid meshes; each kind gets the density that gives it the mass of the real part [kg].
+  masses: {Standard: 10.0, BaseJack: 4.0, Ledger: 10.0, LedgerBase: 10.0, Transom: 5.0, TransomBase: 5.0, Plank: 18.0,
+           DiagFront: 12.0, DiagEnd: 8.0, Bracket: 8.0, BracketPlankL: 9.0, BracketPlankR: 9.0, Stair: 40.0}
+  shorten_diagonals: 0.04        # m off each end: the diagonals' ends overlap by about 2 cm where they meet
+  joint_reach: 0.02              # m: parts this close are glued, one bond at their closest points
+  shots:
+    still: {}                                                    # nothing happens: it must stand
+    kick:                                                        # the front base jacks are knocked out from under it
+      kick: {kind: BaseJack, z_above: -0.6, velocity: [0.0, 0.0, 6.0]}
+    hit:                                                         # a 1 t steel block falls onto the top deck, middle bay
+      block: {mass: 1000.0, size: [1.2, 0.5, 0.8], centre: [3.85, null, -0.55], above_top: 1.5, velocity: [0.0, -5.0, 0.0]}
+    snap:                                                        # a bottom standard of the front row breaks
+      snap: {near: [2.57, 1.2, 0.06], height: 1.0, velocity: [0.0, 0.0, 1.5]}
+  bullet:                        # Houdini's RBD Bullet Solver with RODEO's contact shapes, one convex hull per part
+    glue_strength: 1000.0          # N·s: Bullet's glue breaks only by impulse
+    glue_halflife: 0.1
+    glue_propagation: 1.0
+    attribs: {bullet_georep: convexhull, bullet_groupconnected: 1}
+    parms: {substep: 10, numiteration: 100, margin: 0.002, friction: 0.5, ground_friction: 0.5, bounce: 0.0, ground_bounce: 0.0}
