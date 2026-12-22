@@ -256,6 +256,15 @@ def shot_scene(base, spec):
     density, v, active, bonds = list(base["density"]), [x.copy() for x in base["v"]], list(base["active"]), list(base["bonds"])
     inner, area = list(base["inner"]), list(base["area"])
     extra = {}
+    if "keep" in spec:                  # only the parts whose names match (a test of a few parts on their own)
+        kept = [i for i, n in enumerate(names) if re.fullmatch(spec["keep"], n)]
+        new = {i: k for k, i in enumerate(kept)}
+        names, meshes, proxies, density_rodeo, density, v, active = (
+            [lst[i] for i in kept] for lst in (names, meshes, proxies, density_rodeo, density, v, active))
+        rows = [k for k, b in enumerate(bonds) if b[0] in new and b[1] in new]
+        bonds = [(new[bonds[k][0]], new[bonds[k][1]], bonds[k][2]) for k in rows]
+        inner, area = [inner[k] for k in rows], [area[k] for k in rows]
+        extra["kept"] = len(kept)
     if "kick" in spec:
         kick = spec["kick"]
         chosen = {i for i, n in enumerate(names) if kind(n) == kick["kind"] and meshes[i].centroid[2] > kick["z_above"]}
@@ -412,7 +421,7 @@ def main():
         bullet = {**s["bullet"], **s["shots"][shot].get("bullet", {})}
         settings = {"frames": cfg["frames"], "fps": 24.0, "bullet": bullet,
                     "friction": cfg["contact"]["friction"], "bullet_run": not args.no_bullet,
-                    "joint_strength": s.get("joint_strength", {}), "bend": s.get("bend"), "weld": cfg.get("weld"), **extra}
+                    "joint_strength": s.get("joint_strength", {}), "bend": s.get("bend"), "weld": cfg.get("weld"), "release": cfg.get("release"), **extra}
         (folder / "shot.json").write_text(json.dumps({"shot": shot, **settings}, indent=1))
         subprocess.run([args.hython, windows(REPO / "experiments/phase4_scaffolding_hip.py"), windows(folder / "prep.npz"),
                         windows(folder / "shot.json"), windows(folder)], cwd=REPO, check=True)

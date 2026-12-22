@@ -98,7 +98,8 @@ def bend_settings(bend, code):
 def glue_geometry(names, a, b, points, bullet, inner=None, bend=None):
     """Glue lines between pieces. With `bend`, the `inner` ones (codes 1 and 2: joints inside a cut part) are glue at
     `bend_settings`' Bullet strength that turns into a Soft constraint with its attributes where it breaks, as RBD
-    Constraint Properties writes them (next_constraint_name Soft)."""
+    Constraint Properties writes them (next_constraint_name Soft); with bend["wrap"]["soft_from_start"], the joints
+    inside wrapped parts are that Soft constraint from the start."""
     geo = hou.Geometry()
     name = geo.addAttrib(hou.attribType.Point, "name", "")
     soft = {k: 0.0 for code in (1, 2) for k in (bend_settings(bend, code)[2] if bend else {})}
@@ -107,7 +108,10 @@ def glue_geometry(names, a, b, points, bullet, inner=None, bend=None):
                "propagate_rate": bullet["glue_propagation"]}
     handles = {k: geo.addAttrib(hou.attribType.Prim, k, "") for k in list(strings) + ["next_constraint_name",
                                                                                        "next_constraint_type"]}
-    handles.update({k: geo.addAttrib(hou.attribType.Prim, k, 0.0) for k in list(numbers) + list(soft)})
+    # the enable* switches are integers, as RBD Constraint Properties writes them: Bullet ignores float ones (written as
+    # floats, the angular spring and plasticity were off and the wound ledgers never bent)
+    handles.update({k: geo.addAttrib(hou.attribType.Prim, k, 0 if k.startswith("enable") else 0.0)
+                    for k in list(numbers) + list(soft)})
     handles["propagationiterations"] = geo.addAttrib(hou.attribType.Prim, "propagationiterations", 1)
     inner = inner if inner is not None else [False] * len(a)
     for i, j, p, bends in zip(a, b, points, inner):
@@ -120,8 +124,12 @@ def glue_geometry(names, a, b, points, bullet, inner=None, bend=None):
         values = {**strings, **numbers, "propagationiterations": 1}
         if bends:
             strength, _, attribs = bend_settings(bend, int(bends))
-            values.update({k: float(x) for k, x in attribs.items()}, strength=strength,
+            values.update({k: int(x) if k.startswith("enable") else float(x) for k, x in attribs.items()}, strength=strength,
                           next_constraint_name="Soft", next_constraint_type="all")
+            if int(bends) == 2 and bend.get("wrap", {}).get("soft_from_start"):
+                # a wound part's joints are Soft from the start: glued pieces move as one in Bullet and its glue breaks
+                # only by hits, so the field could never bend the part (configs/phase4_scaffolding_belts_alone.yaml)
+                values.update(constraint_name="Soft", strength=-1.0, next_constraint_name="")
         for k, value in values.items():
             line.setAttribValue(handles[k], value)
     return geo
@@ -176,52 +184,73 @@ def magnet(solver, keys):
     merge.setNextInput(wrangle)
 
 
-def weld_stage(obj, solver, weld, keys, parms):
-    """Bullet's weld on contact, as an artist would set it up: at frame `at` the first solver's pieces (Time Shift)
-    get glue between every two that touch (Connect Adjacent Pieces from surface points within `bullet_reach`), added
-    to the constraints still there, and a second solver goes on from that state. (start frame of the second, its
-    solver, a Switch that shows the first before it and the second from it on)."""
-    at = 1 + int(round(float(weld["at"]) * hou.fps()))
+def next_stage(obj, solver, at, keys, parms, tag, constraints):
+    """A second solver that goes on from `solver`'s state at frame `at` (Time Shift of its pieces and constraints),
+    with the constraint geometry `constraints(shifted pieces, shifted constraints)` returns: the way an artist
+    changes a Bullet sim's constraints at a set time. Returns the new solver."""
     shifted = []
     for output in (0, 1):
-        ts = obj.createNode("timeshift", "weld_state_%d" % output)
+        ts = obj.createNode("timeshift", "%s_state_%d" % (tag, output))
         ts.setInput(0, solver, output)
         ts.parm("frame").deleteAllKeyframes()
         ts.parm("frame").set(at)
         shifted.append(ts)
-    unpack = obj.createNode("unpack", "weld_unpack")
-    unpack.setInput(0, shifted[0])
-    unpack.parm("transfer_attributes").set("name")
-    touch = obj.createNode("connectadjacentpieces", "weld_touching")
-    touch.setInput(0, unpack)
-    touch.setParms({"connecttype": 1, "pieceattrib": "name", "nptsperarea": float(weld.get("bullet_points_per_area", 400.0)),
-                    "searchradius": float(weld.get("bullet_reach", 0.02)), "useconeangle": 0,
-                    "maxconnections": int(weld.get("bullet_connections", 1))})
-    mark = obj.createNode("attribwrangle", "weld_glue")
-    mark.setInput(0, touch)
-    mark.parm("class").set("primitive")
-    mark.parm("snippet").set('s@constraint_name = "Glue"; s@constraint_type = "all"; s@next_constraint_name = ""; '
-                             'f@strength = %r; f@impulse_halflife = 0.1; f@propagate_rate = 0; i@propagationiterations = 1;'
-                             % float(weld.get("bullet_strength", -1.0)))
-    merge = obj.createNode("merge", "weld_constraints")
-    merge.setInput(0, shifted[1])
-    merge.setInput(1, mark)
-    second = obj.createNode("rbdbulletsolver", "bullet_welded")
+    second = obj.createNode("rbdbulletsolver", "bullet_" + tag)
     second.setInput(0, shifted[0])
-    second.setInput(1, merge)
+    second.setInput(1, constraints(*shifted))
     second.setParms({**parms, "startframe": at})
     if keys:
         magnet(second, keys)
-    show = obj.createNode("switch", "bullet_shown")
-    show.setInput(0, solver)
-    show.setInput(1, second)
-    show.parm("input").setExpression("$F >= %d" % at)
-    return at, second, show
+    return second
 
 
-def record_welded(first, second, at, scene, stem, frames, report):
-    """`record_bullet` for the two solvers of `weld_stage`: frames before `at` from the first, from `at` on (where
-    the second starts, in the first's state) from the second; broken: constraints gone in each."""
+def weld_constraints(obj, weld):
+    """Weld on contact: the constraints still there plus glue between every two pieces that touch (Connect Adjacent
+    Pieces from surface points within `bullet_reach`)."""
+    def build(pieces, constraints):
+        unpack = obj.createNode("unpack", "weld_unpack")
+        unpack.setInput(0, pieces)
+        unpack.parm("transfer_attributes").set("name")
+        touch = obj.createNode("connectadjacentpieces", "weld_touching")
+        touch.setInput(0, unpack)
+        touch.setParms({"connecttype": 1, "pieceattrib": "name",
+                        "nptsperarea": float(weld.get("bullet_points_per_area", 400.0)),
+                        "searchradius": float(weld.get("bullet_reach", 0.02)), "useconeangle": 0,
+                        "maxconnections": int(weld.get("bullet_connections", 1))})
+        mark = obj.createNode("attribwrangle", "weld_glue")
+        mark.setInput(0, touch)
+        mark.parm("class").set("primitive")
+        mark.parm("snippet").set('s@constraint_name = "Glue"; s@constraint_type = "all"; s@next_constraint_name = ""; '
+                                 'f@strength = %r; f@impulse_halflife = 0.1; f@propagate_rate = 0; '
+                                 'i@propagationiterations = 1;' % float(weld.get("bullet_strength", -1.0)))
+        merge = obj.createNode("merge", "weld_constraints")
+        merge.setInput(0, constraints)
+        merge.setInput(1, mark)
+        return merge
+    return build
+
+
+def release_constraints(obj, release):
+    """Release at a set time: every constraint between two pieces whose names match `pieces` becomes the Soft
+    constraint its attributes describe (as RODEO's `rodeo.constraints.switch.Release` hands its glue over)."""
+    pattern = json.dumps(release["pieces"].replace("\\d", "[0-9]"))      # VEX's re_match did not take \d here
+    def build(pieces, constraints):
+        soften = obj.createNode("attribwrangle", "release_soften")
+        soften.setInput(0, constraints)
+        soften.parm("class").set("primitive")
+        soften.parm("snippet").set(
+            'int pts[] = primpoints(0, @primnum);\n'
+            'string a = point(0, "name", pts[0]), b = point(0, "name", pts[1]);\n'
+            'if (re_match(%s, a) && re_match(%s, b)) { s@constraint_name = "Soft"; s@next_constraint_name = ""; }'
+            % (pattern, pattern))
+        return soften
+    return build
+
+
+def record_stages(solvers, starts, scene, stem, frames, report):
+    """`record_bullet` for a chain of solvers (`next_stage`): each frame from the last solver started at or before it
+    (`starts`, frames); broken: constraints gone within each solver's frames; added: constraints each stage brought."""
+    first = solvers[0]
     start = int(first.evalParm("startframe"))
     names = [str(n) for n in scene["names"]]
     com = np.array([volume_centre(scene["points"], scene["triangles"][scene["point_piece"][scene["triangles"][:, 0]] == b])
@@ -232,7 +261,7 @@ def record_welded(first, second, at, scene, stem, frames, report):
         raise RuntimeError("the packed pieces carry a transform at the start; the rollout assumes they do not")
     p, A, seconds = [], [], 0.0
     for frame in range(start, start + frames + 1):
-        node = first if frame < at else second
+        node = solvers[max(k for k, f in enumerate(starts) if f <= frame)]
         t = time.perf_counter()
         hou.setFrame(frame)
         g = node.geometry(0)
@@ -242,22 +271,24 @@ def record_welded(first, second, at, scene, stem, frames, report):
         P, M = piece_states(g, names)
         p.append(P + np.einsum("bj,bjk->bk", com - P0, M))
         A.append(np.swapaxes(M, 1, 2))
-    count = {}
-    for key, node, frame in (("first_start", first, start), ("first_at", first, at), ("second_at", second, at),
-                             ("second_end", second, start + frames)):
-        hou.setFrame(frame)
-        count[key] = len(node.geometry(1).prims())
-    welded = count["second_at"] - count["first_at"]
-    broken = (count["first_start"] - count["first_at"]) + (count["second_at"] - count["second_end"])
+    ends = starts[1:] + [start + frames]
+    count = []
+    for node, a, b in zip(solvers, starts, ends):
+        hou.setFrame(a)
+        n0 = len(node.geometry(1).prims())
+        hou.setFrame(b)
+        count.append((n0, len(node.geometry(1).prims())))
+    broken = sum(n0 - n1 for n0, n1 in count)
+    added = [count[k][0] - count[k - 1][1] for k in range(1, len(count))]
     stem = Path(stem)
     np.savez_compressed(stem.with_suffix(".npz"), names=np.array(names), p=np.array(p), A=np.array(A), com_rest=com,
                         rest_points=scene["points"], faces=scene["triangles"], vertex_body=scene["point_piece"],
                         dt=1.0 / float(scene["fps"]), fps=float(scene["fps"]), meta=np.array("{'solver': 'bullet'}"))
-    report = {"solver": "bullet", "start_frame": start, "frames": frames, "seconds": seconds, "weld_frame": at,
-              "welded": welded, "broken": broken, "houdini": hou.applicationVersionString(), **report}
+    report = {"solver": "bullet", "start_frame": start, "frames": frames, "seconds": seconds, "stage_frames": starts[1:],
+              "added": added, "broken": broken, "houdini": hou.applicationVersionString(), **report}
     stem.with_suffix(".json").write_text(json.dumps(report, indent=1, default=str))
-    print("bullet: %d frames in %.1f s, %d constraints broken, %d welded at frame %d" % (frames, seconds, broken, welded, at),
-          flush=True)
+    print("bullet: %d frames in %.1f s, %d constraints broken, stages at frames %s added %s" % (
+        frames, seconds, broken, starts[1:], added), flush=True)
     return report
 
 
@@ -352,11 +383,24 @@ def main():
     solver.setParms({"startframe": 1, "useground": 1, **bullet["parms"]})
     if field:
         magnet(solver, field["keys"])
-    weld = settings.get("weld")
-    shown, welded = solver, None
-    if weld:                            # glue what touches at weld["at"], then a second solver goes on
-        at, welded, shown = weld_stage(obj, solver, weld, field["keys"] if field else None,
-                                       {"useground": 1, **bullet["parms"]})
+    # constraints changed at set times: each a solver that goes on from the last one's state
+    stages = []
+    if settings.get("release"):         # glue between the named pieces turns Soft at release["at"]
+        stages.append((settings["release"]["at"], "released", release_constraints(obj, settings["release"])))
+    if settings.get("weld"):            # glue what touches at weld["at"]
+        stages.append((settings["weld"]["at"], "welded", weld_constraints(obj, settings["weld"])))
+    solvers, starts = [solver], [1]
+    for at, tag, build in sorted(stages, key=lambda x: float(x[0])):
+        frame = 1 + int(round(float(at) * hou.fps()))
+        solvers.append(next_stage(obj, solvers[-1], frame, field["keys"] if field else None,
+                                  {"useground": 1, **bullet["parms"]}, tag, build))
+        starts.append(frame)
+    shown = solver
+    if len(solvers) > 1:
+        shown = obj.createNode("switch", "bullet_shown")
+        for k, node in enumerate(solvers):
+            shown.setInput(k, node)
+        shown.parm("input").setExpression(" + ".join("($F >= %d)" % f for f in starts[1:]))
     shown.setDisplayFlag(True)
     hou.playbar.setFrameRange(1, 1 + int(settings["frames"]))
     hou.hipFile.save((out / "scaffolding.hip").as_posix())
@@ -389,8 +433,8 @@ def main():
         with np.load(out / "scene_pieces.npz", allow_pickle=False) as f:
             scene = {k: f[k] for k in f.files}
         report = {"hip": str(out / "scaffolding.hip"), "scene": info}
-        if welded is not None:
-            record_welded(solver, welded, at, scene, out / "bullet", int(settings["frames"]), report)
+        if len(solvers) > 1:
+            record_stages(solvers, starts, scene, out / "bullet", int(settings["frames"]), report)
         else:
             record_bullet(solver, scene, out / "bullet", int(settings["frames"]), report)
     return 0

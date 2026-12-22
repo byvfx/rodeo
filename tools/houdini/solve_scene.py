@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import threading
 from pathlib import Path
@@ -30,7 +31,7 @@ from rodeo.abd.bodies import AffineBodies  # noqa: E402
 from rodeo.abd.energy_orth import orth_residual  # noqa: E402
 from rodeo.constraints.field import FieldSet
 from rodeo.constraints.weld import WeldSet
-from rodeo.constraints.switch import Switches  # noqa: E402
+from rodeo.constraints.switch import Release, Switches  # noqa: E402
 from rodeo.contact.nedo_bridge import ContactParams  # noqa: E402
 from rodeo.io import scene as S  # noqa: E402
 from rodeo.io.export import save_rollout  # noqa: E402
@@ -151,6 +152,24 @@ def make_weld(cfg, dt):
                    strength_per_area=float(spec.get("strength_per_area", "inf")))
 
 
+def make_release(cfg, dt, scene, cs):
+    """`rodeo.constraints.switch.Release` from the config's `release` section (None without one): at `at` [s], every
+    active constraint whose two pieces both match `pieces` (a regex on the names) is switched off, and its successor
+    (a Soft constraint, say) takes over."""
+    spec = cfg.get("release")
+    if not spec or cs is None:
+        return None
+    names = [str(n) for n in scene["names"]]
+    pattern = re.compile(spec["pieces"])
+    match = torch.tensor([bool(pattern.fullmatch(n)) for n in names], device=cs.active.device)
+    a, b = cs.body_a.long(), cs.body_b.long()
+    rows = torch.nonzero(cs.active & (b >= 0) & match[a] & match[b.clamp(min=0)]).flatten()
+    if not len(rows):
+        raise ValueError(f"release: no active constraint between two pieces matching {spec['pieces']!r}")
+    print(f"{len(rows)} constraints released at {float(spec['at'])} s", flush=True)
+    return Release(cs, rows, at=float(spec["at"]), h=dt)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("scene")
@@ -181,7 +200,8 @@ def main(argv=None):
     params = AbdParams(dt=dt, gravity=float(cfg["gravity"]), kappa=float(cfg["kappa"]),
                        lagged_friction=bool(cfg["lagged_friction"]), contact=contact, glued_gap=glued_gap(cfg))
     field = make_field(cfg, bodies, q0, dt, [str(n) for n in scene["names"]])
-    problem = AbdProblem(bodies, q0, params, cs, switches=switches, field=field, weld=make_weld(cfg, dt))
+    problem = AbdProblem(bodies, q0, params, cs, switches=switches, field=field, weld=make_weld(cfg, dt),
+                         release=make_release(cfg, dt, scene, cs))
     solve, kw, _ = make_solver(dict(cfg["solvers"][name]), problem, cfg)
     steps = int(cfg["frames"]) * substeps
     print(f"{bodies.num_bodies} pieces, {len(bodies.faces)} triangles, {len(cs) if cs is not None else 0} constraints, "
@@ -215,7 +235,7 @@ def main(argv=None):
     m.update({"pieces": bodies.num_bodies, "triangles": int(len(bodies.faces)),
               "constraints": len(cs) if cs is not None else 0,
               "constraints_ignored": ignored,
-              "broken": int(problem.counters.get("broken", 0)), "switched": int(problem.counters.get("switched", 0)), "welded": int(problem.counters.get("welded", 0)), "broken_per_frame": broken_per_frame, "dt": dt, "steps": steps, "substeps": substeps,
+              "broken": int(problem.counters.get("broken", 0)), "switched": int(problem.counters.get("switched", 0)), "welded": int(problem.counters.get("welded", 0)), "timed_breaks": int(problem.counters.get("timed_breaks", 0)), "broken_per_frame": broken_per_frame, "dt": dt, "steps": steps, "substeps": substeps,
               "solver": name, "gpu": torch.cuda.get_device_name(0), "seed": cfg["seed"],
               "deterministic": args.deterministic, "settings": cfg})
     Path(str(args.rollout) + ".json").write_text(json.dumps(m, indent=1, default=str))

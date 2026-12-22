@@ -84,6 +84,15 @@ the glue's stiffness per area; no `strength_per_area`: they never break), so a c
 lets go. Bullet gets the same in `experiments/phase4_scaffolding_hip.py`: Connect Adjacent Pieces on the state at `at` and
 a second solver from there (the crunch shot, `configs/phase4_scaffolding_crunch.yaml`).
 
+Release at a set time (config only): a `release:` section with `at` [s] and `pieces` (a regex on piece names) switches
+off every constraint between two matching pieces at that moment, as if it broke, and its `next_constraint_name`
+successor takes over (`rodeo.constraints.switch.Release`). The crunch belts use it to keep a wound ledger glued while
+the scaffold stands and make it bend only once it is wound: no glue strength holds a ledger up and gives to the field,
+whose pull bends it only about twice as hard as its own weight. Bullet gets the same in
+`experiments/phase4_scaffolding_hip.py`: a solver stage that renames those constraints Soft
+(`configs/phase4_scaffolding_crunch_bands.yaml`). Houdini's Soft attributes `enableangular`, `enableplasticity` and
+`enableangularplasticity` must be integers, as RBD Constraint Properties writes them: Bullet ignores float ones.
+
 What differs from Houdini's Bullet solver, so far:
 - Fractured pieces touch; contact here needs a gap. Every piece is shrunk by `inset` (2.5 mm) for the
   simulation only. Houdini shows the original pieces, so two pieces pressed together can be seen to overlap by up to about

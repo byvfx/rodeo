@@ -42,13 +42,14 @@ class AbdParams:
 
 class AbdProblem:
     def __init__(self, bodies: AffineBodies, q0: torch.Tensor, params: AbdParams,
-                 constraints: ConstraintSet | None = None, joints: JointSet | None = None, no_collide=(), gears=None, switches=None,
+                 constraints: ConstraintSet | None = None, joints: JointSet | None = None, no_collide=(), gears=None, switches=None, release=None,
                  animation=None, field=None, weld=None):
         self.bodies = bodies
         self.constraints = constraints      # glue, springs (Phase 3); state changes in `end_step`
         self.joints = joints                # cone twist, slider (`rodeo.constraints.joint`)
         self.gears = gears                  # `rodeo.constraints.gear.GearSet`
         self.switches = switches            # `rodeo.constraints.switch.Switches`: successors of broken constraints
+        self.release = release              # `rodeo.constraints.switch.Release`: constraints broken at a set time
         self.weld = weld                    # `rodeo.constraints.weld.WeldSet`: glue made on contact at a set time
         self.extra = [c for c in (constraints, joints, gears, weld) if c is not None]
         self.animation = animation          # `rodeo.constraints.animation.AnimationSet`: bodies following keyed poses
@@ -165,6 +166,8 @@ class AbdProblem:
             self.counters["released"] = self.counters.get("released", 0) + self.animation.update(q, self.params.dt)
         if self.field is not None:
             self.field.update(q, self.params.dt)
+        if self.release is not None:
+            self.counters["timed_breaks"] = self.counters.get("timed_breaks", 0) + self.release.apply()
         if self.switches is not None:
             self.counters["switched"] = self.counters.get("switched", 0) + self.switches.apply(q)
         if self.weld is not None:
