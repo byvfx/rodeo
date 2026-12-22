@@ -2,6 +2,9 @@
 
 **R**igid-body **O**ptimizer for **D**estruction, **E**xtending Ne**DO**.
 
+*Extending* here means NeDO's contact model: its collision detection, friction and intersection-free truncation, carried
+over from cloth vertices to rigid bodies. NeDO's learned optimizer was tried on rigid bodies as well and did not carry over.
+
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20RODEO-ff5e5b?logo=ko-fi&logoColor=white)](https://ko-fi.com/byvfx)
 
 A research solver for rigid bodies and fracture, with a Houdini solver node for destruction shots. It started as an attempt to

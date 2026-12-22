@@ -1,5 +1,8 @@
 # RODEO: Rigid-body Optimizer for Destruction, Extending NeDO
 
+"Extending NeDO" means NeDO's contact model (detection, friction, truncation) carried over to affine rigid bodies. The solver is
+classical; NeDO's learned optimizer did not carry over and is written up as a negative result.
+
 (Formerly RBD-NeDO. Python package: `rodeo/`. The checkout folder may still be named `rbd-nedo`; scripts in `tools/wsl/` locate the repo themselves.)
 
 Read `HANDOFF.md` first: it is the spec (goal, design, phases, acceptance criteria).

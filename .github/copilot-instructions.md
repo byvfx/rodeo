@@ -1,6 +1,7 @@
 # Review guidance for this repository
 
-RODEO is research code towards a learned rigid-body and fracture solver. `HANDOFF.md` is the spec,
+RODEO is research code for a classical rigid-body and fracture solver built on NeDO's contact model (the learned
+optimizer the spec set out to build is written up as a negative result). `HANDOFF.md` is the spec,
 `EXPERIMENTS.md` the append-only lab log, `CLAUDE.md` the short working rules. When reviewing a pull request,
 check these first:
 
