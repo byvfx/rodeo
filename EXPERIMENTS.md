@@ -1780,3 +1780,22 @@ per cell; a range is given where they differ, and collapses differ in detail bet
 - Two convex parts were taken for concave by `inset` (a nearly flat 0.2 cm³ sliver whose thin triangles point their planes the wrong
   way, and a part with a point on a hull face); a part whose points all lie on its convex hull, with the hull's volume, now uses the
   hull's planes (`tests/test_scene.py`, 11 passed on CPU).
+
+## 2026-12-21 · Phase 4 · Scaffolding collapses: the user's 165-part scaffolding, stiff parts and glued joints, against Bullet
+- `configs/phase4_scaffolding.yaml`, `experiments/phase4_scaffolding.py` (+ `_hip.py` in hython) → `results/2026-12-21_phase4_scaffolding/`.
+  165 parts (`assets/scaffolding`, real masses per kind), 322 glued joints (closest points of parts within 2 cm). Both solvers collide
+  with the same convex contact shapes (a standard's tube without rosettes, a ledger's hull, a base jack's plate and screw; one hull per
+  part in Bullet); 64340 triangles after refine 0.4 m. RODEO: force glue 1 MPa · area, stiffness 2e8 Pa, no bending (owner: realistic
+  collapses with minimal bending; bending is for the later magneto shot), cg, 120 fps × 5 substeps. Bullet: impulse glue 1000 N·s.
+- RODEO on the laptop RTX 4000 Ada; Bullet on the laptop CPU (Houdini 21.0.671). 120 frames; 0 steps unconverged and 0.00 mm overlap in
+  every RODEO run.
+  | shot | RODEO broken | ms/step | Bullet broken | Bullet s |
+  |---|---|---|---|---|
+  | still | 0 / 322 | 559 | 1 | 6.0 |
+  | kick (front base jacks out at 6 m/s) | 84 / 318 | 2090 | 207 | 15.0 |
+  | hit (1 t block from 1.5 m above the top deck, 5 m/s) | 74 / 322 | 2464 | 227 | 22.3 |
+  | snap (a bottom standard cut at 1 m) | 0 / 322 | 655 | 0 | 10.4 |
+- Kick: both tip the whole scaffold forward onto its face; Bullet sheds planks and ledgers across the floor, RODEO lands as a frame with
+  most joints whole. Hit: Bullet's whole scaffold comes apart into a floor-wide heap; in RODEO the block punches down through the decks
+  of one bay to the ground and the frame stays up. Snap: one standard is redundant in this bracing; neither collapses.
+- The free stair (no joints) slides down flat in Bullet by frame 24 and stays leaning in RODEO.

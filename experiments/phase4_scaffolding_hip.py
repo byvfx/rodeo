@@ -45,13 +45,24 @@ def piece_geometry(points, triangles, name):
 
 
 def snapped(geo, name, height):
-    """(lower, upper) halves of a piece cut by the plane y = height, each closed."""
+    """(lower, upper) halves of a piece cut by the plane y = height, each closed (the Clip node fills the cut; its
+    verb cannot)."""
+    work = hou.node("/obj").createNode("geo", "rodeo_snap")
+    stash = work.createNode("stash")
+    stash.parm("stash").set(geo)
     halves = []
-    for op in (0, 1):                                      # above, below
-        half = verb("clip", geo, clipop=op, dirtype=0, originx=0.0, originy=height, originz=0.0, dirx=0.0, diry=1.0,
-                    dirz=0.0, dist=0.0, dofill=1)
-        halves.append(half)
+    for op in ("above", "below"):
+        clip = work.createNode("clip")
+        clip.setInput(0, stash)
+        clip.setParms({"clipop": op, "originy": height, "dirx": 0.0, "diry": 1.0, "dirz": 0.0, "dofill": 1})
+        if clip.errors():
+            raise RuntimeError("%s" % (clip.errors(),))
+        halves.append(hou.Geometry(clip.geometry()))
+    work.destroy()
     halves.sort(key=lambda g: g.boundingBox().center()[1])
+    for half in halves:
+        if not len(half.prims()):
+            raise RuntimeError("the cut at y = %g misses %s" % (height, name))
     for half, suffix in zip(halves, ("_lo", "_hi")):
         half.setPrimStringAttribValues("name", (name + suffix,) * len(half.prims()))
     return halves

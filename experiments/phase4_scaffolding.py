@@ -209,7 +209,7 @@ def render(folder, shot):
     runs = [(label, folder / f) for label, f in (("Bullet", "bullet.npz"), ("RODEO", "rodeo.npz")) if (folder / f).exists()]
     if runs:
         side_by_side(load_scene(folder / "scene_pieces.npz"), runs, folder / f"{shot}.mp4",
-                     [(15.0, 10.0, 13.0), (3.9, 1.2, -0.6), (0, 1, 0)], stills=(0, 12, 24, 48, 120),
+                     [(19.0, 13.0, 19.0), (3.9, 1.5, 1.5), (0, 1, 0)], stills=(0, 12, 24, 48, 120),
                      dark="impactor" if shot == "hit" else None, ground_centre=(3.9, 0, -0.6), ground_size=24)
 
 
