@@ -33,6 +33,8 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(REPO), str(REPO / "experiments")]
 from rodeo.constraints.field_keys import keys_from, targets as field_targets  # noqa: E402
 
+SEGMENT = r"_s\d+"                     # the end of a segment's name: Ledger_012_s1 is segment 1 of Ledger_012
+
 
 def read_obj(path):
     """[(object name, vertices (N,3), triangles (F,3))] in file order."""
@@ -56,8 +58,8 @@ def read_obj(path):
 
 
 def kind(name):
-    """The part's kind from its name in the OBJ ("Ledger.012") or here ("Ledger_012")."""
-    base = re.sub(r"[._]\d+$", "", name)
+    """The part's kind from its name in the OBJ ("Ledger.012") or here ("Ledger_012", a segment "Ledger_012_s1")."""
+    base = re.sub(r"[._]\d+$", "", re.sub(SEGMENT + "$", "", name))
     for prefix in ("Bracket_", "DiagFront", "DiagEnd", "Stair"):
         if base.startswith(prefix):
             return prefix.rstrip("_")
@@ -112,6 +114,105 @@ def joints(meshes, reach):
     return out
 
 
+def axis_of(v):
+    """(centre, unit axis) of a part's longest direction."""
+    centre = v.mean(0)
+    return centre, np.linalg.svd(v - centre, full_matrices=False)[2][0]
+
+
+def clipped(v, t, faces, lo, hi):
+    """The triangles (vertices v, heights t along the cut axis) clipped to lo ≤ t ≤ hi, as a mesh (None if empty)."""
+    out = []
+    for face in faces:
+        poly = [(v[k], t[k]) for k in face]
+        for plane, keep in ((lo, 1.0), (hi, -1.0)):
+            if not np.isfinite(plane) or not poly:
+                continue
+            new = []
+            for (p, tp), (q, tq) in zip(poly, poly[1:] + poly[:1]):
+                inside_p, inside_q = keep * (tp - plane) >= 0, keep * (tq - plane) >= 0
+                if inside_p:
+                    new.append((p, tp))
+                if inside_p != inside_q:
+                    f = (plane - tp) / (tq - tp)
+                    new.append((p + f * (q - p), plane))
+            poly = new
+        out += [[poly[0][0], poly[i][0], poly[i + 1][0]] for i in range(1, len(poly) - 1)]
+    if not out:
+        return None
+    tri = np.array(out)
+    return trimesh.Trimesh(tri.reshape(-1, 3), np.arange(3 * len(tri)).reshape(-1, 3), process=False)
+
+
+def cut(mesh, centre, axis, lo, hi, convex=False):
+    """The part of `mesh` between lo ≤ (x − centre)·axis ≤ hi (None if nothing is left). `convex` (a convex contact
+    shape): closed, the hull of its points in the slab and where its edges cross the two planes. Else (as modelled,
+    for the pictures): its triangles clipped to the slab, open at the cut."""
+    v = np.asarray(mesh.vertices)
+    t = (v - centre) @ axis
+    if not convex:
+        return clipped(v, t, mesh.faces, lo, hi)
+    points = [v[(t >= lo) & (t <= hi)]]
+    e = mesh.edges_unique
+    for plane in (lo, hi):
+        if np.isfinite(plane):
+            ta, tb = t[e[:, 0]], t[e[:, 1]]
+            across = (ta - plane) * (tb - plane) < 0                # strictly: tb ≠ ta
+            f = ((plane - ta) / (tb - ta))[across][:, None]
+            points.append(v[e[across, 0]] * (1 - f) + v[e[across, 1]] * f)
+    points = np.unique(np.round(np.vstack(points), 5), axis=0)      # an edge crossing at a corner: one point
+    return hull(points) if len(points) >= 4 else None
+
+
+def segmented(base, counts, wraps=(), wrap_segments=1, wrap_gap=0.0):
+    """`base` (from `prepare`) with each part whose kind is in `counts` cut across its length into that many equal
+    segments <name>_s0, _s1, …: its proxy cut the same way, each joint moved to the segment it is on, and one inner
+    joint at the axis between neighbours. The parts named in `wraps` (wound into bands by the field) are cut into
+    `wrap_segments`, `wrap_gap` apart, so that they can bend far without their ends meeting. Adds `inner` (one code per
+    bond): 0 between parts, 1 inside a part, 2 inside a wrapped part."""
+    names, meshes, proxies, density, density_rodeo = [], [], [], [], []
+    first, cuts, code = {}, {}, {}
+    for i, n in enumerate(base["names"]):
+        wrapped = n in wraps
+        k = wrap_segments if wrapped else counts.get(kind(n), 1)
+        gap = wrap_gap if wrapped else 0.0
+        code[i] = 2 if wrapped else 1
+        first[i] = len(names)
+        if k <= 1:
+            for lst, key in ((names, "names"), (meshes, "meshes"), (proxies, "proxies"), (density, "density"),
+                             (density_rodeo, "density_rodeo")):
+                lst.append(base[key][i])
+            continue
+        hull_points = np.vstack([p.vertices for p in base["proxies"][i]])
+        centre, axis = axis_of(hull_points)
+        t = (hull_points - centre) @ axis
+        edges = np.linspace(t.min(), t.max(), k + 1)
+        cuts[i] = (centre, axis, edges[1:-1])
+        bounds = [-np.inf, *edges[1:-1], np.inf]
+        for j in range(k):
+            lo, hi = bounds[j] + gap / 2, bounds[j + 1] - gap / 2
+            parts = [c for c in (cut(p, centre, axis, lo, hi, convex=True) for p in base["proxies"][i]) if c is not None]
+            names.append(f"{n}_s{j}")
+            meshes.append(cut(base["meshes"][i], centre, axis, lo, hi))
+            proxies.append(parts)
+            density.append(base["density"][i])
+            density_rodeo.append(base["density_rodeo"][i])
+
+    def where(i, p):                         # the new index of part i's piece that holds point p
+        if i not in cuts:
+            return first[i]
+        centre, axis, inner_cuts = cuts[i]
+        return first[i] + int(np.searchsorted(inner_cuts, (p - centre) @ axis))
+    bonds = [(where(a, p), where(b, p), p) for a, b, p in base["bonds"]]
+    inner = [0] * len(bonds)
+    for i, (centre, axis, inner_cuts) in cuts.items():
+        for j, t in enumerate(inner_cuts):
+            bonds.append((first[i] + j, first[i] + j + 1, centre + t * axis))
+            inner.append(code[i])
+    return {"names": names, "meshes": meshes, "proxies": proxies, "density": density, "density_rodeo": density_rodeo,
+            "v": [np.zeros(3)] * len(names), "active": [1] * len(names), "bonds": bonds, "inner": inner}
+
+
 def prepare(cfg):
     """The scaffolding as pieces and glue, before any shot: dict of arrays (the scene file's keys)."""
     s = cfg["scaffolding"]
@@ -128,8 +229,15 @@ def prepare(cfg):
         density.append(s["masses"][k] / mesh.volume)
         density_rodeo.append(s["masses"][k] / sum(m.volume for m in proxies[-1]))
     bonds = joints(meshes, s["joint_reach"])
-    return {"names": names, "meshes": meshes, "proxies": proxies, "density": density, "density_rodeo": density_rodeo,
-            "v": [np.zeros(3)] * len(names), "active": [1] * len(names), "bonds": bonds}
+    base = {"names": names, "meshes": meshes, "proxies": proxies, "density": density, "density_rodeo": density_rodeo,
+            "v": [np.zeros(3)] * len(names), "active": [1] * len(names), "bonds": bonds, "inner": [0] * len(bonds)}
+    if s.get("bend"):                    # tubes cut into segments that bend at plastic joints
+        bend = s["bend"]
+        wraps = {w["part"] for shot in s["shots"].values() for k in shot.get("field", {}).get("keys", [])
+                 for w in k.get("wraps", [])}
+        wrap = bend.get("wrap", {})
+        base = segmented(base, bend["segments"], wraps, int(wrap.get("segments", 1)), float(wrap.get("gap", 0.0)))
+    return base
 
 
 def shot_scene(base, spec):
@@ -137,13 +245,15 @@ def shot_scene(base, spec):
     names, meshes, proxies = list(base["names"]), list(base["meshes"]), list(base["proxies"])
     density_rodeo = list(base["density_rodeo"])
     density, v, active, bonds = list(base["density"]), [x.copy() for x in base["v"]], list(base["active"]), list(base["bonds"])
+    inner = list(base["inner"])
     extra = {}
     if "kick" in spec:
         kick = spec["kick"]
         chosen = {i for i, n in enumerate(names) if kind(n) == kick["kind"] and meshes[i].centroid[2] > kick["z_above"]}
         for i in chosen:
             v[i] = np.array(kick["velocity"], float)
-        bonds = [b for b in bonds if b[0] not in chosen and b[1] not in chosen]
+        keep = [k for k, b in enumerate(bonds) if b[0] not in chosen and b[1] not in chosen]
+        bonds, inner = [bonds[k] for k in keep], [inner[k] for k in keep]
         extra["kicked"] = sorted(names[i] for i in chosen)
     if "block" in spec:
         block = spec["block"]
@@ -164,8 +274,9 @@ def shot_scene(base, spec):
         keys = keys_from(field["keys"])
         seed = int(field.get("seed", 0))
         starts = [centre_of_mass(ps) for ps in proxies]
-        found = field_targets(keys, names, starts, seed)
-        extra["field"] = {"keys": field["keys"], "seed": seed,
+        group = SEGMENT if any(inner) else None       # a cut part's segments share their targets
+        found = field_targets(keys, names, starts, seed, group)
+        extra["field"] = {"keys": field["keys"], "seed": seed, "group": group,
                           "targets": [None if t is None else t.tolist() for t in found]}
     if "snap" in spec:
         snap = spec["snap"]
@@ -190,7 +301,7 @@ def shot_scene(base, spec):
                   density_rodeo=np.array(density_rodeo), active=np.array(active), density=np.array(density),
                   v=np.array(v), w=np.zeros((len(names), 3)),
                   c_a=np.array([b[0] for b in bonds]), c_b=np.array([b[1] for b in bonds]),
-                  c_point=np.array([b[2] for b in bonds]))
+                  c_point=np.array([b[2] for b in bonds]), c_inner=np.array(inner, np.int64))
     return arrays, extra
 
 
@@ -291,14 +402,14 @@ def main():
         bullet = {**s["bullet"], **s["shots"][shot].get("bullet", {})}
         settings = {"frames": cfg["frames"], "fps": 24.0, "bullet": bullet,
                     "friction": cfg["contact"]["friction"], "bullet_run": not args.no_bullet,
-                    "joint_strength": s.get("joint_strength", {}), **extra}
+                    "joint_strength": s.get("joint_strength", {}), "bend": s.get("bend"), "weld": cfg.get("weld"), **extra}
         (folder / "shot.json").write_text(json.dumps({"shot": shot, **settings}, indent=1))
         subprocess.run([args.hython, windows(REPO / "experiments/phase4_scaffolding_hip.py"), windows(folder / "prep.npz"),
                         windows(folder / "shot.json"), windows(folder)], cwd=REPO, check=True)
         shot_config = config
         if "field" in extra:            # this shot's field goes to the bridge with the rest of the settings
             merged = yaml.safe_load(config.read_text())
-            merged["field"] = {"keys": extra["field"]["keys"], "seed": extra["field"]["seed"]}
+            merged["field"] = {k: extra["field"][k] for k in ("keys", "seed", "group") if extra["field"][k] is not None}
             shot_config = folder / "bridge.yaml"
             shot_config.write_text(yaml.safe_dump(merged, sort_keys=False))
         if not args.no_rodeo:

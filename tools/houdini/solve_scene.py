@@ -28,7 +28,8 @@ sys.path.insert(0, str(REPO / "experiments"))
 from phase1_reference import make_solver, rollout_metrics  # noqa: E402
 from rodeo.abd.bodies import AffineBodies  # noqa: E402
 from rodeo.abd.energy_orth import orth_residual  # noqa: E402
-from rodeo.constraints.field import FieldSet  # noqa: E402
+from rodeo.constraints.field import FieldSet
+from rodeo.constraints.weld import WeldSet
 from rodeo.constraints.switch import Switches  # noqa: E402
 from rodeo.contact.nedo_bridge import ContactParams  # noqa: E402
 from rodeo.io import scene as S  # noqa: E402
@@ -128,11 +129,26 @@ def glued_gap(cfg: dict) -> float:
 def make_field(cfg, bodies, q0, dt, names):
     """`rodeo.constraints.field.FieldSet` from the config's `field` section (None without one): `keys`, a list of
     `FieldKey` fields; every free piece is in the field; per-piece random heights and points from `seed` (default:
-    the config's)."""
+    the config's); `group`, a regex: pieces whose names differ only by it at their ends share those (the segments of a
+    cut part, `rodeo.constraints.field_keys.seed_names`)."""
     spec = cfg.get("field")
     if not spec or not spec.get("keys"):
         return None
-    return FieldSet.build(bodies, q0, spec["keys"], dt, names=names, seed=int(spec.get("seed", cfg["seed"])))
+    return FieldSet.build(bodies, q0, spec["keys"], dt, names=names, group=spec.get("group"),
+                          seed=int(spec.get("seed", cfg["seed"])))
+
+
+def make_weld(cfg, dt):
+    """`rodeo.constraints.weld.WeldSet` from the config's `weld` section (None without one): at `at` [s], the
+    pieces that touch are glued where they touch (`area`, `stiffness_per_area`, `strength_per_area`; default: the
+    glue's stiffness per area, unbreakable)."""
+    spec = cfg.get("weld")
+    if not spec:
+        return None
+    glue = cfg.get("glue", {})
+    return WeldSet(at=float(spec["at"]), h=dt, area=float(spec.get("area", 0.01)),
+                   stiffness_per_area=float(spec.get("stiffness_per_area", glue.get("stiffness_per_area", 2.0e8))),
+                   strength_per_area=float(spec.get("strength_per_area", "inf")))
 
 
 def main(argv=None):
@@ -165,7 +181,7 @@ def main(argv=None):
     params = AbdParams(dt=dt, gravity=float(cfg["gravity"]), kappa=float(cfg["kappa"]),
                        lagged_friction=bool(cfg["lagged_friction"]), contact=contact, glued_gap=glued_gap(cfg))
     field = make_field(cfg, bodies, q0, dt, [str(n) for n in scene["names"]])
-    problem = AbdProblem(bodies, q0, params, cs, switches=switches, field=field)
+    problem = AbdProblem(bodies, q0, params, cs, switches=switches, field=field, weld=make_weld(cfg, dt))
     solve, kw, _ = make_solver(dict(cfg["solvers"][name]), problem, cfg)
     steps = int(cfg["frames"]) * substeps
     print(f"{bodies.num_bodies} pieces, {len(bodies.faces)} triangles, {len(cs) if cs is not None else 0} constraints, "
@@ -199,7 +215,7 @@ def main(argv=None):
     m.update({"pieces": bodies.num_bodies, "triangles": int(len(bodies.faces)),
               "constraints": len(cs) if cs is not None else 0,
               "constraints_ignored": ignored,
-              "broken": int(problem.counters.get("broken", 0)), "switched": int(problem.counters.get("switched", 0)), "broken_per_frame": broken_per_frame, "dt": dt, "steps": steps, "substeps": substeps,
+              "broken": int(problem.counters.get("broken", 0)), "switched": int(problem.counters.get("switched", 0)), "welded": int(problem.counters.get("welded", 0)), "broken_per_frame": broken_per_frame, "dt": dt, "steps": steps, "substeps": substeps,
               "solver": name, "gpu": torch.cuda.get_device_name(0), "seed": cfg["seed"],
               "deterministic": args.deterministic, "settings": cfg})
     Path(str(args.rollout) + ".json").write_text(json.dumps(m, indent=1, default=str))

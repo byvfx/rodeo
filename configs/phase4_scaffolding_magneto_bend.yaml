@@ -1,0 +1,77 @@
+# Phase 4: the magneto shot with bending (experiments/phase4_scaffolding.py): configs/phase4_scaffolding_magneto.yaml with
+# the tubes (standards, ledgers, diagonals) cut across their length into segments. Inside a tube the segments are glued,
+# and that glue turns into a plastic Soft constraint where it breaks (Houdini's next_constraint_name Soft, as in the
+# user's RBD_19_5_bending_Metal.hip); joints between parts stay plain glue. A cut part's segments share their field
+# targets, so a tube rises as one and in the gather all its segments are pulled to one point: the magnet crushes it.
+name: phase4_scaffolding_magneto_bend
+seed: 0
+fps: 120                 # solver steps per second (24 fps frames → 5 substeps)
+frames: 156              # 6.5 s
+gravity: 9.81
+kappa: 1.0e8
+contact:
+  radius: 0.002
+  stiffness: 1.0e6
+  friction: 0.5
+contact_ceiling: 100.0   # a 1 t block landing at about 8 m/s
+lagged_friction: true
+ground: 0.0
+inset: 0.0025
+glued_contact: false
+max_edge: 0.4           # m: subdivision is uniform, so 4 cm would give 2.8 million triangles on 2.5 m planks and diagonals
+glue:
+  stiffness_per_area: 2.0e8      # N/m³
+  strength_per_area: 1.0e4       # Pa: a ledger joint (area about 0.025 m²) gives at about 250 N
+houdini_glue: false              # joints break by force, so a scaffold that loses a support fails under its own weight
+solver: cg
+solvers:
+  newton: {kind: newton, max_iters: 300, rel_tol: 1.0e-6}
+  cg:     {kind: block, inner: cg, cg_iters: 100, cg_tol: 1.0e-2, max_iters: 300, rel_tol: 1.0e-6, secant_friction: auto}
+
+scaffolding:
+  asset: assets/scaffolding/scaffolding.obj
+  # The parts are solid meshes; each kind gets the density that gives it the mass of the real part [kg].
+  masses: {Standard: 10.0, BaseJack: 4.0, Ledger: 10.0, LedgerBase: 10.0, Transom: 5.0, TransomBase: 5.0, Plank: 18.0,
+           DiagFront: 12.0, DiagEnd: 8.0, Bracket: 8.0, BracketPlankL: 9.0, BracketPlankR: 9.0, Stair: 40.0}
+  shorten_diagonals: 0.04        # m off each end: the diagonals' ends overlap by about 2 cm where they meet
+  joint_reach: 0.02              # m: parts this close are glued, one bond at their closest points
+  camera: [[24.0, 13.0, 25.0], [3.9, 4.0, -0.5], [0, 1, 0]]   # from, to, up: the parts rise to about 10 m
+  stills: [0, 24, 48, 84, 108, 156]
+  shots:
+    magneto:
+      field:
+        seed: 0
+        keys:                    # times in s; omega rad/s (pull k = omega²), max_accel m/s², drag 1/s, lengths m
+          - {start: 0.0, target: lift, ramp: 0.6, omega: 4.0, max_accel: 30.0, drag: 2.0,    # torn loose and lifted
+             height: 2.5, jitter: 2.0, scatter: 2.5}
+          - {start: 2.4, target: point, ramp: 1.0, omega: 3.5, max_accel: 25.0, drag: 1.5,   # pulled into one mass
+             centre: [3.9, 4.5, -0.5], spread: 0.8}
+          - {start: 4.2, target: 'off'}                                                      # dropped
+      bullet: {glue_strength: 10.0}   # N·s: Bullet's glue breaks by impact, and the lighter segments hit less: at 40, as
+                                      # in the rigid shot, the scaffold rose in one piece; at 20 it tore late; 10 tears it
+                                      # as the rigid shot does (sweep of 2026-12-22, EXPERIMENTS.md)
+  bend:                          # tubes cut into segments joined by glue that turns into plastic Soft constraints
+    segments: {Standard: 3, Ledger: 3, LedgerBase: 3, DiagFront: 4, DiagEnd: 3}   # per kind; others stay whole
+    strength: 6.0                  # factor on glue.strength_per_area for the joints inside a tube (RODEO); a 0.67 m
+                                   # standard segment's gives at about 700 N or 21 N·m
+    bullet_glue_strength: 22.0     # N·s, Bullet's glue for those: the ratio of RODEO's (about 2.2 × a joint's)
+    soft:                          # the Soft constraint each of those turns into (RBD Constraint Properties' attributes)
+      stiffness: 30.0              # Hz, position: the segments stay together
+      dampingratio: 1.0
+      enableangular: 1
+      angularstiffness: 3.0        # Hz, bending: soft enough that a pull of 25 m/s² bends past the threshold
+      angulardampingratio: 1.0
+      enableplasticity: 0          # no plastic stretching
+      enableangularplasticity: 1
+      angularplasticthreshold: 2.0 # degrees
+      angularplasticrate: 20.0     # 1/s
+      angularplastichardening: 1.0
+  joint_strength: {BaseJack: 8.0, Bracket: 8.0}   # factor on strength_per_area for joints of parts whose names start so
+                                                 # (the larger of a joint's two); without Bracket the side brackets fall
+                                                 # off under their own weight (configs/phase4_scaffolding_breaking.yaml)
+  bullet:                        # Houdini's RBD Bullet Solver with RODEO's contact shapes, one convex hull per part
+    glue_strength: 1000.0          # N·s: Bullet's glue breaks only by impulse
+    glue_halflife: 0.1
+    glue_propagation: 1.0
+    attribs: {bullet_georep: convexhull, bullet_groupconnected: 1}
+    parms: {substep: 10, numiteration: 100, margin: 0.002, friction: 0.5, ground_friction: 0.5, bounce: 0.0, ground_bounce: 0.0}

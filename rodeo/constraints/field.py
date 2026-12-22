@@ -44,9 +44,10 @@ class FieldSet:
     h: float = 0.0
 
     @classmethod
-    def build(cls, bodies, q0, keys, h, *, body=None, names=None, seed=0):
+    def build(cls, bodies, q0, keys, h, *, body=None, names=None, seed=0, group=None):
         """`keys`: FieldKey or dicts of its fields. `body`: the bodies in the field (default: every free body).
-        `names`: one per body of `bodies` (default: their indices), for the per-piece random numbers."""
+        `names`: one per body of `bodies` (default: their indices), for the per-piece random numbers; `group`: the
+        end of a cut part's pieces' names (`field_keys.seed_names`)."""
         keys = keys_from(keys)
         dev, dt = q0.device, q0.dtype
         static = bodies.static.to(dev)
@@ -55,7 +56,7 @@ class FieldSet:
             raise ValueError("a static body cannot be in a field")
         names = [str(i) for i in range(len(static))] if names is None else [str(n) for n in names]
         mine = [names[i] for i in body.tolist()]
-        found = key_targets(keys, mine, q0[body, 0].detach().cpu().numpy(), seed)
+        found = key_targets(keys, mine, q0[body, 0].detach().cpu().numpy(), seed, group)
         targets = [None if t is None else torch.as_tensor(t, dtype=dt, device=dev) for t in found]
         return cls(body, bodies.m4.to(dt).to(dev)[body], targets, keys, h=h)
 

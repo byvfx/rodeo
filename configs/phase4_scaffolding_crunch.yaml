@@ -1,0 +1,126 @@
+# Phase 4: the crunch shot (experiments/phase4_scaffolding.py): the user's scaffolding crushed where it stands into a
+# bundle, in beats (the user, 2026-12-22: "we don't levitate ... the metal is being crushed together into a ball, a lot
+# of anticipation with each crunch"). Each beat draws the scaffold out a little (a `scale` key above the last one,
+# weak and slow), then crushes it hard and fast (a smaller `scale`, strong, short ramp); the last crush takes it into
+# a ball, and eight ledgers are wound round it as four bands (`wraps`). Tubes cut and bent as in
+# configs/phase4_scaffolding_magneto_bend.yaml; the wrapped ledgers are cut finer,
+# with gaps, and have their own joints. Once the bands are tight, everything that touches is welded where it touches
+# (`weld`), so the bundle keeps its shape when the field lets go.
+name: phase4_scaffolding_crunch
+seed: 0
+fps: 120                 # solver steps per second (24 fps frames → 5 substeps)
+frames: 156              # 6.5 s
+gravity: 9.81
+kappa: 1.0e8
+contact:
+  radius: 0.002
+  stiffness: 1.0e6
+  friction: 0.5
+contact_ceiling: 100.0   # a 1 t block landing at about 8 m/s
+lagged_friction: true
+ground: 0.0
+inset: 0.0025
+glued_contact: false
+max_edge: 0.4           # m: subdivision is uniform, so 4 cm would give 2.8 million triangles on 2.5 m planks and diagonals
+glue:
+  stiffness_per_area: 2.0e8      # N/m³
+  strength_per_area: 1.0e4       # Pa: a ledger joint (area about 0.025 m²) gives at about 250 N
+weld:                            # at `at` the pieces that touch are glued where they touch, as they are (rodeo/constraints/weld.py;
+  at: 4.7                        # in Bullet a second solver goes on from there, experiments/phase4_scaffolding_hip.weld_stage)
+  area: 0.01                     # m² a bond: glue.stiffness_per_area applies; no strength_per_area: they never break
+  bullet_reach: 0.02             # m: Connect Adjacent Pieces' search radius, from surface points
+  bullet_points_per_area: 400.0  # its points per m²
+  bullet_strength: -1.0          # Bullet glue that never breaks
+houdini_glue: false              # joints break by force, so a scaffold that loses a support fails under its own weight
+solver: cg
+solvers:
+  newton: {kind: newton, max_iters: 300, rel_tol: 1.0e-6}
+  cg:     {kind: block, inner: cg, cg_iters: 100, cg_tol: 1.0e-2, max_iters: 300, rel_tol: 1.0e-6, secant_friction: auto}
+
+scaffolding:
+  asset: assets/scaffolding/scaffolding.obj
+  # The parts are solid meshes; each kind gets the density that gives it the mass of the real part [kg].
+  masses: {Standard: 10.0, BaseJack: 4.0, Ledger: 10.0, LedgerBase: 10.0, Transom: 5.0, TransomBase: 5.0, Plank: 18.0,
+           DiagFront: 12.0, DiagEnd: 8.0, Bracket: 8.0, BracketPlankL: 9.0, BracketPlankR: 9.0, Stair: 40.0}
+  shorten_diagonals: 0.04        # m off each end: the diagonals' ends overlap by about 2 cm where they meet
+  joint_reach: 0.02              # m: parts this close are glued, one bond at their closest points
+  camera: [[17.0, 9.0, 17.0], [3.9, 2.0, -0.5], [0, 1, 0]]
+  stills: [0, 19, 46, 72, 84, 103, 120, 156]   # standing, crush 1, crush 2, crush 3, banding, tight, let go, end
+  shots:
+    crunch:
+      field:
+        seed: 0
+        keys:                    # times in s; omega rad/s (pull k = omega²), max_accel m/s², drag 1/s, lengths m
+          - {start: 0.4, target: scale, scale: 1.06, centre: [3.85, 1.1, -0.55], ramp: 0.35, omega: 2.5, max_accel: 6.0, drag: 2.0}     # wind-up 1
+          - {start: 0.8, target: scale, scale: [0.72, 0.72, 0.9], centre: [3.85, 1.1, -0.55], ramp: 0.12, omega: 6.0, max_accel: 45.0, drag: 3.0}   # crush 1
+          - {start: 1.5, target: scale, scale: [0.82, 0.82, 0.95], centre: [3.85, 1.1, -0.55], ramp: 0.35, omega: 2.5, max_accel: 8.0, drag: 2.0}   # wind-up 2
+          - {start: 1.9, target: scale, scale: [0.42, 0.42, 0.8], centre: [3.85, 1.1, -0.55], ramp: 0.12, omega: 6.0, max_accel: 50.0, drag: 3.0}   # crush 2
+          - {start: 2.6, target: scale, scale: [0.55, 0.55, 0.85], centre: [3.85, 1.1, -0.55], ramp: 0.35, omega: 2.5, max_accel: 8.0, drag: 2.0}   # wind-up 3
+          - {start: 3.0, target: point, centre: [3.85, 1.4, -0.55], spread: 0.8, ramp: 0.15, omega: 6.0, max_accel: 55.0, drag: 3.0}   # crush 3: a ball (at 0.95 m up, spread 0.55, it lay as a flat heap)
+          - start: 3.5           # bands wound round the ball, outside it
+            target: point
+            centre: [3.85, 1.4, -0.55]
+            spread: 0.8
+            ramp: 0.4
+            omega: 5.0
+            max_accel: 40.0
+            drag: 3.0
+            wraps:                 # four bands, each two ledgers laid end to end round the ball (about 330°)
+              - {part: Ledger_007, axis: [0, 1, 0], radius: 1.05, along: -0.25, angle: 0}
+              - {part: Ledger_004, axis: [0, 1, 0], radius: 1.05, along: -0.25, angle: 170}
+              - {part: Ledger_019, axis: [0, 1, 0], radius: 1.05, along: 0.25, angle: 90}
+              - {part: Ledger_022, axis: [0, 1, 0], radius: 1.05, along: 0.25, angle: 260}
+              - {part: Ledger_010, axis: [1, 0, 0], radius: 1.1, angle: 0}
+              - {part: Ledger_013, axis: [1, 0, 0], radius: 1.1, angle: 170}
+              - {part: Ledger_016, axis: [0, 0, 1], radius: 1.15, angle: 90}
+              - {part: Ledger_001, axis: [0, 0, 1], radius: 1.15, angle: 260}
+          - start: 4.3           # the bands pulled tight
+            target: point
+            centre: [3.85, 1.4, -0.55]
+            spread: 0.7
+            ramp: 0.3
+            omega: 6.0
+            max_accel: 50.0
+            drag: 3.0
+            wraps:                 # four bands, each two ledgers laid end to end round the ball (about 330°)
+              - {part: Ledger_007, axis: [0, 1, 0], radius: 0.9, along: -0.25, angle: 0}
+              - {part: Ledger_004, axis: [0, 1, 0], radius: 0.9, along: -0.25, angle: 170}
+              - {part: Ledger_019, axis: [0, 1, 0], radius: 0.9, along: 0.25, angle: 90}
+              - {part: Ledger_022, axis: [0, 1, 0], radius: 0.9, along: 0.25, angle: 260}
+              - {part: Ledger_010, axis: [1, 0, 0], radius: 0.95, angle: 0}
+              - {part: Ledger_013, axis: [1, 0, 0], radius: 0.95, angle: 170}
+              - {part: Ledger_016, axis: [0, 0, 1], radius: 1.0, angle: 90}
+              - {part: Ledger_001, axis: [0, 0, 1], radius: 1.0, angle: 260}
+          - {start: 4.8, target: 'off'}                                                     # let go: welded, it keeps its shape
+      bullet: {glue_strength: 40.0}   # N·s, as in the rigid magneto shot: the scaffold stays joined through the wind-ups
+  bend:                          # tubes cut into segments joined by glue that turns into plastic Soft constraints
+    segments: {Standard: 3, Ledger: 3, LedgerBase: 3, DiagFront: 4, DiagEnd: 3}   # per kind; others stay whole
+    strength: 6.0                  # factor on glue.strength_per_area for the joints inside a tube (RODEO); a 0.67 m
+                                   # standard segment's gives at about 700 N or 21 N·m
+    bullet_glue_strength: 90.0     # N·s, Bullet's glue for those
+    soft:                          # the Soft constraint each of those turns into (RBD Constraint Properties' attributes)
+      stiffness: 30.0              # Hz, position: the segments stay together
+      dampingratio: 1.0
+      enableangular: 1
+      angularstiffness: 3.0        # Hz, bending: soft enough that a pull of 25 m/s² bends past the threshold
+      angulardampingratio: 1.0
+      enableplasticity: 0          # no plastic stretching
+      enableangularplasticity: 1
+      angularplasticthreshold: 2.0 # degrees
+      angularplasticrate: 20.0     # 1/s
+      angularplastichardening: 1.0
+    wrap:                          # the wound ledgers: cut finer, with gaps, glue that gives early, stiffer bands
+      segments: 12                 # 0.2 m segments: about 20° a joint round a 0.62 m band
+      gap: 0.012                   # m between segments: ends of a 48 mm tube clear each other up to about 28°
+      strength: 0.5
+      bullet_glue_strength: 3.0
+      soft: {stiffness: 60.0, angularstiffness: 20.0, angularplasticthreshold: 0.5, angularplasticrate: 100.0}
+  joint_strength: {BaseJack: 8.0, Bracket: 8.0}   # factor on strength_per_area for joints of parts whose names start so
+                                                 # (the larger of a joint's two); without Bracket the side brackets fall
+                                                 # off under their own weight (configs/phase4_scaffolding_breaking.yaml)
+  bullet:                        # Houdini's RBD Bullet Solver with RODEO's contact shapes, one convex hull per part
+    glue_strength: 1000.0          # N·s: Bullet's glue breaks only by impulse
+    glue_halflife: 0.1
+    glue_propagation: 1.0
+    attribs: {bullet_georep: convexhull, bullet_groupconnected: 1}
+    parms: {substep: 10, numiteration: 100, margin: 0.002, friction: 0.5, ground_friction: 0.5, bounce: 0.0, ground_bounce: 0.0}

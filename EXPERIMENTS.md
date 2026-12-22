@@ -1841,3 +1841,25 @@ per cell; a range is given where they differ, and collapses differ in detail bet
 - Cost: the gather and the landing (frames 58–125, all parts packed together) ran at about 200 s a frame, against 20 s while
   the parts float apart. Rigid parts; bending (tubes cut into segments with plastic joints) is next.
 - YAML 1.1 reads a bare `off` as false: the first run stopped on it; both sides now take false for off, and the config quotes it.
+
+## 2026-12-22 · Phase 4 · Bending magneto, then the crunch shot: crushed in beats, wrapped, welded on contact (Bullet so far)
+- Bending: `configs/phase4_scaffolding_magneto_bend.yaml` cuts standards, ledgers and diagonals into 3–4 segments (351
+  bodies; 322 joints between parts, 186 inside tubes). Inside a tube: glue (RODEO 6 × strength_per_area, about 700 N or
+  21 N·m on a standard) that turns into a plastic Soft constraint (30 Hz, angular 3 Hz, 2° threshold, rate 20/s), as
+  Houdini's next_constraint_name Soft. A cut part's segments share their field targets (`field.group`). Convex cuts are
+  closed by hull (trimesh's slicing needs shapely); pictures clip the triangles at the cuts.
+- Bullet's glue breaks by impact and lighter segments hit less: at the rigid shot's 40 N·s the scaffold rose in one piece,
+  at 20 it tore late, 10 (22 inside tubes) tore it as before; 101 of 186 tube joints soft by 1.25 s, all by 4.2 s.
+  RODEO (laptop RTX 4000 Ada): 494 of 508 broken by frame 81 of 156, then about 15 min a frame with 351 bodies packed in
+  the gather (20 s a frame while they float); stopped at frame 81 when the shot was replaced (no rollout).
+- Crunch (`configs/phase4_scaffolding_crunch.yaml`, the user: no levitation, crushed into a ball with anticipation):
+  new field target `scale` (starts scaled about a centre) gives three beats of wind-up (weak, scale up) and crush
+  (strong, 0.12 s ramp); `wraps` lay eight ledgers (12 segments, 12 mm gaps, stiffer Soft) along four circles round the
+  ball. Bullet only, laptop CPU. Glue 10 N·s: the first wind-up already broke every joint; 40 holds through it.
+  Bands alone do not hold: they bend 120–155° but tangle at 0.2–1.4 m from the centre against 0.62–0.95 m targets, open
+  to about 100° and the heap spreads when the field goes off. A ball at 0.95 m up (spread 0.55) lies as a flat heap.
+- Weld on contact (`rodeo/constraints/weld.py`, `weld:` in the bridge config; tests/test_weld.py, 3 passed): at `at`
+  every two touching bodies get an unbreakable glue bond where they touch. Bullet: Connect Adjacent Pieces on the state
+  at `at` and a second solver from it. With the weld at 4.7 s (730 bonds at frame 114) and the ball at 1.4 m (spread
+  0.8), the bundle keeps its shape after the field goes off at 4.8 s; still a mound rather than a round ball (straight
+  2.5 m planks). Bullet 89 s. RODEO not run yet: packed most of the shot, it would take about a day on the laptop.

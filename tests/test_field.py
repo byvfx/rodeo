@@ -5,7 +5,7 @@ import torch
 
 from rodeo.abd.bodies import AffineBodies
 from rodeo.constraints.field import FieldKey, FieldSet, smoothstep
-from rodeo.constraints.field_keys import targets
+from rodeo.constraints.field_keys import keys_from, targets
 from test_joints import H, _box, fd_gradient, gpu, moved
 
 CONTACT = dict(radius=0.002, stiffness=1.0e6, friction=0.6, query_radius=0.01)     # as in configs/phase3_*.yaml
@@ -82,6 +82,42 @@ def test_keys_set_targets_ramp_in_and_switch_off():
         FieldKey(start=0.0, target="spin")
     assert FieldKey(start="1e-1", max_accel="1e3").max_accel == 1000.0     # YAML's strings for 1e3
     assert FieldKey(start=0.0, target=False).target == "off"              # YAML's bare off
+
+
+def test_scale_and_wrap_targets():
+    """scale: starts scaled about the centre; a wrap lays a cut part's pieces along its circle a segment apart, in the
+    order of their numbers, whatever order they come in."""
+    starts = np.array([[0.0, 0, 0], [0.5, 0, 0], [1.0, 0, 0], [1.5, 0, 0], [4.0, 2.0, 0]])
+    names = ["Bar_s0", "Bar_s1", "Bar_s2", "Bar_s3", "Box"]
+    keys = keys_from([{"start": 0, "target": "scale", "centre": [1, 1, 0], "scale": [0.5, 0.25, 1]},
+                      {"start": 1, "target": "point", "centre": [0, 3, 0], "spread": 0.5,
+                       "wraps": [{"part": "Bar", "axis": [0, 1, 0], "radius": 0.5, "angle": 30}]}])
+    squeezed, wrapped = targets(keys, names, starts, group=r"_s\d+")
+    np.testing.assert_allclose(squeezed[4], [2.5, 1.25, 0.0])
+    ring = wrapped[:4]
+    np.testing.assert_allclose(ring[:, 1], 3.0)                                       # in the plane round y
+    np.testing.assert_allclose(np.linalg.norm(ring - [0, 3, 0], axis=1), 0.5)
+    angles = np.unwrap(np.arctan2(*(ring - [0, 3, 0])[:, [0, 2]].T[::-1]))
+    np.testing.assert_allclose(np.abs(np.diff(angles)), 1.0)                          # 0.5 m apart on r = 0.5
+    shuffled = targets(keys, names[::-1], starts[::-1], group=r"_s\d+")[1]
+    np.testing.assert_allclose(shuffled[::-1][:4], ring)
+    assert np.linalg.norm(wrapped[4] - [0, 3, 0]) <= 0.5                               # not wrapped: in the ball
+
+
+def test_cut_parts_share_targets():
+    """Segments of one cut part get the same random numbers: they lift by the same amount and go to one point."""
+    from rodeo.constraints.field_keys import seed_names
+    names = ["Ledger_012_s0", "Ledger_012_s1", "Ledger_013_s0", "Plank_001"]
+    seeded = seed_names(names, r"_s\d+")
+    assert seeded == ["Ledger_012", "Ledger_012", "Ledger_013", "Plank_001"]
+    assert seed_names(names) == names
+    keys = keys_from([{"start": 0, "target": "lift", "height": 1, "jitter": 2, "scatter": 1},
+                      {"start": 1, "target": "point", "centre": [0, 5, 0], "spread": 1}])
+    starts = np.array([[0, 1, 0], [1, 1, 0], [0, 2, 0], [3, 1, 0]], float)
+    lift, point = targets(keys, names, starts, group=r"_s\d+")
+    np.testing.assert_allclose(lift[1] - lift[0], starts[1] - starts[0])       # moved as one
+    np.testing.assert_allclose(point[0], point[1])                            # pulled to one point
+    assert not np.allclose(point[0], point[2])
     fixed, qf = _bodies(2, static=[True, False])
     with pytest.raises(ValueError):
         FieldSet.build(fixed, qf, keys, H, body=[0])

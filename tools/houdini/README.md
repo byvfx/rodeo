@@ -69,11 +69,20 @@ Glue that never breaks, plastic glue and springs always collide.
 
 Force fields (config only, not on the node yet): a `field:` section with `keys` pulls every free piece toward a target that
 moves with time, a capped spring per unit mass with drag (`rodeo/constraints/field.py`, keys in `field_keys.py`): `lift`
-(each piece's own start raised and scattered), `point` (one centre, spread over a ball) or `off`, each blended in over its
-`ramp`. Each piece's random numbers come from its name, so Houdini can give Bullet the same targets:
+(each piece's own start raised and scattered), `point` (one centre, spread over a ball), `scale` (each piece's own start
+scaled about a centre: below 1 the whole crushes in and keeps its layout) or `off`, each blended in over its `ramp`; `wraps`
+lay the pieces of a cut part along a circle, so the magnet bends a tube into a band. Each piece's random numbers come from its name, so Houdini can give Bullet the same targets; with `group` (a
+regex, e.g. `_s\d+`) pieces whose names differ only by it at the end share them, so the segments of a cut tube rise
+together and are pulled to one point (`configs/phase4_scaffolding_magneto_bend.yaml`):
 `experiments/phase4_scaffolding_hip.py` puts them on the pieces and adds a POP Wrangle with the same pull to the Bullet
 solver's DOP network (the magneto shot, `configs/phase4_scaffolding_magneto.yaml`). Quote `'off'`: YAML reads it as false
 (both sides take false for off).
+
+Weld on contact (config only): a `weld:` section with `at` [s] glues every two pieces that touch at that moment, where they
+touch, as they are (`rodeo/constraints/weld.py`: one bond per pair from the contacts the solver found, `area` m² each with
+the glue's stiffness per area; no `strength_per_area`: they never break), so a crushed mass keeps its shape when the field
+lets go. Bullet gets the same in `experiments/phase4_scaffolding_hip.py`: Connect Adjacent Pieces on the state at `at` and
+a second solver from there (the crunch shot, `configs/phase4_scaffolding_crunch.yaml`).
 
 What differs from Houdini's Bullet solver, so far:
 - Fractured pieces touch; contact here needs a gap. Every piece is shrunk by `inset` (2.5 mm) for the

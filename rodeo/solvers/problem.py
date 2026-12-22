@@ -43,13 +43,14 @@ class AbdParams:
 class AbdProblem:
     def __init__(self, bodies: AffineBodies, q0: torch.Tensor, params: AbdParams,
                  constraints: ConstraintSet | None = None, joints: JointSet | None = None, no_collide=(), gears=None, switches=None,
-                 animation=None, field=None):
+                 animation=None, field=None, weld=None):
         self.bodies = bodies
         self.constraints = constraints      # glue, springs (Phase 3); state changes in `end_step`
         self.joints = joints                # cone twist, slider (`rodeo.constraints.joint`)
         self.gears = gears                  # `rodeo.constraints.gear.GearSet`
         self.switches = switches            # `rodeo.constraints.switch.Switches`: successors of broken constraints
-        self.extra = [c for c in (constraints, joints, gears) if c is not None]
+        self.weld = weld                    # `rodeo.constraints.weld.WeldSet`: glue made on contact at a set time
+        self.extra = [c for c in (constraints, joints, gears, weld) if c is not None]
         self.animation = animation          # `rodeo.constraints.animation.AnimationSet`: bodies following keyed poses
         self.field = field                  # `rodeo.constraints.field.FieldSet`: bodies pulled toward moving targets
         self.terms = self.extra + [t for t in (animation, field) if t is not None]    # every added energy
@@ -166,6 +167,8 @@ class AbdProblem:
             self.field.update(q, self.params.dt)
         if self.switches is not None:
             self.counters["switched"] = self.counters.get("switched", 0) + self.switches.apply(q)
+        if self.weld is not None:
+            self.counters["welded"] = self.counters.get("welded", 0) + self.weld.weld(q, self.bodies, self.bridge, self.snapshot)
         return (q - self.q_start) / self.params.dt
 
     # ---------------------------------------------------------------- objective

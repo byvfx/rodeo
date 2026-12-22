@@ -6,13 +6,22 @@ no field before the first key). Its target is
     lift   each piece's own starting centre, raised by `height` + `jitter` × u (u in [0, 1)), moved sideways to a
            random point of a horizontal disc of radius `scatter`, and shifted by `offset`
     point  `centre` plus a random point of a ball of radius `spread`
+    scale  each piece's own starting centre scaled about `centre` by `scale` (a number or one per axis): below 1 the
+           whole crushes in and keeps its layout, above 1 it is drawn out
     off    no field (`drag` still applies)
+
+`wraps` (with lift or point): parts wound round a circle instead, each a dict with `part` (its name), `axis` (3,),
+`radius`, `angle` [degrees, where its middle goes], `along` [m along the axis from `centre`] and `pitch` [m along the
+axis per turn]: the pieces of a cut part (by `seed_names`, in the order of the numbers ending their names) go to points
+of the circle a segment's length apart, so the magnet bends the part into a band round `centre` (a part not cut goes
+to the point at `angle`).
 
 Each piece draws its random numbers from (seed, the CRC-32 of its name, the key's index), so a piece gets the same
 target whatever order the pieces come in, in RODEO and in Houdini.
 """
 from __future__ import annotations
 
+import re
 import zlib
 from dataclasses import dataclass
 
@@ -24,7 +33,7 @@ UP = 1  # y-up
 @dataclass
 class FieldKey:
     start: float                      # [s]
-    target: str = "off"               # off | lift | point
+    target: str = "off"               # off | lift | point | scale
     ramp: float = 0.0                 # [s]
     omega: float = 4.0                # [rad/s]: k = ω²
     max_accel: float = float("inf")   # [m/s²]
@@ -35,17 +44,29 @@ class FieldKey:
     offset: tuple = (0.0, 0.0, 0.0)   # lift [m]
     centre: tuple = (0.0, 0.0, 0.0)   # point [m]
     spread: float = 0.0               # point [m]
+    scale: tuple = (1.0, 1.0, 1.0)    # scale: one factor, or one per axis
+    wraps: tuple = ()                 # lift, point: parts wound round circles (see the module's docstring)
 
     def __post_init__(self):
         for name in ("start", "ramp", "omega", "max_accel", "drag", "height", "jitter", "scatter", "spread"):
             setattr(self, name, float(getattr(self, name)))         # YAML reads 1e3 as a string
         self.offset, self.centre = tuple(map(float, self.offset)), tuple(map(float, self.centre))
+        self.scale = tuple(float(x) for x in np.broadcast_to(np.asarray(self.scale, float), 3))
         if self.target is False:            # YAML 1.1 reads a bare `off` as false
             self.target = "off"
-        if self.target not in ("off", "lift", "point"):
-            raise ValueError(f"field key target {self.target!r}: off, lift or point")
+        if self.target not in ("off", "lift", "point", "scale"):
+            raise ValueError(f"field key target {self.target!r}: off, lift, point or scale")
         if self.ramp < 0 or self.omega < 0 or self.max_accel <= 0 or self.drag < 0:
             raise ValueError("field key: ramp, omega and drag must be ≥ 0 and max_accel > 0")
+        wraps = []
+        for w in self.wraps or ():
+            w = {"angle": 0.0, "along": 0.0, "pitch": 0.0, **w}
+            axis = np.asarray(w["axis"], float)
+            if np.linalg.norm(axis) == 0 or float(w["radius"]) <= 0 or self.target == "off":
+                raise ValueError(f"field key wrap {w}: a nonzero axis, a radius > 0, and a target other than off")
+            wraps.append({"part": str(w["part"]), "axis": tuple(axis / np.linalg.norm(axis)), "radius": float(w["radius"]),
+                          "angle": float(w["angle"]), "along": float(w["along"]), "pitch": float(w["pitch"])})
+        self.wraps = tuple(wraps)
 
 
 def keys_from(spec) -> list:
@@ -62,6 +83,8 @@ def target(key: FieldKey, index: int, name: str, start, seed: int = 0):
     """Target (3,) of the piece `name` whose centre starts at `start` (3,), for key number `index`; None for `off`."""
     if key.target == "off":
         return None
+    if key.target == "scale":
+        return np.asarray(key.centre) + np.asarray(key.scale) * (np.asarray(start, float) - np.asarray(key.centre))
     rng = np.random.default_rng([int(seed), zlib.crc32(str(name).encode()), int(index)])
     if key.target == "lift":
         u, r, a = rng.random(3)
@@ -75,10 +98,47 @@ def target(key: FieldKey, index: int, name: str, start, seed: int = 0):
     return np.asarray(key.centre) + key.spread * d
 
 
-def targets(keys, names, starts, seed: int = 0) -> list:
-    """One (N,3) array per key (None for `off`) for the pieces `names` starting at `starts` (N,3)."""
+def seed_names(names, group: str | None = None) -> list:
+    """The names the random numbers come from: each name with the regex `group` taken off its end (None: as they
+    are), so the pieces of one cut part ("Ledger_012_s0", "Ledger_012_s1" with group "_s\\d+$") share them: they
+    rise together and are pulled to the same point."""
+    if not group:
+        return [str(n) for n in names]
+    pattern = re.compile(f"(?:{group})$")
+    return [pattern.sub("", str(n)) for n in names]
+
+
+def wound(key, wrap, starts):
+    """Targets (n,3) on `wrap`'s circle for the n pieces of one part starting at `starts` (n,3), in segment order: a
+    segment's length (the mean distance of neighbouring starts) apart along the circle, the middle at `angle`."""
+    axis = np.asarray(wrap["axis"])
+    e1 = np.cross(axis, [0.0, 1.0, 0.0] if abs(axis[1]) < 0.9 else [1.0, 0.0, 0.0])
+    e1 /= np.linalg.norm(e1)
+    e2 = np.cross(axis, e1)
+    n = len(starts)
+    step = np.linalg.norm(np.diff(starts, axis=0), axis=1).mean() if n > 1 else 0.0
+    theta = np.radians(wrap["angle"]) + (np.arange(n) + 0.5 - n / 2) * step / wrap["radius"]
+    centre = np.asarray(key.centre) + wrap["along"] * axis
+    return (centre + wrap["radius"] * (np.cos(theta)[:, None] * e1 + np.sin(theta)[:, None] * e2)
+            + (wrap["pitch"] * theta / (2 * np.pi))[:, None] * axis)
+
+
+def targets(keys, names, starts, seed: int = 0, group: str | None = None) -> list:
+    """One (N,3) array per key (None for `off`) for the pieces `names` starting at `starts` (N,3); `group`: see
+    `seed_names` (the pieces of a cut part share their random numbers, and a wrap winds them in order)."""
+    starts = np.asarray(starts, float)
+    seeded = seed_names(names, group)
     out = []
     for i, key in enumerate(keys):
-        rows = [target(key, i, n, s, seed) for n, s in zip(names, np.asarray(starts, float))]
-        out.append(None if key.target == "off" else np.array(rows).reshape(-1, 3))
+        if key.target == "off":
+            out.append(None)
+            continue
+        rows = np.array([target(key, i, n, s, seed) for n, s in zip(seeded, starts)]).reshape(-1, 3)
+        for wrap in key.wraps:
+            mine = [j for j, n in enumerate(seeded) if n == wrap["part"]]
+            if not mine:
+                raise ValueError(f"field key wrap: no piece of {wrap['part']!r}")
+            order = sorted(mine, key=lambda j: int((re.findall(r"\d+", str(names[j])[len(wrap["part"]):]) or ["0"])[-1]))
+            rows[order] = wound(key, wrap, starts[order])
+        out.append(rows)
     return out
