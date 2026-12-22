@@ -17,7 +17,6 @@ from pathlib import Path
 
 import matplotlib
 import numpy as np
-import torch
 import yaml
 
 matplotlib.use("Agg")
@@ -104,7 +103,7 @@ def main():
         print(f"{name:32s} {row['status']:22s} rests={row.get('rests')} drift={row.get('top_drift_mm', float('nan')):9.1f} mm "
               f"drop={row.get('top_drop_mm', float('nan')):8.1f} mm rot={row.get('max_rotation_deg', float('nan')):6.1f} "
               f"speed={row.get('max_speed_last_0.5s', float('nan')):.4f} m/s", flush=True)
-    record = {"gpu": torch.cuda.get_device_name(0), "seed": base["seed"], "seconds": SECONDS, "mu": MU,
+    record = {"gpu": wp.get_device("cuda:0").name, "seed": base["seed"], "seconds": SECONDS, "mu": MU,
               "density": DENSITY, "box_m": 2 * HALF, "detection_gap_m": GAP, "newton": newton.__version__,
               "warp": wp.__version__, "rows": rows}
     (out / "metrics.json").write_text(json.dumps(record, indent=1))

@@ -24,7 +24,6 @@ from datetime import date
 from pathlib import Path
 
 import numpy as np
-import torch
 import yaml
 
 REPO = Path(__file__).resolve().parents[1]
@@ -100,8 +99,7 @@ def main():
             if (root / stage / "metrics.json").exists():
                 summarize(root / stage)
         return
-    torch.manual_seed(base["seed"])
-    np.random.seed(base["seed"])
+    E.seed_all(base["seed"])
     for stage in stages:
         grid = tune["stages"][stage]
         out = root / stage
@@ -111,9 +109,9 @@ def main():
                              "pass --out for a new directory, or delete that folder.")
         out.mkdir(parents=True, exist_ok=True)
         mpath = out / "metrics.json"
-        record = {"rows": [], "stage": stage, "grid": grid, "gpu": torch.cuda.get_device_name(0),
+        record = {"rows": [], "stage": stage, "grid": grid, "gpu": E.gpu_name(),
                   "seed": base["seed"], "density": base["density"], "seconds": tune["seconds"],
-                  "newton": newton.__version__, "warp": wp.__version__, "torch": torch.__version__}
+                  **E.versions()}
         for scene in grid["scenes"]:
             for vname, variant in grid["variants"].items():
                 variant = variant or {}
