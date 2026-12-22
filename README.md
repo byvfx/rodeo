@@ -210,7 +210,8 @@ tools/wsl/nn_py.sh experiments/phase1_avbd_tune.py --stage final --timing
 tools/wsl/nn_py.sh experiments/phase1_avbd_minimal_stack.py  # AVBD on a stack written against Newton only
 ```
 
-The AVBD rerun on Newton 1.9 has its own environment (no torch, no NeDORigid):
+The AVBD rerun on Newton 1.9 has its own environment (no torch, no NeDORigid). Its runs are saved as npz, but the
+renderer needs torch: make the videos afterwards in the main environment with `rodeo.io.render.render_npz`.
 
 ```bash
 tools/wsl/setup_newton19.sh
