@@ -1,5 +1,567 @@
 {
  "crunch": {
+  "rodeo": {
+   "status": "complete",
+   "steps_done": 780,
+   "ms_per_step_mean": 9565.811744021126,
+   "ms_per_step_median": 4974.553211999591,
+   "iterations_mean": 66.23846153846154,
+   "iterations_max": 285,
+   "steps_not_converged": 0,
+   "residual_rel_median": 2.2399323237701427e-06,
+   "residual_rel_max": 4.3333829509790196e-05,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 1.8486117571410408,
+   "orth_max": 0.01728328210442508,
+   "orth_final": 0.008053188102169768,
+   "creep_speed_max_last_0.5s": 0.02722490453696115,
+   "effective_fps": 0.05226947941062217,
+   "pieces": 423,
+   "triangles": 48428,
+   "constraints": 838,
+   "constraints_ignored": {},
+   "broken": 401,
+   "switched": 170,
+   "welded": 876,
+   "broken_per_frame": [
+    0,
+    0,
+    20,
+    26,
+    26,
+    26,
+    26,
+    26,
+    26,
+    26,
+    26,
+    26,
+    26,
+    26,
+    26,
+    26,
+    26,
+    26,
+    26,
+    26,
+    26,
+    26,
+    52,
+    108,
+    155,
+    202,
+    246,
+    265,
+    272,
+    278,
+    280,
+    283,
+    286,
+    287,
+    289,
+    289,
+    295,
+    295,
+    298,
+    300,
+    302,
+    304,
+    305,
+    306,
+    308,
+    308,
+    308,
+    308,
+    308,
+    308,
+    313,
+    317,
+    317,
+    324,
+    326,
+    328,
+    328,
+    329,
+    330,
+    330,
+    330,
+    332,
+    332,
+    333,
+    333,
+    333,
+    334,
+    335,
+    335,
+    335,
+    335,
+    335,
+    335,
+    337,
+    337,
+    337,
+    342,
+    352,
+    362,
+    373,
+    384,
+    386,
+    392,
+    395,
+    397,
+    398,
+    398,
+    399,
+    399,
+    399,
+    399,
+    399,
+    399,
+    399,
+    399,
+    399,
+    399,
+    399,
+    399,
+    399,
+    399,
+    399,
+    399,
+    399,
+    399,
+    399,
+    399,
+    399,
+    399,
+    399,
+    399,
+    399,
+    399,
+    399,
+    399,
+    399,
+    399,
+    399,
+    399,
+    400,
+    401,
+    401,
+    401,
+    401,
+    401,
+    401,
+    401,
+    401,
+    401,
+    401,
+    401,
+    401,
+    401,
+    401,
+    401,
+    401,
+    401,
+    401,
+    401,
+    401,
+    401,
+    401,
+    401,
+    401,
+    401,
+    401,
+    401,
+    401,
+    401,
+    401,
+    401,
+    401,
+    401,
+    401,
+    401,
+    401,
+    401
+   ],
+   "dt": 0.008333333333333333,
+   "steps": 780,
+   "substeps": 5,
+   "solver": "cg",
+   "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU",
+   "seed": 0,
+   "deterministic": false,
+   "settings": {
+    "name": "phase4_scaffolding_crunch",
+    "seed": 0,
+    "fps": 120,
+    "frames": 156,
+    "gravity": 9.81,
+    "kappa": "1.0e8",
+    "contact": {
+     "radius": 0.002,
+     "stiffness": 696699231.9663032,
+     "friction": 0.5,
+     "query_radius": 0.01,
+     "dat_gamma": 0.85,
+     "ee_mollifier": 0.001
+    },
+    "contact_ceiling": 100.0,
+    "lagged_friction": true,
+    "ground": 0.0,
+    "inset": 0.0025,
+    "glued_contact": false,
+    "max_edge": 0.4,
+    "glue": {
+     "stiffness_per_area": "2.0e8",
+     "strength_per_area": "1.5e5"
+    },
+    "houdini_glue": false,
+    "solver": "cg",
+    "solvers": {
+     "newton": {
+      "kind": "newton",
+      "max_iters": 300,
+      "rel_tol": 1e-06
+     },
+     "cg": {
+      "kind": "block",
+      "inner": "cg",
+      "cg_iters": 100,
+      "cg_tol": 0.01,
+      "max_iters": 300,
+      "rel_tol": 1e-06,
+      "secant_friction": "auto"
+     },
+     "hybrid": {
+      "kind": "hybrid",
+      "weights": "results/2026-12-13_phase3_body_gnn/glue5/weights.pt",
+      "scale_by": "island",
+      "network_iters": 20,
+      "inner": "cg",
+      "cg_iters": 30,
+      "cg_tol": 0.01,
+      "max_iters": 10,
+      "rel_tol": 1e-06
+     }
+    },
+    "weld": {
+     "at": 4.7,
+     "area": 0.01,
+     "bullet_reach": 0.02,
+     "bullet_points_per_area": 400.0,
+     "bullet_strength": -1.0
+    },
+    "field": {
+     "keys": [
+      {
+       "start": 0.4,
+       "target": "scale",
+       "scale": 1.06,
+       "centre": [
+        3.85,
+        1.1,
+        -0.55
+       ],
+       "ramp": 0.35,
+       "omega": 2.5,
+       "max_accel": 6.0,
+       "drag": 2.0
+      },
+      {
+       "start": 0.8,
+       "target": "scale",
+       "scale": [
+        0.72,
+        0.72,
+        0.9
+       ],
+       "centre": [
+        3.85,
+        1.1,
+        -0.55
+       ],
+       "ramp": 0.12,
+       "omega": 6.0,
+       "max_accel": 45.0,
+       "drag": 3.0
+      },
+      {
+       "start": 1.5,
+       "target": "scale",
+       "scale": [
+        0.82,
+        0.82,
+        0.95
+       ],
+       "centre": [
+        3.85,
+        1.1,
+        -0.55
+       ],
+       "ramp": 0.35,
+       "omega": 2.5,
+       "max_accel": 8.0,
+       "drag": 2.0
+      },
+      {
+       "start": 1.9,
+       "target": "scale",
+       "scale": [
+        0.42,
+        0.42,
+        0.8
+       ],
+       "centre": [
+        3.85,
+        1.1,
+        -0.55
+       ],
+       "ramp": 0.12,
+       "omega": 6.0,
+       "max_accel": 50.0,
+       "drag": 3.0
+      },
+      {
+       "start": 2.6,
+       "target": "scale",
+       "scale": [
+        0.55,
+        0.55,
+        0.85
+       ],
+       "centre": [
+        3.85,
+        1.1,
+        -0.55
+       ],
+       "ramp": 0.35,
+       "omega": 2.5,
+       "max_accel": 8.0,
+       "drag": 2.0
+      },
+      {
+       "start": 3.0,
+       "target": "point",
+       "centre": [
+        3.85,
+        1.4,
+        -0.55
+       ],
+       "spread": 0.8,
+       "ramp": 0.15,
+       "omega": 6.0,
+       "max_accel": 55.0,
+       "drag": 3.0
+      },
+      {
+       "start": 3.5,
+       "target": "point",
+       "centre": [
+        3.85,
+        1.4,
+        -0.55
+       ],
+       "spread": 0.8,
+       "ramp": 0.4,
+       "omega": 5.0,
+       "max_accel": 40.0,
+       "drag": 3.0,
+       "wraps": [
+        {
+         "part": "Ledger_007",
+         "axis": [
+          0,
+          1,
+          0
+         ],
+         "radius": 1.05,
+         "along": -0.25,
+         "angle": 0
+        },
+        {
+         "part": "Ledger_004",
+         "axis": [
+          0,
+          1,
+          0
+         ],
+         "radius": 1.05,
+         "along": -0.25,
+         "angle": 170
+        },
+        {
+         "part": "Ledger_019",
+         "axis": [
+          0,
+          1,
+          0
+         ],
+         "radius": 1.05,
+         "along": 0.25,
+         "angle": 90
+        },
+        {
+         "part": "Ledger_022",
+         "axis": [
+          0,
+          1,
+          0
+         ],
+         "radius": 1.05,
+         "along": 0.25,
+         "angle": 260
+        },
+        {
+         "part": "Ledger_010",
+         "axis": [
+          1,
+          0,
+          0
+         ],
+         "radius": 1.1,
+         "angle": 0
+        },
+        {
+         "part": "Ledger_013",
+         "axis": [
+          1,
+          0,
+          0
+         ],
+         "radius": 1.1,
+         "angle": 170
+        },
+        {
+         "part": "Ledger_016",
+         "axis": [
+          0,
+          0,
+          1
+         ],
+         "radius": 1.15,
+         "angle": 90
+        },
+        {
+         "part": "Ledger_001",
+         "axis": [
+          0,
+          0,
+          1
+         ],
+         "radius": 1.15,
+         "angle": 260
+        }
+       ]
+      },
+      {
+       "start": 4.3,
+       "target": "point",
+       "centre": [
+        3.85,
+        1.4,
+        -0.55
+       ],
+       "spread": 0.7,
+       "ramp": 0.3,
+       "omega": 6.0,
+       "max_accel": 50.0,
+       "drag": 3.0,
+       "wraps": [
+        {
+         "part": "Ledger_007",
+         "axis": [
+          0,
+          1,
+          0
+         ],
+         "radius": 0.9,
+         "along": -0.25,
+         "angle": 0
+        },
+        {
+         "part": "Ledger_004",
+         "axis": [
+          0,
+          1,
+          0
+         ],
+         "radius": 0.9,
+         "along": -0.25,
+         "angle": 170
+        },
+        {
+         "part": "Ledger_019",
+         "axis": [
+          0,
+          1,
+          0
+         ],
+         "radius": 0.9,
+         "along": 0.25,
+         "angle": 90
+        },
+        {
+         "part": "Ledger_022",
+         "axis": [
+          0,
+          1,
+          0
+         ],
+         "radius": 0.9,
+         "along": 0.25,
+         "angle": 260
+        },
+        {
+         "part": "Ledger_010",
+         "axis": [
+          1,
+          0,
+          0
+         ],
+         "radius": 0.95,
+         "angle": 0
+        },
+        {
+         "part": "Ledger_013",
+         "axis": [
+          1,
+          0,
+          0
+         ],
+         "radius": 0.95,
+         "angle": 170
+        },
+        {
+         "part": "Ledger_016",
+         "axis": [
+          0,
+          0,
+          1
+         ],
+         "radius": 1.0,
+         "angle": 90
+        },
+        {
+         "part": "Ledger_001",
+         "axis": [
+          0,
+          0,
+          1
+         ],
+         "radius": 1.0,
+         "angle": 260
+        }
+       ]
+      },
+      {
+       "start": 4.8,
+       "target": "off"
+      }
+     ],
+     "seed": 0,
+     "group": "_s\\d+"
+    }
+   }
+  },
   "bullet": {
    "solver": "bullet",
    "start_frame": 1,

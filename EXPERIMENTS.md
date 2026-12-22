@@ -1863,3 +1863,16 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   at `at` and a second solver from it. With the weld at 4.7 s (730 bonds at frame 114) and the ball at 1.4 m (spread
   0.8), the bundle keeps its shape after the field goes off at 4.8 s; still a mound rather than a round ball (straight
   2.5 m planks). Bullet 89 s. RODEO not run yet: packed most of the shot, it would take about a day on the laptop.
+
+## 2026-12-22 · Phase 4 · The crunch shot in RODEO, against Bullet
+- `configs/phase4_scaffolding_crunch.yaml` (423 bodies, 48,428 triangles, 838 joints; dt 1/120, 5 steps a frame, CG
+  solver), laptop RTX 4000 Ada: 780 steps at 9.6 s, 2.1 h (not the day the entry above guessed), 0 not converged, no
+  overlap; 401 joints broken, 876 weld bonds at 4.7 s. Bullet: 322 broken, 730 welded, 90 s. Both bundles keep their
+  shape after the field goes off; RODEO's is bulkier, with the stair flights and planks standing out of it.
+- Before it ran: the weld broke the CG solver's glued-pair clusters until it welded (fixed, ad69d9c); then the scaffold
+  fell before the first beat: 1.0e4 Pa broke 398 joints in 0.5 s, and the wound ledgers fell 0.5 m because their end
+  joints were sized by a 0.2 m segment's volume. Joints between cut parts now keep the uncut pair's area, glue 1.5e5 Pa,
+  wrapped joints 15 × (b081ed3): nothing moves more than 5 cm before the first wind-up (Bullet: 24 loose pieces).
+- Correction to the entry above: with the ball at 1.4 m and the bands at 0.9–1.15 m, the bands hardly wind in either
+  solver: total turn along a wrapped ledger 15–61° in Bullet, 15–39° in RODEO (the 120–155° were the lower ball). The
+  weld, not the bands, keeps the bundle's shape.
