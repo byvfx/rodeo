@@ -1876,3 +1876,32 @@ per cell; a range is given where they differ, and collapses differ in detail bet
 - Correction to the entry above: with the ball at 1.4 m and the bands at 0.9–1.15 m, the bands hardly wind in either
   solver: total turn along a wrapped ledger 15–61° in Bullet, 15–39° in RODEO (the 120–155° were the lower ball). The
   weld, not the bands, keeps the bundle's shape.
+
+## 2026-12-22 · Phase 4 · Belts that wind: glue released into Soft at a set time (Bullet; RODEO run pending)
+- `configs/phase4_scaffolding_crunch_bands.yaml` (the crunch results kept): twelve ledgers, three from each of four
+  levels, wound as four horizontal belts round the heap's outline. Alone in the field (`configs/phase4_scaffolding_belts_alone.yaml`,
+  `keep` only their segments) neither solver bent them: Bullet moves glued pieces as one and breaks glue only by hits;
+  RODEO's glue at 15 × never gave. Soft from the start bent them alone but sagged 13 cm standing in the full shot: the
+  field pulls a ledger only about twice as hard as its own weight, so no strength separates the two.
+- `release` (`rodeo/constraints/switch.Release`, tests/test_switch.py; Bullet: a solver stage that hands the glue to
+  its successor): the belts stay glued until 3.0 s, then their Soft joints take over. Bullet, laptop CPU, by Soft
+  angular stiffness: 20 Hz crumples (turns 160–390° of 104–119°), 60 Hz / 1.5° adopted (52–210°, most 64–134°), 80 Hz
+  bends too little (16–109°). Alone with the release at 0.05 s: RODEO 43–66° of 102–117°, Bullet 7–29°.
+  Every try is under the results folder's variants/, with its config.
+- Correction (all earlier Bullet runs with Soft joints: magneto_bend, crunch, the first belts): the hip wrote Houdini's
+  `enableangular`, `enableplasticity` and `enableangularplasticity` as floats, which Bullet ignores, so those Soft joints
+  had no angular spring and no plasticity; they are integers now (f166350). RODEO reads them either way.
+
+## 2026-12-22 · Phase 4 · The villain shot: a comic-book villain deforms the scaffold (Bullet so far)
+- `configs/phase4_scaffolding_villain.yaml` (the user: strong outer joints, the inner ones bend, it implodes a bit with
+  good anticipation, then falls over). Joints between parts strong; at 0.45 s every joint inside a cut tube turns Soft
+  (`release` with `within`). Beats as gestures: two shudders, a strain, a clench that squeezes and wrings (`scale` with
+  new `twist`, degrees per m along an axis), a flick that leans it 25° over its front edge (new `turn`), let go at 3.8 s
+  (tests/test_field.py). Whole planks keep the decks' length, so only the bottom level gives: it sinks, then falls.
+- `configs/phase4_scaffolding_villain_crumple.yaml` (the user's sketch: diagonals kink, the middle pushed in, the ends
+  curl; more segments, weaker planks that fracture): tubes cut about twice as fine (750 bodies, 907 joints), planks
+  cut under `bend.fracture` (glue with no successor), `weak_joints` on planks, `release` as a list (tubes Soft at 0.45 s,
+  planks snap at 2.1 and 2.45 s), the wring about the long axis. Bullet 280–310 s, laptop CPU. 10 Hz tubes wobbled at
+  the first shudder and planks below 60 N·s broke before the clench; adopted 35 Hz, plank glue 200 / 80 N·s, a gentler
+  squeeze: it crumples inward and wrung, then goes down into a tangle with loose boards. Tries under variants/.
+- A release first also removed Bullet joints that had already turned Soft; releases act on glue only, as in RODEO.
