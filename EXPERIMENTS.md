@@ -1905,3 +1905,11 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   the first shudder and planks below 60 N·s broke before the clench; adopted 35 Hz, plank glue 200 / 80 N·s, a gentler
   squeeze: it crumples inward and wrung, then goes down into a tangle with loose boards. Tries under variants/.
 - A release first also removed Bullet joints that had already turned Soft; releases act on glue only, as in RODEO.
+
+## 2026-12-22 · Phase 4 · The belts crunch in RODEO, against Bullet
+- `configs/phase4_scaffolding_crunch_bands.yaml` (459 bodies, 910 joints; dt 1/120, CG solver), laptop RTX 4000 Ada:
+  780 steps, 0 not converged, no overlap; 398 joints broken, 132 released at 3.0 s, 294 handed to Soft, 982 weld bonds.
+  11.5 s a step, slowed by Bullet runs sharing the CPU (the crunch without belts: 9.6 s). Bullet: 322 broken, 857 welded, 119 s.
+- Turn along a belt ledger at the tightening key (4.3 s), against 102–119°: Bullet 52–210°, RODEO 188–351°. RODEO's
+  belts curl into rings round the bundle and over-bend into zigzags; the same 60 Hz Soft is softer in RODEO than in
+  Bullet. Close-ups with the belts in red: crunch/*_belts_closeup.mp4 and crunch/view_rodeo_f*.png.
