@@ -1,0 +1,13 @@
+RODEO
+Copyright (c) 2026 Brandon Young. Released under the MIT License (see LICENSE).
+
+This project builds on NeDO, the Neural Deformable Optimizer
+(https://zhoujingyu.com/nedo/, https://github.com/zhojyu/nedo), which is licensed under the
+Apache License, Version 2.0. NeDO is included unmodified as a git submodule in third_party/nedo,
+with its own LICENSE. RODEO calls NeDO's collision detection, truncation (DAT) and contact energy,
+and rodeo/contact/ re-evaluates NeDO's contact and friction formulas in float64 for affine bodies;
+those parts are derived from NeDO and remain subject to the Apache License, Version 2.0, which is
+available at http://www.apache.org/licenses/LICENSE-2.0.
+
+The comparisons use NVIDIA Warp and Newton (Apache 2.0) and SideFX Houdini's Bullet solver; none
+of their code is included here.
