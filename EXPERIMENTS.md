@@ -1928,3 +1928,15 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   path is gone in 1.9 (`rigid_contact_hard` refused), recorded as an error.
 - So the 2026-12-11 conclusion holds for Newton 1.8 only: on 1.9 AVBD keeps a 20-stack up, cheaply, but still no
   fast baseline brings it to rest; our projected Newton reference does.
+
+## 2026-12-22 · Phase 4 · The crunch's Bullet half again, with Soft joints that work
+- The crunch's Bullet run (2026-12-22, 89.8 s) predates f166350: its Soft joints had no angular spring or plasticity
+  (the `enable*` flags were floats; see the correction above). Rerun, Bullet only, same config and hip build
+  (`configs/phase4_scaffolding_crunch.yaml`, `--no-rodeo`), laptop CPU while the test suite ran on the same machine:
+  156 frames in 113.2 s, 322 joints broken (as before), 875 welded at frame 114 (was 730). RODEO's run is reused for
+  the side by side. Output `results/2026-12-22_phase4_scaffolding_crunch_bullet_fixed/`.
+- With bending joints that hold, Bullet's bundle ends tighter and taller: the tubes no longer splay out as loose sticks
+  (frame 156 against the old run's). The four wrapped ledgers measured by the same script end within 0.65–0.83 m of
+  the ball's centre (was 0.68–1.52 m) and sweep 41–144° round it (was 118–185°): pulled in, not wound further.
+- So the README's crunch comparison now uses this run. Other Bullet runs with Soft joints before f166350 (the bend
+  shot, the first belts) were not rerun; their entries carry the correction above.
