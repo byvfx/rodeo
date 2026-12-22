@@ -228,6 +228,7 @@ From Windows, prefix with `wsl -d Ubuntu -- bash /mnt/c/<checkout>/`.
 - [IDEAS.md](IDEAS.md): parked ideas.
 - [tools/houdini/README.md](tools/houdini/README.md): the Houdini node, its inputs and parameters, and loading a rollout.
 - [tools/dcc/README.md](tools/dcc/README.md): rollouts in Houdini, Blender and Godot, and what to watch for.
+- [tools/site/README.md](tools/site/README.md): the docs site with every shot, result and lab entry.
 
 ## References
 

@@ -1,0 +1,107 @@
+# What the front page and the Shots page show. Every fact here comes from the results folder named with it
+# (its summary.md) or from README.md; the build links each shot to its results page.
+hero:
+  video: results/2026-12-22_phase4_scaffolding_crunch_bullet_fixed/crunch/crunch.mp4
+  caption: >-
+    The crunch shot: a 423-part scaffold crushed into a ball in beats, then welded where it touches.
+    Bullet on the left, RODEO on the right.
+
+stats:
+  - value: "0 mm"
+    label: overlap between solved shapes, on every scene measured
+  - value: "1,000"
+    label: convex hulls in one pile, every step converged
+  - value: "2–300×"
+    label: slower than Houdini's Bullet, depending on the scene. Not a speed play.
+
+shots:
+  - title: The crunch
+    result: 2026-12-22_phase4_scaffolding_crunch_bullet_fixed
+    video: results/2026-12-22_phase4_scaffolding_crunch_bullet_fixed/crunch/crunch.mp4
+    text: >-
+      A force field crushes the scaffold where it stands, beat by beat, with anticipation before each squeeze.
+      At 4.7 s everything touching is welded, so the bundle keeps its shape when the field lets go.
+    facts:
+      - 423 bodies, 838 joints
+      - "RODEO: 780 steps, 9.6 s a step, 2.1 h on the laptop GPU; 0 steps unconverged, 0 mm overlap"
+      - "Bullet: 113 s on the CPU"
+  - title: Belts
+    result: 2026-12-22_phase4_scaffolding_crunch_bands
+    video: results/2026-12-22_phase4_scaffolding_crunch_bands/crunch/crunch.mp4
+    text: >-
+      Twelve ledgers released into plastic joints at 3 s and wound round the heap as belts. RODEO's curl into rings
+      and over-bend; Bullet's wind less. Eight tuning runs are kept as variants.
+    facts:
+      - 459 bodies, 910 joints
+      - "RODEO: 11.5 s a step, 0 steps unconverged"
+      - "Bullet: 119 s"
+  - title: Scaffolding collapses
+    result: 2026-12-21_phase4_scaffolding_breaking
+    video: results/2026-12-21_phase4_scaffolding_breaking/kick/kick.mp4
+    text: >-
+      A 165-part glued scaffold: base jacks kicked out, a heavy block dropped on the top deck, the front row of standards
+      snapped. Both solvers use the same simplified contact shapes.
+    facts:
+      - 165 parts, about 320 glue joints
+      - "RODEO: 4.2–7.0 s a step, 0 mm overlap, at most 2 steps unconverged"
+      - "Bullet: 16–19 s a shot"
+  - title: Magneto
+    result: 2026-12-21_phase4_scaffolding_magneto
+    video: results/2026-12-21_phase4_scaffolding_magneto/magneto/magneto.mp4
+    text: >-
+      A keyed force field tears the scaffold apart, lifts the parts, pulls them into a mass and drops it.
+    facts:
+      - 165 parts, all 322 joints broken in both solvers
+      - "RODEO: 8.8 s a step, 7 steps unconverged"
+      - "Bullet: 38 s"
+  - title: Large piles
+    result: 2026-12-21_phase4_large_piles
+    video: results/2026-12-21_phase4_large_piles/pile1000.mp4
+    text: >-
+      1,000 convex hulls dropped into a pile. RODEO's conjugate-gradient solver keeps every piece apart; Bullet trades
+      speed against overlap.
+    facts:
+      - "RODEO: 305 s, no overlap, nothing thrown"
+      - "Bullet default: 5.4 s, up to 21 mm overlap"
+      - "Bullet best: 190 s, up to 2.5 mm overlap, 3 pieces thrown"
+  - title: Hard contacts
+    result: 2026-12-19_phase4_hard_contacts
+    video: results/2026-12-19_phase4_hard_contacts/stack.mp4
+    text: >-
+      A 20-box stack, a 585 kg block on rubble and a chain: the scenes that break fast solvers. Bullet at its defaults
+      fails all three; set up for each scene it holds them, faster than RODEO.
+    facts:
+      - "Stack: RODEO 82 s, stands, 0 mm overlap"
+      - "Bullet default: falls; Bullet best: 10.8 s, stands"
+      - RODEO is 2 to 8 times slower on these scenes
+  - title: The tube at the post
+    result: 2026-12-21_phase4_tube_post
+    video: results/2026-12-21_phase4_tube_post/tube_post.mp4
+    text: >-
+      A glued concrete tube rolls down a slope into a post. It first stopped dead at the post: a solver failure, since
+      fixed. Now it rolls on, as in Bullet.
+    facts:
+      - 40 pieces, 114 glue joints, 8 m/s down a 30° slope
+  - title: Bending metal
+    result: 2026-12-21_phase4_bending
+    video: results/2026-12-21_phase4_bending/tube195/tube195.mp4
+    text: >-
+      A steel tube cut into segments whose glue turns into plastic Soft joints, so it bends on impact and stays bent.
+    facts:
+      - From a production Houdini file, against that file's own Bullet setup
+  - title: The villain (Bullet only)
+    result: 2026-12-22_phase4_scaffolding_villain_crumple
+    video: results/2026-12-22_phase4_scaffolding_villain_crumple/villain/villain.mp4
+    text: >-
+      A comic-book villain wrings and crumples the scaffold with gestures: tubes that bend inside strong joints, planks
+      that snap. Not yet run in RODEO.
+    facts:
+      - Bullet, 278 s
+
+network:
+  - video: results/2026-12-12_phase2_gate/pile500_gate.mp4
+    caption: The Phase 2 gate on a 500-piece pile
+  - video: results/2026-12-12_phase2_gate/pile50_gate.mp4
+    caption: The gate on a 50-piece pile
+  - video: results/2026-12-10_phase0_tet_probe/stack20_E1e6_it30/rollout.mp4
+    caption: "Phase 0: NeDO unchanged on stiff tetrahedra. The 20-stack never holds."
