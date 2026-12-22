@@ -17,7 +17,7 @@
     "ground_friction": 0.5
    },
    "broken": 0,
-   "hip": "C:\\Users\\brand\\AppData\\Local\\Temp\\claude\\s\\084581528197\\scratchpad\\alone_int\\belts\\scaffolding.hip",
+   "hip": "scaffolding.hip (built by experiments/phase4_scaffolding.py from the config; not kept)",
    "scene": {
     "pieces": 144,
     "triangles": 8016,

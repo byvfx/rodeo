@@ -17,7 +17,7 @@
    ],
    "broken": 118,
    "houdini": "21.0.671",
-   "hip": "C:\\Users\\brand\\AppData\\Local\\Temp\\claude\\s\\084581528197\\scratchpad\\crumple_bg\\villain\\scaffolding.hip",
+   "hip": "scaffolding.hip (built by experiments/phase4_scaffolding.py from the config; not kept)",
    "scene": {
     "pieces": 750,
     "triangles": 41932,

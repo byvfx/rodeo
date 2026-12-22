@@ -7,7 +7,7 @@
   "static": 1,
   "max_concavity": 0.005
  },
- "hip": "Z:\\_houdiniFiles\\RBD_19_5_bending_Metal.hip",
+ "hip": "RBD_19_5_bending_Metal.hip (a production hip, not distributed)",
  "node": "/obj/tube1/rbdbulletsolver1",
  "rodeo": {
   "status": "complete",
@@ -171,7 +171,7 @@
  },
  "bullet": {
   "solver": "bullet",
-  "hip": "Z:\\_houdiniFiles\\RBD_19_5_bending_Metal.hip",
+  "hip": "RBD_19_5_bending_Metal.hip (a production hip, not distributed)",
   "node": "/obj/tube1/rbdbulletsolver1",
   "start_frame": 2,
   "frames": 72,
