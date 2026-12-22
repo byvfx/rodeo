@@ -1799,3 +1799,26 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   most joints whole. Hit: Bullet's whole scaffold comes apart into a floor-wide heap; in RODEO the block punches down through the decks
   of one bay to the ground and the frame stays up. Snap: one standard is redundant in this bracing; neither collapses.
 - The free stair (no joints) slides down flat in Bullet by frame 24 and stays leaning in RODEO.
+
+## 2026-12-21 · Phase 4 · Scaffolding collapses with weaker joints: the whole front row snapped, and the failures on the way
+- `configs/phase4_scaffolding_breaking.yaml` → `results/2026-12-21_phase4_scaffolding_breaking/`; same scaffold, shapes and Bullet
+  setup as the entry above. The user asked for RODEO to break more. In that run's still shot no joint stretched past 0.24 mm except
+  the eight base jacks (2.6 mm), while the glue gave at 5 mm (strength / stiffness). Now 0.15 MPa (gives at 0.75 mm), base jacks and
+  side brackets 8× (`joint_strength`, by name prefix); snap cuts all four front bottom standards at 1 m and knocks out their stubs
+  (`free_lower`: the stubs keep no joints, 1.5 m/s outward). Laptop RTX 4000 Ada for RODEO; Bullet on the laptop CPU.
+  | shot | RODEO broken | ms/step | iterations | not converged | Bullet broken | Bullet s |
+  |---|---|---|---|---|---|---|
+  | still | 0 / 322 | 547 | 7.4 | 0 | 1 | 6.4 |
+  | snap | 272 / 308 | 4540 | 46.3 | 2 | 158 | 16.0 |
+  | kick | 286 / 318 | 4249 | 45.2 | 1 | 207 | 15.9 |
+  | hit | 275 / 322 | 7004 | 70.3 | 2 | 227 | 19.3 |
+  0.00 mm overlap in all four. RODEO took 45 / 42 / 70 min of GPU for snap / kick / hit (5 s of shot each).
+- All three now come down in RODEO, and it breaks more than Bullet in each. The scaffold comes apart as it falls and folds down into a
+  compact heap near where it stood; Bullet's stays in larger frames that tip over and throws planks and tubes farther. In hit RODEO's
+  block reaches the ground by frame 24, Bullet's is still near the top deck.
+- Cost: a collapse is 8–13 times slower per step than standing (45–70 iterations against 7, once hundreds of loose parts touch); most of it
+  in the first 2 s, while the parts are falling into each other.
+- Failures kept: `brackets_fall/` (0.15 MPa with no bracket factor): the side brackets and their planks drop off under their own weight
+  in the still shot (45 broken, 2543 ms/step, 2 unconverged, 6.7 mm overlap at most). `snap_resting/` (no `free_lower`): the cut
+  halves rest on each other through contact and nothing happens in either solver (RODEO 0 broken, Bullet 3).
+- `tools/houdini/solve_scene.py` now prints the broken count with each frame (`frame 24/120 (5 broken)`, still read by the node).

@@ -2,8 +2,9 @@
 
     hython experiments/phase4_scaffolding_hip.py <prep.npz> <shot.json> <out_dir>
 
-prep.npz: the pieces and glue as experiments/phase4_scaffolding.py prepared them. A snapping standard (shot.json `snap`)
-is clipped at `height` into <name>_lo, which gets `velocity`, and <name>_hi; its bonds go to the half they sit on.
+prep.npz: the pieces and glue as experiments/phase4_scaffolding.py prepared them. Snapping standards (shot.json `snap`)
+are each clipped at `height` into <name>_lo, which gets `velocity`, and <name>_hi; their bonds go to the half they sit on
+(`free_lower`: the lower half loses its bonds).
 Writes <out_dir>/scaffolding.hip (pieces and glue as files beside it, an RBD Bullet Solver with the shot's settings;
 Bullet collides with RODEO's contact shapes, one convex hull per connected part),
 scene_pieces.npz (the pieces as they are), scene.npz (RODEO's: each piece's contact shape from prep.npz `proxy_*`, with
@@ -138,7 +139,7 @@ def main():
             mine = point_piece == i
             index = np.cumsum(mine) - 1
             geo = piece_geometry(points[mine], index[triangles[mine[triangles[:, 0]]]], n)
-            if snap and n == snap["piece"]:
+            if snap and n in snap["pieces"]:
                 for half in snapped(geo, n, snap["height"]):
                     flat.merge(half)
                 continue
@@ -147,10 +148,10 @@ def main():
     flat = flat_geometry(prep["points"], prep["triangles"], prep["point_piece"])
     contact = flat_geometry(prep["proxy_points"], prep["proxy_triangles"], prep["proxy_point_piece"])
     density_rodeo = list(prep["density_rodeo"])
-    if snap:
-        i = names.index(snap["piece"])
-        names[i] = snap["piece"] + "_lo"
-        names.append(snap["piece"] + "_hi")
+    for piece in (snap["pieces"] if snap else ()):
+        i = names.index(piece)
+        names[i] = piece + "_lo"
+        names.append(piece + "_hi")
         density.append(density[i])
         density_rodeo.append(density_rodeo[i])
         active.append(1)
@@ -161,6 +162,9 @@ def main():
             if cpoint[k][1] > snap["height"]:
                 a[k] = hi if a[k] == i else a[k]
                 b[k] = hi if b[k] == i else b[k]
+        if snap.get("free_lower"):             # the stub is knocked out: none of its joints hold it
+            keep = [k for k in range(len(a)) if i not in (a[k], b[k])]
+            a, b, cpoint = [a[k] for k in keep], [b[k] for k in keep], cpoint[keep]
     pieces = packed(flat, names, density, v, active, settings["friction"])
     # Bullet collides with RODEO's contact shapes, one convex hull per connected part, at RODEO's masses
     bullet = settings["bullet"]
@@ -188,7 +192,13 @@ def main():
     info = rodeo_scene.export(pieces, glue, out / "scene_pieces.npz", fps=hou.fps())
     with np.load(out / "scene_pieces.npz", allow_pickle=False) as f:
         plain = {k: f[k] for k in f.files}
-    plain["c_strength"] = np.full(len(plain["c_a"]), np.nan)
+    # glue strength factor per joint (RODEO's force glue): the largest factor whose name prefix one of its two parts
+    # has, else 1
+    factors = settings.get("joint_strength", {})
+    def factor(n):
+        return max([f for prefix, f in factors.items() if n.startswith(prefix)], default=1.0)
+    order = [str(n) for n in plain["names"]]
+    plain["c_strength"] = np.array([max(factor(order[i]), factor(order[j])) for i, j in zip(plain["c_a"], plain["c_b"])], float)
     np.savez_compressed(out / "scene_pieces.npz", **plain)
     rodeo = swap_surfaces(plain, rodeo_scene.gather_pieces(contact))
     order = [str(n) for n in plain["names"]]

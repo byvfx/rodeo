@@ -177,7 +177,7 @@ def main(argv=None):
     def on_step(step, q, log):
         if (step + 1) % substeps == 0:
             broken_per_frame.append(int(problem.counters.get("broken", 0)))
-            print(f"frame {(step + 1) // substeps}/{cfg['frames']}", flush=True)
+            print(f"frame {(step + 1) // substeps}/{cfg['frames']} ({broken_per_frame[-1]} broken)", flush=True)
 
     out = simulate(problem, q0, steps, solve, v0=v0, keep_logs_every=0, on_step=on_step, stop_if=stop_if, **kw)
     names = [str(n) for n in scene["names"]]

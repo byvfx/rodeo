@@ -161,8 +161,10 @@ def shot_scene(base, spec):
     if "snap" in spec:
         snap = spec["snap"]
         standards = [i for i, n in enumerate(names) if kind(n) == "Standard"]
-        i = min(standards, key=lambda i: np.linalg.norm(meshes[i].centroid - snap["near"]))
-        extra["snap"] = {"piece": names[i], "height": float(snap["height"]), "velocity": list(map(float, snap["velocity"]))}
+        near = np.atleast_2d(np.array(snap["near"], float))          # one point, or one per standard to cut
+        chosen = [min(standards, key=lambda i: np.linalg.norm(meshes[i].centroid - x)) for x in near]
+        extra["snap"] = {"pieces": [names[i] for i in chosen], "height": float(snap["height"]),
+                         "velocity": list(map(float, snap["velocity"])), "free_lower": bool(snap.get("free_lower", False))}
     def flat(shapes):
         points, triangles, point_piece, offset = [], [], [], 0
         for b, ms in enumerate(shapes):
@@ -267,7 +269,8 @@ def main():
         arrays, extra = shot_scene(base, s["shots"][shot])
         np.savez_compressed(folder / "prep.npz", **arrays)
         settings = {"frames": cfg["frames"], "fps": 24.0, "bullet": s["bullet"],
-                    "friction": cfg["contact"]["friction"], "bullet_run": not args.no_bullet, **extra}
+                    "friction": cfg["contact"]["friction"], "bullet_run": not args.no_bullet,
+                    "joint_strength": s.get("joint_strength", {}), **extra}
         (folder / "shot.json").write_text(json.dumps({"shot": shot, **settings}, indent=1))
         subprocess.run([args.hython, windows(REPO / "experiments/phase4_scaffolding_hip.py"), windows(folder / "prep.npz"),
                         windows(folder / "shot.json"), windows(folder)], cwd=REPO, check=True)
