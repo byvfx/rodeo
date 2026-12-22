@@ -124,12 +124,13 @@ The scene every candidate was first judged on, in Phase 1. All runs: 10 cm boxes
 | Block descent, VBD-style (this repo) | 50 (the cap) | At rest but not converged: residual 8.5e-3. Load travels one body per sweep. |
 | NeDO's cloth network, zero-shot through a 4-node mapping | 30 | Never converges: residual 4e-2 to 1. Kept apart only by truncation. |
 | NeDORigid, the NeDO authors' experimental rigid checkpoint (in Newton) | 20 to 60 | Never rests: the top box slides 44 to 185 mm in 2 s, differently on each run. Thrown apart at 10 iterations. |
-| Newton's `SolverVBD` (AVBD), tuned | 10 to 100 | Collapses at steps of 1/120 and 1/300 s. At 1/600 to 1/2400 s it creeps at 0.1 to 0.3 m/s. |
+| Newton's `SolverVBD` (AVBD), tuned, Newton 1.8 | 10 to 100 | Collapses at steps of 1/120 and 1/300 s. At 1/600 to 1/2400 s it creeps at 0.1 to 0.3 m/s. |
+| The same on Newton 1.9 (rerun 2026-12-22) | 10 to 30 | Stands in 15 of 16 runs, the top box drifting 0.3 to 34 mm, but never rests: the fastest box still moves at 2 to 68 cm/s. |
 
 These rows are **not** a speed comparison, and the residuals are comparable in trend only. The first three
 solvers minimize this repository's energy (NeDO's vertex contact projected onto bodies, in float64, with Python
 overhead: 0.25 to 3 s per step). The last two run inside Newton on Newton's own contact model at about 0.2 to 6 ms
-per step. What the table does show is that no existing fast solver tried in Phase 1 brings a deep stack to rest. (Houdini's
+per step. What the table does show is that no existing fast solver tried in Phase 1 brings a deep stack to rest (Newton 1.9's AVBD keeps it standing). (Houdini's
 Bullet, tried later, does hold 20 boxes once its substeps and padding are set for it.)
 
 Other findings, each with numbers in the lab log ([EXPERIMENTS.md](EXPERIMENTS.md)):
@@ -139,8 +140,9 @@ Other findings, each with numbers in the lab log ([EXPERIMENTS.md](EXPERIMENTS.m
   and an edge-edge mollifier. With both, Newton's method reaches 1e-9 to 1e-10 on the stacks.
 - NeDORigid handles a 5-box stack and a 6-row wall well, and lets rubble pieces overlap by up to 21 mm. Its graph
   has no edges between free bodies in contact.
-- Newton's AVBD rests a 5-box stack, and the wall at steps of 1/300 s. No setting tried holds 20 boxes, on a
-  stack written directly against Newton as well as on this repository's scenes.
+- Newton 1.8's AVBD rests a 5-box stack, and the wall at steps of 1/300 s. No setting tried holds 20 boxes, on a
+  stack written directly against Newton as well as on this repository's scenes. Newton 1.9, same settings and laptop:
+  20 boxes stand in nearly every run, on both, but keep bouncing at centimetres a second; 10 boxes rest.
 
 ## Layout
 
@@ -206,6 +208,14 @@ tools/wsl/setup_newton_neural.sh
 tools/wsl/nn_py.sh experiments/phase1_nedo_rigid.py          # NeDORigid on the benchmark scenes
 tools/wsl/nn_py.sh experiments/phase1_avbd_tune.py --stage final --timing
 tools/wsl/nn_py.sh experiments/phase1_avbd_minimal_stack.py  # AVBD on a stack written against Newton only
+```
+
+The AVBD rerun on Newton 1.9 has its own environment (no torch, no NeDORigid):
+
+```bash
+tools/wsl/setup_newton19.sh
+tools/wsl/n19_py.sh experiments/phase1_avbd_tune.py --config configs/phase1_avbd_newton19.yaml --stage final --timing --videos
+tools/wsl/n19_py.sh experiments/phase1_avbd_minimal_stack.py --config configs/phase1_avbd_newton19.yaml
 ```
 
 From Windows, prefix with `wsl -d Ubuntu -- bash /mnt/c/<checkout>/`.

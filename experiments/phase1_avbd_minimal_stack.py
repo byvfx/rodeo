@@ -94,7 +94,10 @@ def main():
         case = {**spec["defaults"], **(spec["cases"][name] or {})}
         case["ke"] = float(case["ke"])  # PyYAML reads 1.0e5 as a string
         t0 = time.perf_counter()
-        row, t, drift = run(case, base["seed"])
+        try:
+            row, t, drift = run(case, base["seed"])
+        except Exception as exc:  # noqa: BLE001  a case a Newton version cannot run is a result (1.9 dropped the
+            row, t, drift = {"status": f"error: {type(exc).__name__}: {exc}"}, np.zeros(0), np.zeros(0)  # legacy path)
         row = {"case": name, **{k: case[k] for k in ("count", "fps", "iterations", "ke", "margin", "jitter_mm",
                                                         "yaw_deg", "matching", "options")}, **row,
                "wall_seconds": time.perf_counter() - t0}

@@ -1913,3 +1913,18 @@ per cell; a range is given where they differ, and collapses differ in detail bet
 - Turn along a belt ledger at the tightening key (4.3 s), against 102–119°: Bullet 52–210°, RODEO 188–351°. RODEO's
   belts curl into rings round the bundle and over-bend into zigzags; the same 60 Hz Soft is softer in RODEO than in
   Bullet. Close-ups with the belts in red: crunch/*_belts_closeup.mp4 and crunch/view_rodeo_f*.png.
+
+## 2026-12-22 · Phase 1 baseline rerun · Newton's AVBD on Newton 1.9: the 20-stack stands, but does not rest
+- `configs/phase1_avbd_newton19.yaml`: the tuned AVBD `final` grid and the `minimal` stacks of the 2026-12-11 entry,
+  rerun on newton 1.9.0 / warp 1.20.1 (`tools/wsl/setup_newton19.sh`, no torch), same laptop RTX 4000 Ada, seed 0.
+  AVBD only (NeDORigid needs the 1.8 newton-neural branch). Scripts unchanged but for optional torch/newton-neural
+  imports and recording a case that cannot run. Output `results/2026-12-22_phase1_avbd_newton19/`.
+- stack20 and stack20y stand in 15 of 16 runs (1.8: 0 of 16): top drift 0.3–34 mm, no penetration; one run at
+  dt 1/120, 10 iterations falls (its repeat stands). None rests: the fastest box still moves at 2–68 cm/s at the end
+  (best: 1/120 s, 30 iterations, 2 cm/s). The wall and nn_stack5 now hold at 1/120 s too; stack5, pile50, hulls50 as
+  before. Repeats agree to the printed digit except that one fall. 0.3–0.9 ms a step (1.8: 0.3–2.0).
+- Minimal stack (Newton only): 20 boxes stand in every case (drift 0.0–3.9 mm, rotation under 2.4°; 1.8: collapsed in
+  every case at 1/300 s) but bounce at 2–23 cm/s; 10 boxes now rest (1.8: 6.6 mm creep); the deprecated hard-contact
+  path is gone in 1.9 (`rigid_contact_hard` refused), recorded as an error.
+- So the 2026-12-11 conclusion holds for Newton 1.8 only: on 1.9 AVBD keeps a 20-stack up, cheaply, but still no
+  fast baseline brings it to rest; our projected Newton reference does.
