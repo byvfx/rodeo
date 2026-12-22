@@ -1,0 +1,26 @@
+# Phase 4: toward production piece counts. How far does the classical solver without the dense matrix (conjugate gradients, the
+# node's "Newton, conjugate gradients" choice) go: time per step and GPU memory at 2000, 5000 and 10000 random convex hulls.
+# Same pieces and drop as configs/phase4_scaling.yaml (seed 0), all in 8 layers so every piece falls the same height.
+# Run: python experiments/phase1_reference.py --config configs/phase4_scaling_large.yaml --no-video [--scenes hulls2000]
+name: phase4_scaling_large
+solvers:
+  newton_cg: {kind: block, inner: cg, cg_iters: 100, cg_tol: 1.0e-2, max_iters: 300, rel_tol: 1.0e-6, secant_friction: auto}
+seed: 0
+fps: 120                 # dt = 1/fps
+steps: 120               # 1 s: the fall and the landing
+density: 1000.0
+gravity: 9.81
+kappa: 1.0e8             # orthogonality stiffness [Pa]
+contact:
+  radius: 0.002
+  stiffness: 1.0e6
+  friction: 0.6
+  query_radius: 0.01
+  dat_gamma: 0.85
+  ee_mollifier: 1.0e-3
+lagged_friction: true
+save_stride: 2           # stored frames at 60 fps
+scenes:
+  hulls2000:  {kind: hull_pile, count: 2000, layers: 8}
+  hulls5000:  {kind: hull_pile, count: 5000, layers: 8}
+  hulls10000: {kind: hull_pile, count: 10000, layers: 8}
