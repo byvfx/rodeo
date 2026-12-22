@@ -70,7 +70,9 @@ Glue that never breaks, plastic glue and springs always collide.
 Force fields (config only, not on the node yet): a `field:` section with `keys` pulls every free piece toward a target that
 moves with time, a capped spring per unit mass with drag (`rodeo/constraints/field.py`, keys in `field_keys.py`): `lift`
 (each piece's own start raised and scattered), `point` (one centre, spread over a ball), `scale` (each piece's own start
-scaled about a centre: below 1 the whole crushes in and keeps its layout) or `off`, each blended in over its `ramp`; `wraps`
+scaled about a centre: below 1 the whole crushes in and keeps its layout; `twist` [degrees per m] wrings it about
+`twist_axis`, more the higher a piece starts, and `turn` [degrees] leans the whole about `turn_axis` through the centre)
+or `off`, each blended in over its `ramp`; `wraps`
 lay the pieces of a cut part along a circle, so the magnet bends a tube into a band. Each piece's random numbers come from its name, so Houdini can give Bullet the same targets; with `group` (a
 regex, e.g. `_s\d+`) pieces whose names differ only by it at the end share them, so the segments of a cut tube rise
 together and are pulled to one point (`configs/phase4_scaffolding_magneto_bend.yaml`):
@@ -85,12 +87,14 @@ lets go. Bullet gets the same in `experiments/phase4_scaffolding_hip.py`: Connec
 a second solver from there (the crunch shot, `configs/phase4_scaffolding_crunch.yaml`).
 
 Release at a set time (config only): a `release:` section with `at` [s] and `pieces` (a regex on piece names) switches
-off every constraint between two matching pieces at that moment, as if it broke, and its `next_constraint_name`
+off every constraint between two matching pieces at that moment (with `within`, a regex such as `_s\d+`, only those
+whose two names are the same with it taken off: joints inside one cut part), as if it broke, and its `next_constraint_name`
 successor takes over (`rodeo.constraints.switch.Release`). The crunch belts use it to keep a wound ledger glued while
 the scaffold stands and make it bend only once it is wound: no glue strength holds a ledger up and gives to the field,
 whose pull bends it only about twice as hard as its own weight. Bullet gets the same in
 `experiments/phase4_scaffolding_hip.py`: a solver stage that renames those constraints Soft
-(`configs/phase4_scaffolding_crunch_bands.yaml`). Houdini's Soft attributes `enableangular`, `enableplasticity` and
+(`configs/phase4_scaffolding_crunch_bands.yaml`). The villain shot releases every tube's inner joints, keeps the joints
+between parts strong, and deforms the scaffold by gestures (`configs/phase4_scaffolding_villain.yaml`). Houdini's Soft attributes `enableangular`, `enableplasticity` and
 `enableangularplasticity` must be integers, as RBD Constraint Properties writes them: Bullet ignores float ones.
 
 What differs from Houdini's Bullet solver, so far:

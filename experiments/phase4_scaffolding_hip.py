@@ -232,8 +232,10 @@ def weld_constraints(obj, weld):
 
 def release_constraints(obj, release):
     """Release at a set time: every constraint between two pieces whose names match `pieces` becomes the Soft
-    constraint its attributes describe (as RODEO's `rodeo.constraints.switch.Release` hands its glue over)."""
+    constraint its attributes describe (as RODEO's `rodeo.constraints.switch.Release` hands its glue over); with
+    `within` (a regex), only those whose two names are the same with it taken off: joints inside one cut part."""
     pattern = json.dumps(release["pieces"].replace("\\d", "[0-9]"))      # VEX's re_match did not take \d here
+    within = json.dumps(release.get("within", "").replace("\\d", "[0-9]") + "$")
     def build(pieces, constraints):
         soften = obj.createNode("attribwrangle", "release_soften")
         soften.setInput(0, constraints)
@@ -241,8 +243,9 @@ def release_constraints(obj, release):
         soften.parm("snippet").set(
             'int pts[] = primpoints(0, @primnum);\n'
             'string a = point(0, "name", pts[0]), b = point(0, "name", pts[1]);\n'
-            'if (re_match(%s, a) && re_match(%s, b)) { s@constraint_name = "Soft"; s@next_constraint_name = ""; }'
-            % (pattern, pattern))
+            'int same = %d ? re_replace(%s, "", a) == re_replace(%s, "", b) : 1;\n'
+            'if (same && re_match(%s, a) && re_match(%s, b)) { s@constraint_name = "Soft"; s@next_constraint_name = ""; }'
+            % (int(bool(release.get("within"))), within, within, pattern, pattern))
         return soften
     return build
 

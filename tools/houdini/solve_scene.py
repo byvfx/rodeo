@@ -155,7 +155,8 @@ def make_weld(cfg, dt):
 def make_release(cfg, dt, scene, cs):
     """`rodeo.constraints.switch.Release` from the config's `release` section (None without one): at `at` [s], every
     active constraint whose two pieces both match `pieces` (a regex on the names) is switched off, and its successor
-    (a Soft constraint, say) takes over."""
+    (a Soft constraint, say) takes over; with `within` (a regex), only those whose two names are the same with it taken
+    off (joints inside one cut part: within "_s\\d+")."""
     spec = cfg.get("release")
     if not spec or cs is None:
         return None
@@ -163,7 +164,13 @@ def make_release(cfg, dt, scene, cs):
     pattern = re.compile(spec["pieces"])
     match = torch.tensor([bool(pattern.fullmatch(n)) for n in names], device=cs.active.device)
     a, b = cs.body_a.long(), cs.body_b.long()
-    rows = torch.nonzero(cs.active & (b >= 0) & match[a] & match[b.clamp(min=0)]).flatten()
+    on = cs.active & (b >= 0) & match[a] & match[b.clamp(min=0)]
+    if spec.get("within"):
+        cut = re.compile("(?:%s)$" % spec["within"])
+        part = {n: k for k, n in enumerate(sorted({cut.sub("", n) for n in names}))}
+        owner = torch.tensor([part[cut.sub("", n)] for n in names], device=cs.active.device)
+        on &= owner[a] == owner[b.clamp(min=0)]
+    rows = torch.nonzero(on).flatten()
     if not len(rows):
         raise ValueError(f"release: no active constraint between two pieces matching {spec['pieces']!r}")
     print(f"{len(rows)} constraints released at {float(spec['at'])} s", flush=True)

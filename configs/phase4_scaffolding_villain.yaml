@@ -1,0 +1,129 @@
+# Phase 4: the villain shot (experiments/phase4_scaffolding.py; Bullet so far): a comic-book villain deforms the user's
+# scaffolding with his powers (the user, 2026-12-22: "the outer joints are strong but the inner can bend ... the unit
+# kind of implodes a bit, good anticipation, then maybe falls over"). Joints between parts are strong; at 0.45 s every
+# joint inside a cut tube turns Soft (`release` with `within`), so the tubes bend and the parts stay joined. Beats, as
+# gestures: two shudders (0.5, 0.85 s), a strain outward as the hand rises (1.3 s), a clench that squeezes and wrings
+# it (2.0, 2.7 s: `scale` with `twist`), a flick that leans it 25 degrees over its front edge (3.4 s: `turn`), then it
+# is let go and falls (3.8 s). The planks stay whole and glued, so the decks keep their length: what gives is the
+# bottom level, and the unit sinks into itself. Generated from configs/phase4_scaffolding_crunch_bands.yaml (its glue,
+# bend and Bullet settings); bend Soft angular stiffness 10 Hz (3 Hz: results' variants/soft_3hz).
+name: phase4_scaffolding_villain
+seed: 0
+fps: 120
+frames: 156
+gravity: 9.81
+kappa: 1.0e8
+contact: {radius: 0.002, stiffness: 1.0e6, friction: 0.5}
+contact_ceiling: 100.0
+lagged_friction: true
+ground: 0.0
+inset: 0.0025
+glued_contact: false
+max_edge: 0.4
+glue: {stiffness_per_area: 2.0e8, strength_per_area: 1.5e5}
+release: {at: 0.45, pieces: .*_s\d+, within: _s\d+}
+houdini_glue: false
+solver: cg
+solvers:
+  newton: {kind: newton, max_iters: 300, rel_tol: 1.0e-06}
+  cg: {kind: block, inner: cg, cg_iters: 100, cg_tol: 0.01, max_iters: 300, rel_tol: 1.0e-06, secant_friction: auto}
+scaffolding:
+  asset: assets/scaffolding/scaffolding.obj
+  masses: {Standard: 10.0, BaseJack: 4.0, Ledger: 10.0, LedgerBase: 10.0, Transom: 5.0, TransomBase: 5.0, Plank: 18.0, DiagFront: 12.0,
+    DiagEnd: 8.0, Bracket: 8.0, BracketPlankL: 9.0, BracketPlankR: 9.0, Stair: 40.0}
+  shorten_diagonals: 0.04
+  joint_reach: 0.02
+  camera:
+  - [17.0, 9.0, 17.0]
+  - [3.9, 2.0, -0.5]
+  - [0, 1, 0]
+  stills: [0, 14, 24, 36, 50, 65, 82, 92, 110, 156]
+  shots:
+    villain:
+      field:
+        seed: 0
+        keys:
+        - target: scale
+          centre: &id001 [3.85, 0.0, -0.55]
+          drag: 2.0
+          start: 0.5
+          scale: 0.97
+          ramp: 0.06
+          omega: 8.0
+          max_accel: 25.0
+        - target: scale
+          centre: *id001
+          drag: 2.0
+          start: 0.62
+          scale: 1.0
+          ramp: 0.1
+          omega: 6.0
+          max_accel: 15.0
+        - target: scale
+          centre: *id001
+          drag: 2.0
+          start: 0.85
+          scale: 0.96
+          ramp: 0.06
+          omega: 8.0
+          max_accel: 25.0
+        - target: scale
+          centre: *id001
+          drag: 2.0
+          start: 0.98
+          scale: 1.0
+          ramp: 0.1
+          omega: 6.0
+          max_accel: 15.0
+        - target: scale
+          centre: *id001
+          drag: 2.0
+          start: 1.3
+          scale: [1.05, 1.04, 1.06]
+          ramp: 0.5
+          omega: 2.5
+          max_accel: 6.0
+        - target: scale
+          centre: *id001
+          drag: 3.0
+          start: 2.0
+          scale: [0.55, 0.85, 0.6]
+          twist: 6.0
+          ramp: 0.15
+          omega: 6.0
+          max_accel: 45.0
+        - target: scale
+          centre: *id001
+          drag: 3.0
+          start: 2.7
+          scale: [0.45, 0.8, 0.5]
+          twist: 9.0
+          ramp: 0.4
+          omega: 5.0
+          max_accel: 30.0
+        - target: scale
+          centre: [3.85, 0.0, 0.09]
+          drag: 2.0
+          start: 3.4
+          scale: [0.45, 0.8, 0.5]
+          twist: 9.0
+          turn: 25.0
+          turn_axis: [1, 0, 0]
+          ramp: 0.3
+          omega: 4.0
+          max_accel: 25.0
+        - {start: 3.8, target: 'off'}
+      bullet: {glue_strength: 1000.0}
+  bend:
+    segments: {Standard: 3, Ledger: 3, LedgerBase: 3, DiagFront: 4, DiagEnd: 3}
+    strength: 1.0
+    bullet_glue_strength: 90.0
+    soft: {stiffness: 30.0, dampingratio: 1.0, enableangular: 1, angularstiffness: 10.0, angulardampingratio: 1.0, enableplasticity: 0,
+      enableangularplasticity: 1, angularplasticthreshold: 2.0, angularplasticrate: 20.0, angularplastichardening: 1.0}
+  joint_strength: {BaseJack: 8.0, Bracket: 8.0}
+  bullet:
+    glue_strength: 1000.0
+    glue_halflife: 0.1
+    glue_propagation: 1.0
+    attribs: {bullet_georep: convexhull, bullet_groupconnected: 1}
+    parms: {substep: 10, numiteration: 100, margin: 0.002, friction: 0.5, ground_friction: 0.5, bounce: 0.0, ground_bounce: 0.0}

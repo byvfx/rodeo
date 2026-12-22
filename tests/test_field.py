@@ -5,7 +5,7 @@ import torch
 
 from rodeo.abd.bodies import AffineBodies
 from rodeo.constraints.field import FieldKey, FieldSet, smoothstep
-from rodeo.constraints.field_keys import keys_from, targets
+from rodeo.constraints.field_keys import keys_from, target, targets
 from test_joints import H, _box, fd_gradient, gpu, moved
 
 CONTACT = dict(radius=0.002, stiffness=1.0e6, friction=0.6, query_radius=0.01)     # as in configs/phase3_*.yaml
@@ -106,6 +106,22 @@ def test_scale_and_wrap_targets():
     backwards = targets(keys, names, np.vstack([starts[3::-1], starts[4:]]), group=r"_s\d+")[1]
     np.testing.assert_allclose(backwards[:4], ring[::-1], atol=1e-12)
     assert (ring[-1] - ring[0]) @ (starts[3] - starts[0]) > 0
+
+
+def test_a_twist_wrings_the_scale_target_more_the_higher_it_is():
+    key = FieldKey(start=0.0, target="scale", scale=1.0, centre=(0.0, 0.0, 0.0), twist=45.0)
+    for h in (0.0, 1.0, 2.0):           # a point 1 m out along x at height h: turned 45° per metre about y
+        out = target(key, 0, "a", (1.0, h, 0.0))
+        a = np.radians(45.0 * h)
+        np.testing.assert_allclose(out, [np.cos(a), h, -np.sin(a)], atol=1e-12)
+    squeezed = target(FieldKey(start=0.0, target="scale", scale=0.5, twist=90.0), 0, "a", (2.0, 1.0, 0.0))
+    np.testing.assert_allclose(squeezed, [0.0, 0.5, -1.0], atol=1e-12)   # scaled first, then turned 90°
+    with pytest.raises(ValueError):
+        FieldKey(start=0.0, target="point", twist=10.0)
+    # a turn leans the whole about the edge through the centre: a 2 m post turned 30° about x tips towards +z
+    lean = FieldKey(start=0.0, target="scale", scale=1.0, centre=(0.0, 0.0, 0.0), turn=30.0)
+    np.testing.assert_allclose(target(lean, 0, "a", (0.0, 2.0, 0.0)), [0.0, 2 * np.cos(np.pi / 6), 1.0], atol=1e-12)
+    np.testing.assert_allclose(target(lean, 0, "a", (0.0, 0.0, 0.0)), 0.0, atol=1e-12)   # the edge stays
 
 
 def test_cut_parts_share_targets():

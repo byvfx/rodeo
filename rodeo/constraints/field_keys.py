@@ -7,7 +7,10 @@ no field before the first key). Its target is
            random point of a horizontal disc of radius `scatter`, and shifted by `offset`
     point  `centre` plus a random point of a ball of radius `spread`
     scale  each piece's own starting centre scaled about `centre` by `scale` (a number or one per axis): below 1 the
-           whole crushes in and keeps its layout, above 1 it is drawn out
+           whole crushes in and keeps its layout, above 1 it is drawn out; with `twist` [degrees per m] it is also
+           wrung round `twist_axis` through `centre`, each piece turned by twist × its starting height along the axis;
+           then with `turn` [degrees] the whole is turned round `turn_axis` through `centre` (a lean, about the edge
+           it tips over)
     off    no field (`drag` still applies)
 
 `wraps` (with lift or point): parts wound round a circle instead, each a dict with `part` (its name), `axis` (3,),
@@ -45,10 +48,14 @@ class FieldKey:
     centre: tuple = (0.0, 0.0, 0.0)   # point [m]
     spread: float = 0.0               # point [m]
     scale: tuple = (1.0, 1.0, 1.0)    # scale: one factor, or one per axis
+    twist: float = 0.0                # scale [degrees per m along twist_axis]
+    twist_axis: tuple = (0.0, 1.0, 0.0)
+    turn: float = 0.0                 # scale [degrees about turn_axis]
+    turn_axis: tuple = (1.0, 0.0, 0.0)
     wraps: tuple = ()                 # lift, point: parts wound round circles (see the module's docstring)
 
     def __post_init__(self):
-        for name in ("start", "ramp", "omega", "max_accel", "drag", "height", "jitter", "scatter", "spread"):
+        for name in ("start", "ramp", "omega", "max_accel", "drag", "height", "jitter", "scatter", "spread", "twist", "turn"):
             setattr(self, name, float(getattr(self, name)))         # YAML reads 1e3 as a string
         self.offset, self.centre = tuple(map(float, self.offset)), tuple(map(float, self.centre))
         self.scale = tuple(float(x) for x in np.broadcast_to(np.asarray(self.scale, float), 3))
@@ -56,6 +63,11 @@ class FieldKey:
             self.target = "off"
         if self.target not in ("off", "lift", "point", "scale"):
             raise ValueError(f"field key target {self.target!r}: off, lift, point or scale")
+        for name in ("twist", "turn"):
+            axis = np.asarray(getattr(self, name + "_axis"), float)
+            if getattr(self, name) and (self.target != "scale" or np.linalg.norm(axis) == 0):
+                raise ValueError(f"field key {name}: only with target scale, about a nonzero {name}_axis")
+            setattr(self, name + "_axis", tuple(axis / max(np.linalg.norm(axis), 1e-300)))
         if self.ramp < 0 or self.omega < 0 or self.max_accel <= 0 or self.drag < 0:
             raise ValueError("field key: ramp, omega and drag must be ≥ 0 and max_accel > 0")
         wraps = []
@@ -79,12 +91,24 @@ def smoothstep(x: float) -> float:
     return x * x * (3.0 - 2.0 * x)
 
 
+def rotated(v, axis, degrees: float):
+    """v (3,) turned by `degrees` about the unit `axis` (Rodrigues)."""
+    k, a = np.asarray(axis, float), np.radians(degrees)
+    return v * np.cos(a) + np.cross(k, v) * np.sin(a) + k * float(k @ v) * (1 - np.cos(a))
+
+
 def target(key: FieldKey, index: int, name: str, start, seed: int = 0):
     """Target (3,) of the piece `name` whose centre starts at `start` (3,), for key number `index`; None for `off`."""
     if key.target == "off":
         return None
     if key.target == "scale":
-        return np.asarray(key.centre) + np.asarray(key.scale) * (np.asarray(start, float) - np.asarray(key.centre))
+        rel = np.asarray(start, float) - np.asarray(key.centre)
+        out = np.asarray(key.scale) * rel
+        if key.twist:                   # turned about the axis by twist × height along it
+            out = rotated(out, key.twist_axis, key.twist * float(rel @ np.asarray(key.twist_axis)))
+        if key.turn:
+            out = rotated(out, key.turn_axis, key.turn)
+        return np.asarray(key.centre) + out
     rng = np.random.default_rng([int(seed), zlib.crc32(str(name).encode()), int(index)])
     if key.target == "lift":
         u, r, a = rng.random(3)
