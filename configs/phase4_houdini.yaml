@@ -24,6 +24,9 @@ max_edge: 0.04          # surfaces of moving pieces are subdivided to this edge 
 glue:
   stiffness_per_area: 2.0e8      # N/m³
   strength_per_area: 2.0e4       # Pa, times the constraint's `strength` attribute; .inf: never breaks
+houdini_glue: false      # true: glue breaks as Houdini's does, by the impulse of hits, at the constraint's own `strength`,
+                         # `impulse_halflife` and `propagate_rate` (rodeo.io.scene.glue_columns); Soft constraints and glue that
+                         # turns into Soft are read either way
 solver: newton
 solvers:
   newton: {kind: newton, max_iters: 300, rel_tol: 1.0e-6}

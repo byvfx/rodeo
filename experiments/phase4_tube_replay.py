@@ -26,7 +26,7 @@ for spec in sys.argv[2:]:
     label, _, sets = spec.partition(":")
     cfg = yaml.safe_load((REPO / "configs/phase4_tube.yaml").read_text())
     override(cfg, [s for s in sets.split(",") if s])
-    bodies, q0, v0, cs, _ = build(load_scene(SCENE), cfg)
+    bodies, q0, v0, cs, *_ = build(load_scene(SCENE), cfg)
     dt = 1 / float(cfg["fps"])
     cfg["contact"]["stiffness"] = contact_stiffness(bodies, cfg)
     p = AbdParams(dt=dt, gravity=float(cfg["gravity"]), kappa=float(cfg["kappa"]), lagged_friction=True, glued_gap=glued_gap(cfg),

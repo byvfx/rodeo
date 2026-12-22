@@ -157,7 +157,7 @@ def test_solve_scene_glued_pair_falls_together(tmp_path):
 
 
 def test_solve_scene_options(tmp_path):
-    """--set reads numbers YAML would leave as text; closing the pipe stops a run; only glue counts as read."""
+    """--set reads numbers YAML would leave as text; closing the pipe stops a run; only glue and Soft count as read."""
     import os
 
     import solve_scene
@@ -172,8 +172,8 @@ def test_solve_scene_options(tmp_path):
     assert stopped.wait(5.0)
     os.close(read)
     scene = S.load_scene(two_boxes(tmp_path, c_name=np.array(["glue", "Hard"])))
-    assert solve_scene.ignored_constraints(scene) == {"Hard": 1}
-    assert solve_scene.ignored_constraints(S.load_scene(two_boxes(tmp_path))) == {}
+    assert S.read_constraints(scene, None, None)["ignored"] == {"Hard": 1}
+    assert S.read_constraints(S.load_scene(two_boxes(tmp_path)), None, None)["ignored"] == {}
 
 
 def test_contact_is_stiff_enough_to_carry_the_scene():

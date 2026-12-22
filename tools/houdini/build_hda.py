@@ -115,6 +115,9 @@ def parameters():
                    "constraint's `strength` attribute (negative: never breaks).", high=1e6, min_is_strict=True),
             number("gluestiffness", "Stiffness", 2.0e8, "N/m³: how little a bond gives before it breaks.", high=1e9,
                    min_is_strict=True),
+            toggle("houdiniglue", "Break as Houdini Glue", False, "On: a bond breaks as Houdini's glue does, by the impulse "
+                   "of hits building up, at the constraint's own `strength`, `impulse_halflife` and `propagate_rate` (as RBD "
+                   "Constraint Properties writes them); Strength above is not used. Off: Strength times the `strength` attribute."),
             toggle("gluedcollide", "Glued Pieces Collide", False, "Off: two glued pieces are not checked against each other while "
                    "their glue holds, if it breaks before it can close the gap between them (unbreakable glue always collides). "
                    "Same result; a fast glued object needs far fewer iterations."),

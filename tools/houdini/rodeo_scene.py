@@ -11,8 +11,9 @@ Pieces: one packed primitive per piece (Assemble with Create Packed Geometry, or
 optional point attributes `active` (0: does not move), `v`, `w` (initial velocities), `density` (kg/m³).
 Unpacked polygons with a primitive `name` work too. Pieces must be closed and in their rest pose.
 Constraints: two-point polylines whose points carry the `name` of the piece they hold (empty: the world);
-primitive attributes `constraint_name` (only Glue is read so far), `strength` (a multiplier, negative =
-unbreakable) and `area` are optional; primitives in the `broken` group are left out.
+primitive attributes `constraint_name` (Glue and Soft are read), `strength` (negative = unbreakable) and `area`
+are optional; primitives in the `broken` group are left out. The attributes RBD Constraint Properties writes for Soft
+constraints, next constraints and the glue impulse (HOUDINI_NUMBERS, HOUDINI_STRINGS) go into the file when present.
 """
 import json
 import os
@@ -33,6 +34,12 @@ NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 STOP_SECONDS = 180      # a cancelled solver may still be starting up, or inside a long step
 KEYS = ("names", "points", "triangles", "point_piece", "active", "density", "v", "w",
         "c_a", "c_b", "c_point", "c_name", "c_strength", "c_area", "fps")
+# as in rodeo/io/scene.py (this side does not import the solver)
+HOUDINI_NUMBERS = ("restlength", "stiffness", "dampingratio", "enableangular", "angularstiffness", "angulardampingratio",
+                   "enableplasticity", "plasticthreshold", "plasticthresholdratio", "plasticrate", "plastichardening",
+                   "enableangularplasticity", "angularplasticthreshold", "angularplasticrate", "angularplastichardening",
+                   "impulse_halflife", "propagate_rate", "propagationiterations")
+HOUDINI_STRINGS = ("constraint_type", "next_constraint_name", "next_constraint_type")
 
 
 def _verb(name, geo, **parms):
@@ -115,8 +122,10 @@ def gather_pieces(geo, density=1000.0):
 
 
 def gather_constraints(geo, names):
-    """c_a, c_b, c_point, c_name, c_strength, c_area from the constraint network (geo may be None)."""
+    """c_a, c_b, c_point, c_name, c_strength, c_area and the ca_ columns from the constraint network (geo may be None)."""
     a, b, point, kind, strength, area = [], [], [], [], [], []
+    extra = {n: [] for n in HOUDINI_NUMBERS + HOUDINI_STRINGS}
+    sources = {}
     skipped = 0
     if geo is not None and len(geo.prims()):
         if geo.findPointAttrib("name") is None:
@@ -130,6 +139,14 @@ def gather_constraints(geo, names):
         kinds = geo.primStringAttribValues("constraint_name") if has("constraint_name") else None
         strengths = geo.primFloatAttribValues("strength") if has("strength") else None
         areas = geo.primFloatAttribValues("area") if has("area") else None
+        for n in HOUDINI_NUMBERS:
+            attrib = geo.findPrimAttrib(n)
+            if attrib is not None and attrib.size() == 1 and attrib.dataType() in (hou.attribData.Float, hou.attribData.Int):
+                sources[n] = geo.primFloatAttribValues(n) if attrib.dataType() == hou.attribData.Float else geo.primIntAttribValues(n)
+        for n in HOUDINI_STRINGS:
+            attrib = geo.findPrimAttrib(n)
+            if attrib is not None and attrib.dataType() == hou.attribData.String:
+                sources[n] = geo.primStringAttribValues(n)
         for prim in geo.prims():
             k = prim.number()
             ends = [v.point().number() for v in prim.vertices()]
@@ -148,9 +165,15 @@ def gather_constraints(geo, names):
             kind.append(kinds[k] if kinds is not None else "Glue")
             strength.append(strengths[k] if strengths is not None else np.nan)
             area.append(areas[k] if areas is not None else np.nan)
+            for n in HOUDINI_NUMBERS:
+                extra[n].append(float(sources[n][k]) if n in sources else np.nan)
+            for n in HOUDINI_STRINGS:
+                extra[n].append(sources[n][k] if n in sources else "")
     return ({"c_a": np.array(a, np.int64), "c_b": np.array(b, np.int64),
              "c_point": np.array(point, np.float64).reshape(-1, 3), "c_name": np.array(kind, dtype=str),
-             "c_strength": np.array(strength, np.float64), "c_area": np.array(area, np.float64)}, skipped)
+             "c_strength": np.array(strength, np.float64), "c_area": np.array(area, np.float64),
+             **{"ca_" + n: np.array(extra[n], np.float64) for n in HOUDINI_NUMBERS},
+             **{"ca_" + n: np.array(extra[n], dtype=str) for n in HOUDINI_STRINGS}}, skipped)
 
 
 def export(pieces, constraints, path, fps, density=1000.0):
@@ -161,7 +184,7 @@ def export(pieces, constraints, path, fps, density=1000.0):
     scene["fps"] = np.float64(fps)
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(path, **{k: scene[k] for k in KEYS})
+    np.savez_compressed(path, **{k: scene[k] for k in KEYS}, **{k: v for k, v in scene.items() if k.startswith("ca_")})
     return {"pieces": len(scene["names"]), "triangles": len(scene["triangles"]), "constraints": len(scene["c_a"]),
             "constraints_skipped": skipped, "static": int((scene["active"] == 0).sum())}
 

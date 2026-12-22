@@ -40,7 +40,7 @@ classical solver settles the stack and has no intersections, but needs more than
 | 1 | Affine-body core, contact, reference solvers, scenes, export, benchmark | Done. Rollouts are checked inside Houdini, Blender and Godot. |
 | 2 | Trained body network with contact and glue edges | Done. Gate: the network alone is a no-go, the hybrid (network, then a classical finisher) is accepted. |
 | 3 | Breakable glue and the Bullet constraint set | Done with the Newton solver: glue, hard, soft, spring, cone twist, slider, the six-axis joint and its presets, gear. The network knows glue and springs; training it on joints did not help. |
-| 4 | Houdini solver node, comparison with Bullet, a production shot | In progress. The node and the comparison exist; the node reads only glue so far. First shot (a concrete tube into a post) solved. It stopped dead at the post; the cause (a contact pressed flat, and glued neighbours checked against each other) is fixed by two node settings, and it now rolls on as in Bullet. |
+| 4 | Houdini solver node, comparison with Bullet, a production shot | In progress. The node and the comparison exist; the node reads glue, Soft constraints and glue that turns soft (bending metal). First shot (a concrete tube into a post) solved. It stopped dead at the post; the cause (a contact pressed flat, and glued neighbours checked against each other) is fixed by two node settings, and it now rolls on as in Bullet. |
 
 ### Choosing a solver
 

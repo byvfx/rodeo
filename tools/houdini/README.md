@@ -48,7 +48,7 @@ The solver runs in the WSL environment; Houdini sends it a scene file and reads 
 Inputs. Pieces: one packed primitive per piece with a `name` (Assemble with Create Packed Geometry, or Pack by
 name), in their rest pose, closed surfaces; optional point attributes `active` (0: does not move), `v`, `w`,
 `density`. Constraints: two-point polylines whose points carry the `name` of the piece they hold (empty: the
-world), as Connect Adjacent Pieces makes them; `constraint_name` Glue (only glue is read so far), optional
+world), as Connect Adjacent Pieces makes them; `constraint_name` Glue or Soft (below), optional
 primitive attributes `strength` (a multiplier; negative: unbreakable) and `area`; the `broken` group is left out.
 
 Settings: `configs/phase4_houdini.yaml`, each one overridable from `solve(settings={"glue.strength_per_area": 1e4})`.
@@ -78,7 +78,15 @@ What differs from Houdini's Bullet solver, so far:
 - Pieces that never move (`active` 0) are not subdivided by `max_edge`.
 - Glue is a stiff spring with a strength in force per area (`glue.stiffness_per_area`, `glue.strength_per_area`),
   not Bullet's impulse threshold. A constraint's area is its `area` attribute, else the smaller piece's
-  volume^(2/3) shared among the constraints between those two pieces.
+  volume^(2/3) shared among the constraints between those two pieces. With Break as Houdini Glue (`houdini_glue: true`)
+  a bond breaks as Houdini's glue does instead: by the impulse of hits, at its own `strength` [N·s], `impulse_halflife`
+  and `propagate_rate`, shared out between neighbours by the rule in Houdini's Glue Constraint Relationship help.
+- Soft constraints (`constraint_name` Soft) are read with the attributes RBD Constraint Properties writes: `stiffness`
+  and `angularstiffness` are frequencies [Hz], with `dampingratio`, `constraint_type`, and plasticity (`plasticthreshold`,
+  `plasticthresholdratio`, `plasticrate`, `plastichardening`, the angular ones in degrees). A glue bond with
+  `next_constraint_name` Soft turns into that Soft constraint where it breaks, at the pose it broke in: bent metal
+  (`configs/phase4_bending.yaml`). The Soft rest length must be 0. Other constraint types are listed as not solved.
+- Glue that has turned soft, and a glued pair whose bond is breakable only by impulse, are checked for contact.
 - The ground is a plane at `ground` (y = 0), not a piece.
 
 `verify_bridge.py` builds a fractured, glued wall and a thrown ball in Houdini, runs the whole loop and checks

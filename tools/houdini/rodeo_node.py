@@ -16,6 +16,7 @@ def settings(node):
         "contact.friction": value("friction"),
         "contact_ceiling": value("contactceiling"),
         "glued_contact": bool(value("gluedcollide")),
+        "houdini_glue": bool(value("houdiniglue")),
         "ground": value("groundheight") if value("useground") else None,
         "inset": value("inset"),
         "max_edge": value("maxedge") if value("usemaxedge") else None,
@@ -27,16 +28,18 @@ def settings(node):
 
 
 def describe(metrics, frames, seconds):
-    text = "%s: %d of %d frames in %.0f s, %.0f ms/step on %s; %d of %d glue constraints broken; penetration %.3f mm" % (
+    text = "%s: %d of %d frames in %.0f s, %.0f ms/step on %s; %d of %d constraints broken; penetration %.3f mm" % (
         metrics["status"], metrics["steps_done"] // metrics["substeps"], frames, seconds,
         metrics["ms_per_step_mean"] or 0, metrics["gpu"], metrics["broken"], metrics["constraints"],
         metrics["penetration_mm_max"])
+    if metrics.get("switched"):
+        text += "; %d glue bonds turned soft" % metrics["switched"]
     if metrics.get("steps_not_converged"):
         text += "; %d of %d steps not fully solved (more Max Iterations or Substeps may help)" % (
             metrics["steps_not_converged"], metrics["steps_done"])
     ignored = metrics.get("constraints_ignored")
     if ignored:
-        text += "; NOT SOLVED (only glue is read): " + ", ".join("%d %s" % (n, kind) for kind, n in sorted(ignored.items()))
+        text += "; NOT SOLVED (glue and Soft are read): " + ", ".join("%d %s" % (n, kind) for kind, n in sorted(ignored.items()))
     return text
 
 

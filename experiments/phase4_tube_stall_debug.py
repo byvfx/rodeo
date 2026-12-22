@@ -24,7 +24,7 @@ steps, start = int(sys.argv[1]), int(sys.argv[2])
 sets = sys.argv[3] if len(sys.argv) > 3 else ""
 cfg = yaml.safe_load((REPO / "configs/phase4_tube.yaml").read_text())
 override(cfg, [s for s in sets.split(",") if s])
-bodies, q0, v0, cs, _ = build(load_scene(REPO / "results/2026-12-20_phase4_tube/scene_v003.npz"), cfg)
+bodies, q0, v0, cs, *_ = build(load_scene(REPO / "results/2026-12-20_phase4_tube/scene_v003.npz"), cfg)
 cfg["contact"]["stiffness"] = contact_stiffness(bodies, cfg)
 p = AbdParams(dt=1 / float(cfg["fps"]), gravity=float(cfg["gravity"]), kappa=float(cfg["kappa"]), lagged_friction=True,
               glued_gap=glued_gap(cfg), contact=ContactParams(**{k: float(v) for k, v in cfg["contact"].items()}, ground_y=0.0))

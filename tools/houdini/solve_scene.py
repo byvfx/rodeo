@@ -28,6 +28,7 @@ sys.path.insert(0, str(REPO / "experiments"))
 from phase1_reference import make_solver, rollout_metrics  # noqa: E402
 from rodeo.abd.bodies import AffineBodies  # noqa: E402
 from rodeo.abd.energy_orth import orth_residual  # noqa: E402
+from rodeo.constraints.switch import Switches  # noqa: E402
 from rodeo.contact.nedo_bridge import ContactParams  # noqa: E402
 from rodeo.io import scene as S  # noqa: E402
 from rodeo.io.export import save_rollout  # noqa: E402
@@ -68,14 +69,9 @@ def stop_on_eof(fd: int) -> threading.Event:
     return stopped
 
 
-def ignored_constraints(scene: dict) -> dict:
-    """{constraint_name: count} of the constraints this bridge does not read yet (everything but glue)."""
-    names, counts = np.unique(scene["c_name"].astype(str), return_counts=True)
-    return {str(n): int(c) for n, c in zip(names, counts) if n.lower() not in ("", "glue")}
-
-
 def build(scene: dict, cfg: dict):
-    """(bodies, q0, v0, constraint set or None, steps per frame) from a scene and the bridge settings."""
+    """(bodies, q0, v0, constraint set or None, switches or None, {constraint: count} not read, steps per frame)
+    from a scene and the bridge settings."""
     substeps = float(cfg["fps"]) / float(scene["fps"])
     if abs(substeps - round(substeps)) > 1e-6 or substeps < 1:
         raise ValueError(f"the scene's {float(scene['fps'])} fps does not divide the solver's {cfg['fps']} steps per second")
@@ -98,9 +94,16 @@ def build(scene: dict, cfg: dict):
     w = torch.as_tensor(scene["w"], dtype=q0.dtype, device=q0.device)
     v0[:, 1:] = torch.linalg.cross(w[:, None, :], q0[:, 1:], dim=2)       # dA/dt = [ω]× A
     glue = {k: float(v) for k, v in (cfg.get("glue") or {}).items()}
-    columns = S.glue_columns(scene, bodies.volume.cpu().numpy(), **glue) if glue else None
-    cs = build_constraints(q0, [columns]) if columns else None
-    return bodies, q0, v0, cs, int(round(substeps))
+    houdini = bool(cfg.get("houdini_glue", False))
+    plan = S.read_constraints(scene, bodies, glue or None, houdini=houdini)
+    cs = build_constraints(q0, plan["arrays"]) if plan["arrays"] else None
+    switches = None
+    if cs is not None:
+        cs.impact_rule = "houdini" if houdini else "split"
+        cs.propagation_iterations = plan["iterations"]
+        if plan["switches"] is not None:
+            switches = Switches().link(cs, plan["switches"][0], cs, plan["switches"][1])
+    return bodies, q0, v0, cs, switches, plan["ignored"], int(round(substeps))
 
 
 def contact_stiffness(bodies, cfg: dict) -> float:
@@ -143,21 +146,22 @@ def main(argv=None):
     np.random.seed(cfg["seed"])
 
     scene = S.load_scene(args.scene)
-    bodies, q0, v0, cs, substeps = build(scene, cfg)
+    bodies, q0, v0, cs, switches, ignored, substeps = build(scene, cfg)
     dt = 1.0 / float(cfg["fps"])
     cfg["contact"]["stiffness"] = contact_stiffness(bodies, cfg)
     contact = ContactParams(**{k: float(v) for k, v in cfg["contact"].items()},
                             ground_y=None if cfg.get("ground") is None else float(cfg["ground"]))
     params = AbdParams(dt=dt, gravity=float(cfg["gravity"]), kappa=float(cfg["kappa"]),
                        lagged_friction=bool(cfg["lagged_friction"]), contact=contact, glued_gap=glued_gap(cfg))
-    problem = AbdProblem(bodies, q0, params, cs)
+    problem = AbdProblem(bodies, q0, params, cs, switches=switches)
     solve, kw, _ = make_solver(dict(cfg["solvers"][name]), problem, cfg)
     steps = int(cfg["frames"]) * substeps
     print(f"{bodies.num_bodies} pieces, {len(bodies.faces)} triangles, {len(cs) if cs is not None else 0} constraints, "
           f"{steps} steps ({substeps} per frame), solver {name}, contact stiffness {contact.stiffness:.2g}", flush=True)
-    ignored = ignored_constraints(scene)
+    if switches is not None:
+        print(f"{len(switches)} glue constraints hand over to Soft constraints when they break", flush=True)
     if ignored:
-        print(f"not read (only glue is): {ignored}", flush=True)
+        print(f"not read (glue and Soft are): {ignored}", flush=True)
 
     def stop_if(q):
         if stopped.is_set():
@@ -183,7 +187,7 @@ def main(argv=None):
     m.update({"pieces": bodies.num_bodies, "triangles": int(len(bodies.faces)),
               "constraints": len(cs) if cs is not None else 0,
               "constraints_ignored": ignored,
-              "broken": int(problem.counters.get("broken", 0)), "broken_per_frame": broken_per_frame, "dt": dt, "steps": steps, "substeps": substeps,
+              "broken": int(problem.counters.get("broken", 0)), "switched": int(problem.counters.get("switched", 0)), "broken_per_frame": broken_per_frame, "dt": dt, "steps": steps, "substeps": substeps,
               "solver": name, "gpu": torch.cuda.get_device_name(0), "seed": cfg["seed"],
               "deterministic": args.deterministic, "settings": cfg})
     Path(str(args.rollout) + ".json").write_text(json.dumps(m, indent=1, default=str))

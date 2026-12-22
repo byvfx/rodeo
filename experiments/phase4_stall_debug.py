@@ -41,7 +41,7 @@ def settings(kind, setup, changes):
 
 
 def make(scene, cfg):
-    bodies, q0, v0, _, substeps = build(scene, cfg)
+    bodies, q0, v0, *_, substeps = build(scene, cfg)
     contact = ContactParams(**{k: float(v) for k, v in cfg["contact"].items()}, ground_y=float(cfg["ground"]))
     problem = AbdProblem(bodies, q0, AbdParams(dt=1.0 / float(cfg["fps"]), gravity=float(cfg["gravity"]), kappa=float(cfg["kappa"]),
                                                lagged_friction=bool(cfg["lagged_friction"]), contact=contact))
