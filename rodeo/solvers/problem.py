@@ -49,7 +49,8 @@ class AbdProblem:
         self.joints = joints                # cone twist, slider (`rodeo.constraints.joint`)
         self.gears = gears                  # `rodeo.constraints.gear.GearSet`
         self.switches = switches            # `rodeo.constraints.switch.Switches`: successors of broken constraints
-        self.release = release              # `rodeo.constraints.switch.Release`: constraints broken at a set time
+        # `rodeo.constraints.switch.Release`s (one or a list): constraints broken at set times
+        self.release = [] if release is None else list(release) if isinstance(release, (list, tuple)) else [release]
         self.weld = weld                    # `rodeo.constraints.weld.WeldSet`: glue made on contact at a set time
         self.extra = [c for c in (constraints, joints, gears, weld) if c is not None]
         self.animation = animation          # `rodeo.constraints.animation.AnimationSet`: bodies following keyed poses
@@ -166,8 +167,8 @@ class AbdProblem:
             self.counters["released"] = self.counters.get("released", 0) + self.animation.update(q, self.params.dt)
         if self.field is not None:
             self.field.update(q, self.params.dt)
-        if self.release is not None:
-            self.counters["timed_breaks"] = self.counters.get("timed_breaks", 0) + self.release.apply()
+        for release in self.release:
+            self.counters["timed_breaks"] = self.counters.get("timed_breaks", 0) + release.apply()
         if self.switches is not None:
             self.counters["switched"] = self.counters.get("switched", 0) + self.switches.apply(q)
         if self.weld is not None:

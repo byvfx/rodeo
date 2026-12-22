@@ -153,13 +153,18 @@ def make_weld(cfg, dt):
 
 
 def make_release(cfg, dt, scene, cs):
-    """`rodeo.constraints.switch.Release` from the config's `release` section (None without one): at `at` [s], every
+    """`rodeo.constraints.switch.Release`s from the config's `release` section, one spec or a list ([] without one):
+    at `at` [s], every
     active constraint whose two pieces both match `pieces` (a regex on the names) is switched off, and its successor
     (a Soft constraint, say) takes over; with `within` (a regex), only those whose two names are the same with it taken
     off (joints inside one cut part: within "_s\\d+")."""
-    spec = cfg.get("release")
-    if not spec or cs is None:
-        return None
+    specs = cfg.get("release") or []
+    if cs is None:
+        return []
+    return [one_release(spec, dt, scene, cs) for spec in ([specs] if isinstance(specs, dict) else specs)]
+
+
+def one_release(spec, dt, scene, cs):
     names = [str(n) for n in scene["names"]]
     pattern = re.compile(spec["pieces"])
     match = torch.tensor([bool(pattern.fullmatch(n)) for n in names], device=cs.active.device)

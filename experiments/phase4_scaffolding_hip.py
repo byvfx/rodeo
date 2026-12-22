@@ -87,22 +87,33 @@ def packed(flat, names, density, v, active, friction, extra=None):
 
 
 def bend_settings(bend, code):
-    """(Bullet glue strength, RODEO strength factor, Soft attributes) for joints of `code` (1: inside a cut part, 2:
+    """(Bullet glue strength, RODEO strength factor, Soft attributes or None) for joints of `code` (3: inside a part
+    that fractures, bend["fracture"]: glue that breaks for good, no Soft; 1: inside a cut part, 2:
     inside a wrapped one, whose bend["wrap"] settings go over bend's)."""
+    if code == 3:
+        f = bend["fracture"]
+        return float(f["bullet_glue_strength"]), float(f["strength"]), None
     over = bend.get("wrap", {}) if code == 2 else {}
     soft = dict(bend.get("soft", {}), **over.get("soft", {}), restlength=0.0)
     return (float(over.get("bullet_glue_strength", bend["bullet_glue_strength"])),
             float(over.get("strength", bend["strength"])), soft)
 
 
-def glue_geometry(names, a, b, points, bullet, inner=None, bend=None):
+def weakness(weak, n):
+    """The `weak_joints` entry (strength: RODEO factor, bullet: Bullet impulse) of the first name prefix `n` has, or None."""
+    return next((w for prefix, w in weak.items() if n.startswith(prefix)), None)
+
+
+def glue_geometry(names, a, b, points, bullet, inner=None, bend=None, weak=None):
     """Glue lines between pieces. With `bend`, the `inner` ones (codes 1 and 2: joints inside a cut part) are glue at
     `bend_settings`' Bullet strength that turns into a Soft constraint with its attributes where it breaks, as RBD
     Constraint Properties writes them (next_constraint_name Soft); with bend["wrap"]["soft_from_start"], the joints
-    inside wrapped parts are that Soft constraint from the start."""
+    inside wrapped parts are that Soft constraint from the start. Joints between parts where a part's name starts with
+    a `weak` prefix get its `bullet` strength (the smaller, where both do); code 3 joints have no successor."""
     geo = hou.Geometry()
     name = geo.addAttrib(hou.attribType.Point, "name", "")
     soft = {k: 0.0 for code in (1, 2) for k in (bend_settings(bend, code)[2] if bend else {})}
+    weak = weak or {}
     strings = {"constraint_name": "Glue", "constraint_type": "all"}
     numbers = {"strength": bullet["glue_strength"], "impulse_halflife": bullet["glue_halflife"],
                "propagate_rate": bullet["glue_propagation"]}
@@ -122,7 +133,12 @@ def glue_geometry(names, a, b, points, bullet, inner=None, bend=None):
             point.setAttribValue(name, names[piece])
             line.addVertex(point)
         values = {**strings, **numbers, "propagationiterations": 1}
-        if bends:
+        w = [x["bullet"] for x in (weakness(weak, names[i]), weakness(weak, names[j])) if x is not None]
+        if w and not bends:
+            values["strength"] = float(min(w))
+        if bends and int(bends) == 3:   # a joint inside a part that fractures: glue that goes for good
+            values["strength"] = bend_settings(bend, 3)[0]
+        elif bends:
             strength, _, attribs = bend_settings(bend, int(bends))
             values.update({k: int(x) if k.startswith("enable") else float(x) for k, x in attribs.items()}, strength=strength,
                           next_constraint_name="Soft", next_constraint_type="all")
@@ -231,9 +247,11 @@ def weld_constraints(obj, weld):
 
 
 def release_constraints(obj, release):
-    """Release at a set time: every constraint between two pieces whose names match `pieces` becomes the Soft
-    constraint its attributes describe (as RODEO's `rodeo.constraints.switch.Release` hands its glue over); with
-    `within` (a regex), only those whose two names are the same with it taken off: joints inside one cut part."""
+    """Release at a set time: every constraint between two pieces whose names match `pieces` goes as if it broke
+    (as RODEO's `rodeo.constraints.switch.Release`): its successor (next_constraint_name, a Soft constraint) takes
+    over, and one without is removed. Glue only, as RODEO releases rows of its glue set: a successor already in place
+    (glue that broke before) stays. With `within` (a regex), only those whose two names are the same with it taken
+    off: joints inside one cut part."""
     pattern = json.dumps(release["pieces"].replace("\\d", "[0-9]"))      # VEX's re_match did not take \d here
     within = json.dumps(release.get("within", "").replace("\\d", "[0-9]") + "$")
     def build(pieces, constraints):
@@ -244,7 +262,9 @@ def release_constraints(obj, release):
             'int pts[] = primpoints(0, @primnum);\n'
             'string a = point(0, "name", pts[0]), b = point(0, "name", pts[1]);\n'
             'int same = %d ? re_replace(%s, "", a) == re_replace(%s, "", b) : 1;\n'
-            'if (same && re_match(%s, a) && re_match(%s, b)) { s@constraint_name = "Soft"; s@next_constraint_name = ""; }'
+            'if (s@constraint_name == "Glue" && same && re_match(%s, a) && re_match(%s, b)) {\n'
+            '    if (s@next_constraint_name != "") { s@constraint_name = s@next_constraint_name; s@next_constraint_name = ""; }\n'
+            '    else removeprim(0, @primnum, 1);\n}'
             % (int(bool(release.get("within"))), within, within, pattern, pattern))
         return soften
     return build
@@ -370,7 +390,7 @@ def main():
             i = index[point.stringAttribValue("name")]
             row = [x for t in field["targets"] for x in (t[i] if t is not None else (0.0, 0.0, 0.0))]
             point.setAttribValue(attrib, row)
-    glue = glue_geometry(names, a, b, cpoint, bullet, inner, bend)
+    glue = glue_geometry(names, a, b, cpoint, bullet, inner, bend, settings.get("weak_joints"))
     files = {"pieces": out / "pieces.bgeo.sc", "glue": out / "glue.bgeo.sc"}
     collide.saveToFile(files["pieces"].as_posix())
     glue.saveToFile(files["glue"].as_posix())
@@ -388,8 +408,10 @@ def main():
         magnet(solver, field["keys"])
     # constraints changed at set times: each a solver that goes on from the last one's state
     stages = []
-    if settings.get("release"):         # glue between the named pieces turns Soft at release["at"]
-        stages.append((settings["release"]["at"], "released", release_constraints(obj, settings["release"])))
+    releases = settings.get("release") or []
+    for k, spec in enumerate([releases] if isinstance(releases, dict) else releases):
+        # constraints between the named pieces go at spec["at"], as if they broke
+        stages.append((spec["at"], "released%s" % (k or ""), release_constraints(obj, spec)))
     if settings.get("weld"):            # glue what touches at weld["at"]
         stages.append((settings["weld"]["at"], "welded", weld_constraints(obj, settings["weld"])))
     solvers, starts = [solver], [1]
@@ -420,10 +442,15 @@ def main():
         return max([f for prefix, f in factors.items() if n.startswith(prefix)], default=1.0)
     order = [str(n) for n in plain["names"]]
     plain["c_strength"] = np.array([max(factor(order[i]), factor(order[j])) for i, j in zip(plain["c_a"], plain["c_b"])], float)
+    weak = settings.get("weak_joints", {})     # joints of weak parts: the smaller of their factors
+    for row, (i, j) in enumerate(zip(plain["c_a"], plain["c_b"])):
+        w = [x["strength"] for x in (weakness(weak, order[i]), weakness(weak, order[j])) if x is not None]
+        if w:
+            plain["c_strength"][row] = min(w)
     if bend:                            # joints inside a cut part (the glue that turns soft): their own factor
         if info["constraints_skipped"] or len(plain["c_a"]) != len(inner):
             raise RuntimeError("the exported glue is not the glue made here, one for one")
-        for code in (1, 2):             # the export keeps the glue lines' order
+        for code in set(int(x) for x in inner) - {0}:   # the export keeps the glue lines' order
             plain["c_strength"][np.asarray(inner) == code] = bend_settings(bend, code)[1]
         plain["c_area"] = np.asarray(area, np.float64)  # joints between cut parts: the uncut pair's area
     np.savez_compressed(out / "scene_pieces.npz", **plain)

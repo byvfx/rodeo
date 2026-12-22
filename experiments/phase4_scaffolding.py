@@ -164,12 +164,13 @@ def cut(mesh, centre, axis, lo, hi, convex=False):
     return hull(points) if len(points) >= 4 else None
 
 
-def segmented(base, counts, wraps=(), wrap_segments=1, wrap_gap=0.0):
+def segmented(base, counts, wraps=(), wrap_segments=1, wrap_gap=0.0, fracture=None):
     """`base` (from `prepare`) with each part whose kind is in `counts` cut across its length into that many equal
     segments <name>_s0, _s1, …: its proxy cut the same way, each joint moved to the segment it is on, and one inner
     joint at the axis between neighbours. The parts named in `wraps` (wound into bands by the field) are cut into
-    `wrap_segments`, `wrap_gap` apart, so that they can bend far without their ends meeting. Adds `inner` (one code per
-    bond): 0 between parts, 1 inside a part, 2 inside a wrapped part; and `area` (one per bond): a joint between parts
+    `wrap_segments`, `wrap_gap` apart, so that they can bend far without their ends meeting. Kinds in `fracture` are
+    cut the same way, but their joints break for good (no Soft successor). Adds `inner` (one code per bond): 0 between
+    parts, 1 inside a part, 2 inside a wrapped part, 3 inside a part that fractures; and `area` (one per bond): a joint between parts
     keeps the glue area of the uncut pair (the bridge's rule: smaller volume^(2/3), shared among the pair's joints), so
     that cutting a part does not weaken its joints to others (a 0.2 m wrapped segment's let its ledger fall in RODEO);
     nan inside a part (the bridge's rule, on the segments)."""
@@ -177,9 +178,10 @@ def segmented(base, counts, wraps=(), wrap_segments=1, wrap_gap=0.0):
     first, cuts, code = {}, {}, {}
     for i, n in enumerate(base["names"]):
         wrapped = n in wraps
-        k = wrap_segments if wrapped else counts.get(kind(n), 1)
+        breaks = kind(n) in (fracture or {})
+        k = wrap_segments if wrapped else (fracture or {}).get(kind(n), 1) if breaks else counts.get(kind(n), 1)
         gap = wrap_gap if wrapped else 0.0
-        code[i] = 2 if wrapped else 1
+        code[i] = 2 if wrapped else 3 if breaks else 1
         first[i] = len(names)
         if k <= 1:
             for lst, key in ((names, "names"), (meshes, "meshes"), (proxies, "proxies"), (density, "density"),
@@ -245,7 +247,8 @@ def prepare(cfg):
         wraps = {w["part"] for shot in s["shots"].values() for k in shot.get("field", {}).get("keys", [])
                  for w in k.get("wraps", [])}
         wrap = bend.get("wrap", {})
-        base = segmented(base, bend["segments"], wraps, int(wrap.get("segments", 1)), float(wrap.get("gap", 0.0)))
+        base = segmented(base, bend["segments"], wraps, int(wrap.get("segments", 1)), float(wrap.get("gap", 0.0)),
+                         bend.get("fracture", {}).get("segments"))
     return base
 
 
@@ -421,7 +424,7 @@ def main():
         bullet = {**s["bullet"], **s["shots"][shot].get("bullet", {})}
         settings = {"frames": cfg["frames"], "fps": 24.0, "bullet": bullet,
                     "friction": cfg["contact"]["friction"], "bullet_run": not args.no_bullet,
-                    "joint_strength": s.get("joint_strength", {}), "bend": s.get("bend"), "weld": cfg.get("weld"), "release": cfg.get("release"), **extra}
+                    "joint_strength": s.get("joint_strength", {}), "weak_joints": s.get("weak_joints", {}), "bend": s.get("bend"), "weld": cfg.get("weld"), "release": cfg.get("release"), **extra}
         (folder / "shot.json").write_text(json.dumps({"shot": shot, **settings}, indent=1))
         subprocess.run([args.hython, windows(REPO / "experiments/phase4_scaffolding_hip.py"), windows(folder / "prep.npz"),
                         windows(folder / "shot.json"), windows(folder)], cwd=REPO, check=True)

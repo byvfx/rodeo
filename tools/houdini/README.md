@@ -94,7 +94,13 @@ the scaffold stands and make it bend only once it is wound: no glue strength hol
 whose pull bends it only about twice as hard as its own weight. Bullet gets the same in
 `experiments/phase4_scaffolding_hip.py`: a solver stage that renames those constraints Soft
 (`configs/phase4_scaffolding_crunch_bands.yaml`). The villain shot releases every tube's inner joints, keeps the joints
-between parts strong, and deforms the scaffold by gestures (`configs/phase4_scaffolding_villain.yaml`). Houdini's Soft attributes `enableangular`, `enableplasticity` and
+between parts strong, and deforms the scaffold by gestures (`configs/phase4_scaffolding_villain.yaml`).
+`release` may be a list, each released at its own time. A release acts on glue only and goes as if it broke: a joint
+with a successor hands over to it, one without is gone. So parts cut under `bend.fracture` (glue with no successor
+inside them, its own `strength` factor and `bullet_glue_strength`) break apart when released, and `weak_joints`
+(`{name prefix: {strength: RODEO factor, bullet: Bullet impulse}}`) weakens the joints between a part and the rest
+(the smaller where both are weak). In Bullet, glue breaks only by hits, so a weak joint tears where it hits; the
+crumpled villain shot snaps its planks in the clench with timed releases (`configs/phase4_scaffolding_villain_crumple.yaml`). Houdini's Soft attributes `enableangular`, `enableplasticity` and
 `enableangularplasticity` must be integers, as RBD Constraint Properties writes them: Bullet ignores float ones.
 
 What differs from Houdini's Bullet solver, so far:
