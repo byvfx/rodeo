@@ -31,6 +31,7 @@ from scipy.spatial import cKDTree
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(REPO), str(REPO / "experiments")]
+from rodeo.constraints.field_keys import keys_from, targets as field_targets  # noqa: E402
 
 
 def read_obj(path):
@@ -158,6 +159,14 @@ def shot_scene(base, spec):
         v.append(np.array(block["velocity"], float))
         active.append(1)
         extra["impactor_bottom"] = float(centre[1] - size[1] / 2)
+    if "field" in spec:                 # the magneto shot: every piece pulled toward keyed targets
+        field = spec["field"]
+        keys = keys_from(field["keys"])
+        seed = int(field.get("seed", 0))
+        starts = [centre_of_mass(ps) for ps in proxies]
+        found = field_targets(keys, names, starts, seed)
+        extra["field"] = {"keys": field["keys"], "seed": seed,
+                          "targets": [None if t is None else t.tolist() for t in found]}
     if "snap" in spec:
         snap = spec["snap"]
         standards = [i for i, n in enumerate(names) if kind(n) == "Standard"]
@@ -185,6 +194,12 @@ def shot_scene(base, spec):
     return arrays, extra
 
 
+def centre_of_mass(parts):
+    """Centre of mass (3,) of a piece's contact shape: its convex parts, by volume (where RODEO's pieces start)."""
+    volume = np.array([m.volume for m in parts])
+    return (np.array([m.center_mass for m in parts]) * volume[:, None]).sum(0) / volume.sum()
+
+
 def windows(path):
     return subprocess.run(["wslpath", "-w", str(path)], capture_output=True, text=True, check=True).stdout.strip()
 
@@ -205,13 +220,18 @@ def bridge_config(cfg, out):
     return path
 
 
-def render(folder, shot):
+CAMERA = [(19.0, 13.0, 19.0), (3.9, 1.5, 1.5), (0, 1, 0)]
+STILLS = (0, 12, 24, 48, 120)
+
+
+def render(folder, shot, camera=None, stills=None):
+    """`camera` and `stills` (frames): the config's `scaffolding.camera` and `scaffolding.stills`, else the defaults."""
     from phase4_bullet_ab import side_by_side
     from rodeo.io.scene import load_scene
     runs = [(label, folder / f) for label, f in (("Bullet", "bullet.npz"), ("RODEO", "rodeo.npz")) if (folder / f).exists()]
     if runs:
         side_by_side(load_scene(folder / "scene_pieces.npz"), runs, folder / f"{shot}.mp4",
-                     [(19.0, 13.0, 19.0), (3.9, 1.5, 1.5), (0, 1, 0)], stills=(0, 12, 24, 48, 120),
+                     [tuple(map(float, c)) for c in (camera or CAMERA)], stills=tuple(stills or STILLS),
                      dark="impactor" if shot == "hit" else None, ground_centre=(3.9, 0, -0.6), ground_size=24)
 
 
@@ -256,7 +276,7 @@ def main():
     shots = args.shots or list(s["shots"])
     if args.render_only:
         for shot in shots:
-            render(out / shot, shot)
+            render(out / shot, shot, s.get("camera"), s.get("stills"))
         summarize(cfg, out, shots)
         print((out / "summary.md").read_text())
         return 0
@@ -268,16 +288,23 @@ def main():
         folder.mkdir(exist_ok=True)
         arrays, extra = shot_scene(base, s["shots"][shot])
         np.savez_compressed(folder / "prep.npz", **arrays)
-        settings = {"frames": cfg["frames"], "fps": 24.0, "bullet": s["bullet"],
+        bullet = {**s["bullet"], **s["shots"][shot].get("bullet", {})}
+        settings = {"frames": cfg["frames"], "fps": 24.0, "bullet": bullet,
                     "friction": cfg["contact"]["friction"], "bullet_run": not args.no_bullet,
                     "joint_strength": s.get("joint_strength", {}), **extra}
         (folder / "shot.json").write_text(json.dumps({"shot": shot, **settings}, indent=1))
         subprocess.run([args.hython, windows(REPO / "experiments/phase4_scaffolding_hip.py"), windows(folder / "prep.npz"),
                         windows(folder / "shot.json"), windows(folder)], cwd=REPO, check=True)
+        shot_config = config
+        if "field" in extra:            # this shot's field goes to the bridge with the rest of the settings
+            merged = yaml.safe_load(config.read_text())
+            merged["field"] = {"keys": extra["field"]["keys"], "seed": extra["field"]["seed"]}
+            shot_config = folder / "bridge.yaml"
+            shot_config.write_text(yaml.safe_dump(merged, sort_keys=False))
         if not args.no_rodeo:
             subprocess.run([sys.executable, str(REPO / "tools/houdini/solve_scene.py"), str(folder / "scene.npz"),
-                            str(folder / "rodeo.npz"), "--config", str(config)], cwd=REPO, check=True)
-        render(folder, shot)
+                            str(folder / "rodeo.npz"), "--config", str(shot_config)], cwd=REPO, check=True)
+        render(folder, shot, s.get("camera"), s.get("stills"))
     summarize(cfg, out, shots)
     print((out / "summary.md").read_text())
     return 0

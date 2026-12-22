@@ -106,6 +106,55 @@ def glue_geometry(names, a, b, points, bullet):
     return geo
 
 
+def magnet_vex(keys):
+    """POP Wrangle code that gives Bullet's pieces RODEO's field (rodeo/constraints/field.py): each substep, the
+    capped pull toward the target (point attribute `field_c`, one per key) changes v, and drag slows v and w."""
+    def floats(name, values):
+        return "float %s[] = array(%s);" % (name, ", ".join("%.9g" % min(float(x), 1e30) for x in values))
+    keys = [dict(k) for k in keys]
+    for k in keys:
+        k.setdefault("ramp", 0.0), k.setdefault("omega", 4.0), k.setdefault("max_accel", 1e30), k.setdefault("drag", 0.0)
+        k["target"] = "off" if k.get("target", "off") is False else k.get("target", "off")    # YAML: bare off is false
+    keys.sort(key=lambda k: float(k["start"]))
+    lines = [floats("S", [k["start"] for k in keys]), floats("R", [k["ramp"] for k in keys]),
+             floats("K", [float(k["omega"]) ** 2 if k["target"] != "off" else 0.0 for k in keys]),
+             floats("A", [k["max_accel"] for k in keys]), floats("G", [k["drag"] for k in keys]),
+             "int H[] = array(%s);" % ", ".join("1" if k["target"] != "off" else "0" for k in keys)]
+    return "\n".join(lines) + """
+float C[] = f[]@field_c;
+float t = @Time + @TimeInc;
+int i = -1;
+for (int j = 0; j < len(S); j++) if (S[j] <= t + 1e-9) i = j;
+if (i >= 0) {
+    float w = R[i] > 0 ? smooth(0.0, 1.0, (t - S[i]) / R[i]) : 1.0;
+    vector c1 = set(C[3*i], C[3*i+1], C[3*i+2]);
+    vector c0 = c1; float k0 = 0; float a0 = 1e30; float g0 = 0; int h0 = 0;
+    if (i > 0) { c0 = set(C[3*i-3], C[3*i-2], C[3*i-1]); h0 = H[i-1]; k0 = K[i-1]; a0 = A[i-1]; g0 = G[i-1]; }
+    vector c = (H[i] && h0) ? lerp(c0, c1, w) : (H[i] ? c1 : c0);
+    float k = lerp(k0, K[i], w);
+    float a = H[i] ? A[i] : a0;
+    float g = lerp(g0, G[i], w);
+    vector d = @P - c;
+    float inv = (k > 0 && a < 1e29) ? k / a : 0;
+    v@v += -k * d / sqrt(1 + dot(d, d) * inv * inv) * @TimeInc;
+    float damp = exp(-g * @TimeInc);
+    v@v *= damp;
+    v@w *= damp;
+}
+"""
+
+
+def magnet(solver, keys):
+    """Unlock the RBD Bullet Solver and add a POP Wrangle with the field to its DOP network, where its own guide
+    wrangle goes (a solver input of the rigid body solver, run every substep)."""
+    solver.allowEditingOfContents()
+    dop = solver.node("dopnet")
+    wrangle = dop.createNode("popwrangle", "magnet")
+    wrangle.parm("snippet").set(magnet_vex(keys))
+    merge = dop.node("merge5")
+    merge.setNextInput(wrangle)
+
+
 def swap_surfaces(scene, parts):
     """`scene` with each piece's surface taken from `parts` (same names), as one arrays dict."""
     found = {str(n): b for b, n in enumerate(parts["names"])}
@@ -169,6 +218,14 @@ def main():
     # Bullet collides with RODEO's contact shapes, one convex hull per connected part, at RODEO's masses
     bullet = settings["bullet"]
     collide = packed(contact, names, density_rodeo, v, active, settings["friction"], bullet["attribs"])
+    field = settings.get("field")
+    if field:                           # each piece's targets, one per key, for the solver's magnet wrangle
+        index = {n: i for i, n in enumerate(names)}
+        attrib = collide.addArrayAttrib(hou.attribType.Point, "field_c", hou.attribData.Float, 3)
+        for point in collide.points():
+            i = index[point.stringAttribValue("name")]
+            row = [x for t in field["targets"] for x in (t[i] if t is not None else (0.0, 0.0, 0.0))]
+            point.setAttribValue(attrib, row)
     glue = glue_geometry(names, a, b, cpoint, bullet)
     files = {"pieces": out / "pieces.bgeo.sc", "glue": out / "glue.bgeo.sc"}
     collide.saveToFile(files["pieces"].as_posix())
@@ -183,6 +240,8 @@ def main():
     solver.setInput(0, read["pieces"])
     solver.setInput(1, read["glue"])
     solver.setParms({"startframe": 1, "useground": 1, **bullet["parms"]})
+    if field:
+        magnet(solver, field["keys"])
     solver.setDisplayFlag(True)
     hou.playbar.setFrameRange(1, 1 + int(settings["frames"]))
     hou.hipFile.save((out / "scaffolding.hip").as_posix())

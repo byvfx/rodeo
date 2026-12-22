@@ -1822,3 +1822,22 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   in the still shot (45 broken, 2543 ms/step, 2 unconverged, 6.7 mm overlap at most). `snap_resting/` (no `free_lower`): the cut
   halves rest on each other through contact and nothing happens in either solver (RODEO 0 broken, Bullet 3).
 - `tools/houdini/solve_scene.py` now prints the broken count with each frame (`frame 24/120 (5 broken)`, still read by the node).
+
+## 2026-12-22 · Phase 4 · The magneto shot: a force field tears the scaffold apart, lifts it, pulls it into a ball and drops it
+- New energy `rodeo/constraints/field.py` (keys in `field_keys.py`, numpy only): each piece's centre is pulled toward a keyed
+  target by a spring per unit mass capped at `max_accel`, V = m k s₀² (√(1 + s²/s₀²) − 1), plus drag γ/(2h) ‖q − q_start‖²_M;
+  implicit, exact gradient and Hessian (FD and linearisation checks, a box that hangs g/(k√(1 − g²/a²)) below its target and
+  falls freely when the field goes off: `tests/test_field.py`, 5 passed on the laptop GPU). Targets: `lift` (own start raised
+  by height + jitter·u, scattered in a horizontal disc), `point` (a centre plus a ball of `spread`), `off`; random numbers per
+  piece from (seed, CRC-32 of its name, key), so Bullet gets the same targets. Bullet: a POP Wrangle in its DOP network applies
+  the same pull and drag to v and w each substep (`experiments/phase4_scaffolding_hip.py`).
+- `configs/phase4_scaffolding_magneto.yaml` → `results/2026-12-21_phase4_scaffolding_magneto/`: the 165-part scaffold, glue
+  0.01 MPa (a ledger joint gives at about 250 N; Bullet's glue 40 N·s, about that force held for a half-life), field on from
+  0 s (lift 2.5 + 2 m, scatter 2.5 m, ω 4, 30 m/s², drag 2/s), gather from 2.4 s (to (3.9, 4.5, −0.5), spread 0.8 m, ω 3.5,
+  25 m/s², drag 1.5/s), off at 4.2 s; 156 frames (6.5 s). Laptop RTX 4000 Ada; Bullet on the laptop CPU.
+- RODEO: 322 of 322 joints broken (291 in the first 0.5 s), 0.00 mm overlap, 7 of 780 steps not converged, 8781 ms/step
+  (70.6 iterations), 1.9 h. Bullet: 322 broken, 38 s. Both tear apart, float and gather; RODEO's ball is tighter and lands as
+  a compact heap, Bullet's spreads wider. A piece still moves at 2.0 m/s in RODEO's last 0.5 s.
+- Cost: the gather and the landing (frames 58–125, all parts packed together) ran at about 200 s a frame, against 20 s while
+  the parts float apart. Rigid parts; bending (tubes cut into segments with plastic joints) is next.
+- YAML 1.1 reads a bare `off` as false: the first run stopped on it; both sides now take false for off, and the config quotes it.

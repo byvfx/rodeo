@@ -67,6 +67,14 @@ closes the gap between them (2 × `inset` − radius) are not checked against ea
 same result but holds a fast glued object to a few mm an iteration: the tube took 2467 ms a step that way, 465 without.
 Glue that never breaks, plastic glue and springs always collide.
 
+Force fields (config only, not on the node yet): a `field:` section with `keys` pulls every free piece toward a target that
+moves with time, a capped spring per unit mass with drag (`rodeo/constraints/field.py`, keys in `field_keys.py`): `lift`
+(each piece's own start raised and scattered), `point` (one centre, spread over a ball) or `off`, each blended in over its
+`ramp`. Each piece's random numbers come from its name, so Houdini can give Bullet the same targets:
+`experiments/phase4_scaffolding_hip.py` puts them on the pieces and adds a POP Wrangle with the same pull to the Bullet
+solver's DOP network (the magneto shot, `configs/phase4_scaffolding_magneto.yaml`). Quote `'off'`: YAML reads it as false
+(both sides take false for off).
+
 What differs from Houdini's Bullet solver, so far:
 - Fractured pieces touch; contact here needs a gap. Every piece is shrunk by `inset` (2.5 mm) for the
   simulation only. Houdini shows the original pieces, so two pieces pressed together can be seen to overlap by up to about

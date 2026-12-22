@@ -28,6 +28,7 @@ sys.path.insert(0, str(REPO / "experiments"))
 from phase1_reference import make_solver, rollout_metrics  # noqa: E402
 from rodeo.abd.bodies import AffineBodies  # noqa: E402
 from rodeo.abd.energy_orth import orth_residual  # noqa: E402
+from rodeo.constraints.field import FieldSet  # noqa: E402
 from rodeo.constraints.switch import Switches  # noqa: E402
 from rodeo.contact.nedo_bridge import ContactParams  # noqa: E402
 from rodeo.io import scene as S  # noqa: E402
@@ -124,6 +125,16 @@ def glued_gap(cfg: dict) -> float:
     return max(2.0 * float(cfg.get("inset") or 0.0) - float(cfg["contact"]["radius"]), 0.0)
 
 
+def make_field(cfg, bodies, q0, dt, names):
+    """`rodeo.constraints.field.FieldSet` from the config's `field` section (None without one): `keys`, a list of
+    `FieldKey` fields; every free piece is in the field; per-piece random heights and points from `seed` (default:
+    the config's)."""
+    spec = cfg.get("field")
+    if not spec or not spec.get("keys"):
+        return None
+    return FieldSet.build(bodies, q0, spec["keys"], dt, names=names, seed=int(spec.get("seed", cfg["seed"])))
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("scene")
@@ -153,7 +164,8 @@ def main(argv=None):
                             ground_y=None if cfg.get("ground") is None else float(cfg["ground"]))
     params = AbdParams(dt=dt, gravity=float(cfg["gravity"]), kappa=float(cfg["kappa"]),
                        lagged_friction=bool(cfg["lagged_friction"]), contact=contact, glued_gap=glued_gap(cfg))
-    problem = AbdProblem(bodies, q0, params, cs, switches=switches)
+    field = make_field(cfg, bodies, q0, dt, [str(n) for n in scene["names"]])
+    problem = AbdProblem(bodies, q0, params, cs, switches=switches, field=field)
     solve, kw, _ = make_solver(dict(cfg["solvers"][name]), problem, cfg)
     steps = int(cfg["frames"]) * substeps
     print(f"{bodies.num_bodies} pieces, {len(bodies.faces)} triangles, {len(cs) if cs is not None else 0} constraints, "
