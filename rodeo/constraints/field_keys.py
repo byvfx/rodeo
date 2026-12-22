@@ -110,7 +110,8 @@ def seed_names(names, group: str | None = None) -> list:
 
 def wound(key, wrap, starts):
     """Targets (n,3) on `wrap`'s circle for the n pieces of one part starting at `starts` (n,3), in segment order: a
-    segment's length (the mean distance of neighbouring starts) apart along the circle, the middle at `angle`."""
+    segment's length (the mean distance of neighbouring starts) apart along the circle, the middle at `angle`, running
+    round it the way the part lies (first to last segment), so that it does not have to turn end for end."""
     axis = np.asarray(wrap["axis"])
     e1 = np.cross(axis, [0.0, 1.0, 0.0] if abs(axis[1]) < 0.9 else [1.0, 0.0, 0.0])
     e1 /= np.linalg.norm(e1)
@@ -119,8 +120,11 @@ def wound(key, wrap, starts):
     step = np.linalg.norm(np.diff(starts, axis=0), axis=1).mean() if n > 1 else 0.0
     theta = np.radians(wrap["angle"]) + (np.arange(n) + 0.5 - n / 2) * step / wrap["radius"]
     centre = np.asarray(key.centre) + wrap["along"] * axis
-    return (centre + wrap["radius"] * (np.cos(theta)[:, None] * e1 + np.sin(theta)[:, None] * e2)
-            + (wrap["pitch"] * theta / (2 * np.pi))[:, None] * axis)
+    out = (centre + wrap["radius"] * (np.cos(theta)[:, None] * e1 + np.sin(theta)[:, None] * e2)
+           + (wrap["pitch"] * theta / (2 * np.pi))[:, None] * axis)
+    if n > 1 and (out[-1] - out[0]) @ (starts[-1] - starts[0]) < 0:
+        out = out[::-1]
+    return out
 
 
 def targets(keys, names, starts, seed: int = 0, group: str | None = None) -> list:

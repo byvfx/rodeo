@@ -102,6 +102,10 @@ def test_scale_and_wrap_targets():
     shuffled = targets(keys, names[::-1], starts[::-1], group=r"_s\d+")[1]
     np.testing.assert_allclose(shuffled[::-1][:4], ring)
     assert np.linalg.norm(wrapped[4] - [0, 3, 0]) <= 0.5                               # not wrapped: in the ball
+    # a bar that lies the other way round gets the same places, last segment first: it runs round the way it lies
+    backwards = targets(keys, names, np.vstack([starts[3::-1], starts[4:]]), group=r"_s\d+")[1]
+    np.testing.assert_allclose(backwards[:4], ring[::-1], atol=1e-12)
+    assert (ring[-1] - ring[0]) @ (starts[3] - starts[0]) > 0
 
 
 def test_cut_parts_share_targets():
