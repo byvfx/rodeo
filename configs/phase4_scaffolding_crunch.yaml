@@ -24,7 +24,8 @@ glued_contact: false
 max_edge: 0.4           # m: subdivision is uniform, so 4 cm would give 2.8 million triangles on 2.5 m planks and diagonals
 glue:
   stiffness_per_area: 2.0e8      # N/m³
-  strength_per_area: 1.0e4       # Pa: a ledger joint (area about 0.025 m²) gives at about 250 N
+  strength_per_area: 1.5e5       # Pa: the scaffold has to stand before the first crush (configs/phase4_scaffolding_breaking.yaml;
+                                 # 1.0e4, the magneto shot's, broke 398 of 838 joints in the first 0.5 s)
 weld:                            # at `at` the pieces that touch are glued where they touch, as they are (rodeo/constraints/weld.py;
   at: 4.7                        # in Bullet a second solver goes on from there, experiments/phase4_scaffolding_hip.weld_stage)
   area: 0.01                     # m² a bond: glue.stiffness_per_area applies; no strength_per_area: they never break
@@ -95,8 +96,8 @@ scaffolding:
       bullet: {glue_strength: 40.0}   # N·s, as in the rigid magneto shot: the scaffold stays joined through the wind-ups
   bend:                          # tubes cut into segments joined by glue that turns into plastic Soft constraints
     segments: {Standard: 3, Ledger: 3, LedgerBase: 3, DiagFront: 4, DiagEnd: 3}   # per kind; others stay whole
-    strength: 6.0                  # factor on glue.strength_per_area for the joints inside a tube (RODEO); a 0.67 m
-                                   # standard segment's gives at about 700 N or 21 N·m
+    strength: 1.0                  # factor on glue.strength_per_area for the joints inside a tube (RODEO); a 0.67 m
+                                   # standard segment's gives at about 1.7 kN or 53 N·m
     bullet_glue_strength: 90.0     # N·s, Bullet's glue for those
     soft:                          # the Soft constraint each of those turns into (RBD Constraint Properties' attributes)
       stiffness: 30.0              # Hz, position: the segments stay together
@@ -112,7 +113,9 @@ scaffolding:
     wrap:                          # the wound ledgers: cut finer, with gaps, glue that gives early, stiffer bands
       segments: 12                 # 0.2 m segments: about 20° a joint round a 0.62 m band
       gap: 0.012                   # m between segments: ends of a 48 mm tube clear each other up to about 28°
-      strength: 0.5
+      strength: 15.0               # a 0.2 m segment's joint holds about 2.5 N·m a unit, a ledger's own weight bends it by about
+                                   # 18 N·m; the crush pulls at 4-5 g. (The ledgers that fell in RODEO at 0.1 fell from
+                                   # their end joints, now kept at the uncut area; 1.0 inside was not tried after that.)
       bullet_glue_strength: 3.0
       soft: {stiffness: 60.0, angularstiffness: 20.0, angularplasticthreshold: 0.5, angularplasticrate: 100.0}
   joint_strength: {BaseJack: 8.0, Bracket: 8.0}   # factor on strength_per_area for joints of parts whose names start so

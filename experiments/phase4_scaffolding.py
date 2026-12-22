@@ -169,7 +169,10 @@ def segmented(base, counts, wraps=(), wrap_segments=1, wrap_gap=0.0):
     segments <name>_s0, _s1, …: its proxy cut the same way, each joint moved to the segment it is on, and one inner
     joint at the axis between neighbours. The parts named in `wraps` (wound into bands by the field) are cut into
     `wrap_segments`, `wrap_gap` apart, so that they can bend far without their ends meeting. Adds `inner` (one code per
-    bond): 0 between parts, 1 inside a part, 2 inside a wrapped part."""
+    bond): 0 between parts, 1 inside a part, 2 inside a wrapped part; and `area` (one per bond): a joint between parts
+    keeps the glue area of the uncut pair (the bridge's rule: smaller volume^(2/3), shared among the pair's joints), so
+    that cutting a part does not weaken its joints to others (a 0.2 m wrapped segment's let its ledger fall in RODEO);
+    nan inside a part (the bridge's rule, on the segments)."""
     names, meshes, proxies, density, density_rodeo = [], [], [], [], []
     first, cuts, code = {}, {}, {}
     for i, n in enumerate(base["names"]):
@@ -203,14 +206,19 @@ def segmented(base, counts, wraps=(), wrap_segments=1, wrap_gap=0.0):
             return first[i]
         centre, axis, inner_cuts = cuts[i]
         return first[i] + int(np.searchsorted(inner_cuts, (p - centre) @ axis))
+    volume = [sum(m.volume for m in parts) for parts in base["proxies"]]
+    pairs = [tuple(sorted((a, b))) for a, b, _ in base["bonds"]]
+    shared = {pair: pairs.count(pair) for pair in set(pairs)}
+    area = [min(volume[a], volume[b]) ** (2.0 / 3.0) / shared[pair] for (a, b, _), pair in zip(base["bonds"], pairs)]
     bonds = [(where(a, p), where(b, p), p) for a, b, p in base["bonds"]]
     inner = [0] * len(bonds)
     for i, (centre, axis, inner_cuts) in cuts.items():
         for j, t in enumerate(inner_cuts):
             bonds.append((first[i] + j, first[i] + j + 1, centre + t * axis))
             inner.append(code[i])
+            area.append(np.nan)
     return {"names": names, "meshes": meshes, "proxies": proxies, "density": density, "density_rodeo": density_rodeo,
-            "v": [np.zeros(3)] * len(names), "active": [1] * len(names), "bonds": bonds, "inner": inner}
+            "v": [np.zeros(3)] * len(names), "active": [1] * len(names), "bonds": bonds, "inner": inner, "area": area}
 
 
 def prepare(cfg):
@@ -230,7 +238,8 @@ def prepare(cfg):
         density_rodeo.append(s["masses"][k] / sum(m.volume for m in proxies[-1]))
     bonds = joints(meshes, s["joint_reach"])
     base = {"names": names, "meshes": meshes, "proxies": proxies, "density": density, "density_rodeo": density_rodeo,
-            "v": [np.zeros(3)] * len(names), "active": [1] * len(names), "bonds": bonds, "inner": [0] * len(bonds)}
+            "v": [np.zeros(3)] * len(names), "active": [1] * len(names), "bonds": bonds, "inner": [0] * len(bonds),
+            "area": [np.nan] * len(bonds)}
     if s.get("bend"):                    # tubes cut into segments that bend at plastic joints
         bend = s["bend"]
         wraps = {w["part"] for shot in s["shots"].values() for k in shot.get("field", {}).get("keys", [])
@@ -245,7 +254,7 @@ def shot_scene(base, spec):
     names, meshes, proxies = list(base["names"]), list(base["meshes"]), list(base["proxies"])
     density_rodeo = list(base["density_rodeo"])
     density, v, active, bonds = list(base["density"]), [x.copy() for x in base["v"]], list(base["active"]), list(base["bonds"])
-    inner = list(base["inner"])
+    inner, area = list(base["inner"]), list(base["area"])
     extra = {}
     if "kick" in spec:
         kick = spec["kick"]
@@ -253,7 +262,7 @@ def shot_scene(base, spec):
         for i in chosen:
             v[i] = np.array(kick["velocity"], float)
         keep = [k for k, b in enumerate(bonds) if b[0] not in chosen and b[1] not in chosen]
-        bonds, inner = [bonds[k] for k in keep], [inner[k] for k in keep]
+        bonds, inner, area = [bonds[k] for k in keep], [inner[k] for k in keep], [area[k] for k in keep]
         extra["kicked"] = sorted(names[i] for i in chosen)
     if "block" in spec:
         block = spec["block"]
@@ -301,7 +310,8 @@ def shot_scene(base, spec):
                   density_rodeo=np.array(density_rodeo), active=np.array(active), density=np.array(density),
                   v=np.array(v), w=np.zeros((len(names), 3)),
                   c_a=np.array([b[0] for b in bonds]), c_b=np.array([b[1] for b in bonds]),
-                  c_point=np.array([b[2] for b in bonds]), c_inner=np.array(inner, np.int64))
+                  c_point=np.array([b[2] for b in bonds]), c_inner=np.array(inner, np.int64),
+                  c_area=np.array(area, np.float64))
     return arrays, extra
 
 

@@ -287,6 +287,7 @@ def main():
     density, v, active = list(prep["density"]), [x for x in prep["v"]], list(prep["active"])
     a, b, cpoint = list(prep["c_a"]), list(prep["c_b"]), prep["c_point"]
     inner = list(prep["c_inner"]) if "c_inner" in prep else [False] * len(a)
+    area = list(prep["c_area"]) if "c_area" in prep else [np.nan] * len(a)
     bend = settings.get("bend")
     snap = settings.get("snap")
 
@@ -321,7 +322,8 @@ def main():
                 b[k] = hi if b[k] == i else b[k]
         if snap.get("free_lower"):             # the stub is knocked out: none of its joints hold it
             keep = [k for k in range(len(a)) if i not in (a[k], b[k])]
-            a, b, cpoint, inner = [a[k] for k in keep], [b[k] for k in keep], cpoint[keep], [inner[k] for k in keep]
+            a, b, cpoint = [a[k] for k in keep], [b[k] for k in keep], cpoint[keep]
+            inner, area = [inner[k] for k in keep], [area[k] for k in keep]
     pieces = packed(flat, names, density, v, active, settings["friction"])
     # Bullet collides with RODEO's contact shapes, one convex hull per connected part, at RODEO's masses
     bullet = settings["bullet"]
@@ -376,6 +378,7 @@ def main():
             raise RuntimeError("the exported glue is not the glue made here, one for one")
         for code in (1, 2):             # the export keeps the glue lines' order
             plain["c_strength"][np.asarray(inner) == code] = bend_settings(bend, code)[1]
+        plain["c_area"] = np.asarray(area, np.float64)  # joints between cut parts: the uncut pair's area
     np.savez_compressed(out / "scene_pieces.npz", **plain)
     rodeo = swap_surfaces(plain, rodeo_scene.gather_pieces(contact))
     order = [str(n) for n in plain["names"]]
