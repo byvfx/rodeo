@@ -98,6 +98,25 @@ def test_inset_of_a_decomposed_piece_shrinks_every_convex_part():
         S.inset(*parts[2], 0.0025)
 
 
+def test_inset_takes_a_flat_convex_part_by_its_hull():
+    """A part of the 19.5 bending tube's Convex Decomposition (piece5, 0.2 cm³; positions rounded to 0.1 mm³): convex,
+    but some triangles are so thin that their planes point the wrong way. Its hull's planes shrink it to nothing,
+    so in a piece it is dropped; a bigger inset of a good part still works the same."""
+    v = np.array([[0.0482709, -0.0045316, -0.0160276], [-0.0253979, -0.0038564, 0.0103488], [-0.0294049, -0.0038045, 0.0117777],
+                  [-0.0173232, 0.001198, 0.0055231], [0.0344328, 0.001198, -0.0131861], [0.0344328, 0.001198, -0.0124076],
+                  [0.0085586, 0.0046055, -0.0038941], [-0.0219764, -0.0007293, 0.0083728], [-0.0173232, 0.001198, 0.0062362],
+                  [-0.022828, -0.0010812, 0.0083728], [0.0085586, 0.0046055, -0.0051161]])
+    f = np.array([[0, 1, 2], [0, 2, 3], [0, 3, 4], [0, 4, 5], [0, 5, 6], [0, 6, 1], [1, 7, 2], [1, 6, 7], [2, 7, 8], [2, 8, 9],
+                  [2, 9, 3], [3, 9, 8], [8, 6, 10], [3, 10, 4], [10, 6, 5], [6, 8, 7], [5, 4, 10], [10, 3, 8]])
+    with pytest.raises(ValueError, match="nothing is left"):
+        S.inset(v, f, 0.0025)
+    w, g = S.inset(v, f, 0.0002)
+    assert trimesh.Trimesh(w, g, process=False).is_watertight and (w.max(0) < v.max(0)).all()
+    good = transform(box([0.1] * 3), None, [0.3, 0.0, 0.0])
+    w, g = S.inset(np.concatenate([v, good[0]]), np.concatenate([f, good[1] + len(v)]), 0.0025)
+    assert len(w) == 8 and trimesh.Trimesh(w, g, process=False).volume == pytest.approx(0.095 ** 3)
+
+
 def test_inset_keeps_a_cavity_open():
     """A hollow box: its inner surface faces inward, so the wall gets thinner from both sides."""
     v, f = box([0.4] * 3)

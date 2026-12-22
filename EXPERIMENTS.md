@@ -1765,3 +1765,18 @@ per cell; a range is given where they differ, and collapses differ in detail bet
 - The first cg run at 1000 stopped in frame 38: `torch.linalg.eigh` (cuSOLVER, batched) failed to converge on one body's orthogonality
   Hessian. The rerun, unchanged, completed (the numbers above). `energy_orth.project_psd` now solves the blocks on the CPU when that
   happens (`tests/test_abd_core.py`, 9 passed on CPU).
+
+## 2026-12-21 · Phase 4 · Bending metal: the user's 19.5 tube with glue that turns soft, against the hip's own Bullet setup
+- Scene: `RBD_19_5_bending_Metal.hip` (`/obj/tube1/rbdbulletsolver1`) exported by `experiments/phase4_bending_hip.py`
+  (`--frames 72 --max-concavity 0.005`): a steel tube (density 8050) in 50 Voronoi pieces, 1303 glue bonds (impulse 5000 N·s, half-life
+  0.1 s, propagation 1) that turn into Soft constraints (25 Hz, damping ratio 1, plastic: ratio 1 of rest length 0, rate 100; angular 5°,
+  rate 100), dropped 3.6 m onto the hip's beam (a static piece). RODEO gets the pieces as convex parts (Convex Decomposition, 13790
+  triangles); Bullet runs the hip unchanged (convex hulls, its own settings). `configs/phase4_bending.yaml` (Break as Houdini Glue on).
+- RODEO, laptop RTX 4000 Ada (the compute machine was unreachable): 72 frames in 386 s (1072 ms/step, 11.2 iterations, 360 steps, none
+  unconverged), 0.00 mm overlap; 469 bonds broke on landing (frames 22–23), all 469 turned soft. Bullet 1.4 s on the laptop CPU.
+- Both bend the tube over the beam and keep it bent (`results/2026-12-21_phase4_bending/tube195/`, frames 24 and 72). Bullet kinks it
+  at the beam and its far end stays nearly straight; RODEO bends it over a longer stretch and the far end droops lower (lowest piece
+  centre 0.51 m, Bullet 0.82 m). Fastest piece in the last 0.5 s: RODEO 0.03 m/s, Bullet 0.06 m/s. Bullet's broken-bond count was not read.
+- Two convex parts were taken for concave by `inset` (a nearly flat 0.2 cm³ sliver whose thin triangles point their planes the wrong
+  way, and a part with a point on a hull face); a part whose points all lie on its convex hull, with the hull's volume, now uses the
+  hull's planes (`tests/test_scene.py`, 11 passed on CPU).

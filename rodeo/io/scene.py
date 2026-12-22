@@ -114,6 +114,23 @@ def _face_planes(v: np.ndarray, triangles: np.ndarray, tol: float) -> np.ndarray
     return planes
 
 
+def _hull_planes(v: np.ndarray, triangles: np.ndarray, planes: np.ndarray) -> np.ndarray:
+    """The convex hull's outward planes where the surface is that hull, else `planes`. A part of a convex
+    decomposition can be nearly flat, with triangles so thin that their own planes point the wrong way
+    (a 0.2 cm³ part of the 19.5 bending tube, 2026-12-21)."""
+    from scipy.spatial import ConvexHull, QhullError
+    a, b, c = (v[triangles[:, k]] for k in range(3))
+    volume = np.einsum("ij,ij->i", a, np.cross(b, c)).sum() / 6.0
+    try:
+        hull = ConvexHull(v)
+    except QhullError:
+        return planes
+    on_surface = (v @ hull.equations[:, :3].T + hull.equations[:, 3]).max(1) > -1e-4 * float(np.ptp(v, axis=0).max())
+    if on_surface.all() and abs(volume - hull.volume) <= 1e-3 * hull.volume:
+        return hull.equations
+    return planes
+
+
 def _merged(points: np.ndarray, tol: float) -> np.ndarray:
     """`points` without repeats closer than `tol`."""
     near = cKDTree(points).sparse_distance_matrix(cKDTree(points), tol, output_type="coo_matrix")
@@ -169,6 +186,8 @@ def inset(vertices: np.ndarray, triangles: np.ndarray, distance: float) -> tuple
         return _inset_parts(parts, distance)
     size = float(np.ptp(v, axis=0).max())
     planes = _face_planes(v, triangles, 1e-4 * size)
+    if (v @ planes[:, :3].T + planes[:, 3]).max() >= 1e-4 * size:
+        planes = _hull_planes(v, triangles, planes)
     if (v @ planes[:, :3].T + planes[:, 3]).max() < 1e-4 * size:    # convex, up to single-precision positions
         moved = planes + [0.0, 0.0, 0.0, distance]
         try:
