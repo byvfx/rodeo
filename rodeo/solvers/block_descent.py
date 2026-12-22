@@ -168,7 +168,7 @@ def glued_pairs(problem: AbdProblem, device) -> torch.Tensor:
     """(K,2) body pairs joined by an active constraint, joint or gear (the clusters of `ClusterCorrection`)."""
     out = [torch.empty((0, 2), dtype=torch.long, device=device)]
     for cs in getattr(problem, "extra", None) or [getattr(problem, "constraints", None)]:
-        if cs is not None:
+        if cs is not None and getattr(cs, "active", None) is not None:      # a weld has none until it welds
             on = cs.active & (cs.body_b >= 0) & (cs.body_a != cs.body_b)
             out.append(torch.stack([cs.body_a[on], cs.body_b[on]], dim=1))
     return torch.cat(out)

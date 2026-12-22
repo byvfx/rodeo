@@ -45,7 +45,7 @@ def test_nothing_until_it_is_due():
     w.update(q0, H)
     assert not w.due
     w.update(q0, H)
-    assert w.due
+    assert w.due and w.active is None             # no bonds for the CG solver's clusters yet
 
 
 @gpu
@@ -53,21 +53,26 @@ def test_a_box_held_by_the_field_holds_up_the_box_welded_under_it():
     """Box 1 hangs 1 mm under box 0, which the field holds in place. Welded after the first step, box 1 stays
     where it is; without the weld it falls to the ground."""
     from rodeo.contact.nedo_bridge import ContactParams
-    from rodeo.solvers import newton
+    from functools import partial
+
+    from rodeo.solvers import block_descent, newton
     from rodeo.solvers.problem import AbdParams, AbdProblem
     from rodeo.solvers.simulate import simulate
 
-    def run(weld):
+    def run(weld, solver="newton"):
         bodies, q0 = AffineBodies.from_meshes([_box([0.0, 1.0, 0]), _box([0.0, 0.899, 0])], 1000.0, dtype=torch.float64)
         keys = [dict(start=0.0, target="lift", omega=60.0, drag=120.0)]        # held where it starts, 5 mm sag
         f = FieldSet.build(bodies, q0, keys, H, body=[0])
         w = WeldSet(at=H, h=H) if weld else None
         problem = AbdProblem(bodies, q0, AbdParams(dt=H, contact=ContactParams(**CONTACT)), field=f, weld=w)
-        out = simulate(problem, q0, 120, newton.solve_step, max_iters=100, rel_tol=1e-9)
+        step = newton.solve_step if solver == "newton" else partial(block_descent.solve_step, inner="cg", cg_iters=100)
+        out = simulate(problem, q0, 120, step, max_iters=100, rel_tol=1e-9)
         return out.q.cpu().numpy()[:, 1, 0, 1], problem.counters.get("welded", 0)
 
     held, welded = run(True)
     assert welded == 1
     assert abs(held[-1] - 0.899) < 0.01                       # hangs from box 0 (the field sags it a little)
+    held_cg, _ = run(True, "cg")                             # the CG solver clusters the welded pair
+    assert abs(held_cg[-1] - 0.899) < 0.01
     fell, _ = run(False)
     assert fell[-1] < 0.06                                    # falls to the ground (y = 0): the box is 0.1 m

@@ -67,6 +67,19 @@ class WeldSet:
     set: ConstraintSet | None = None
     welded: int = 0                     # bonds made
 
+    # the bonds, for solvers that cluster glued bodies (`block_descent.glued_pairs`); None until welded
+    @property
+    def active(self):
+        return None if self.set is None else self.set.active
+
+    @property
+    def body_a(self):
+        return None if self.set is None else self.set.body_a
+
+    @property
+    def body_b(self):
+        return None if self.set is None else self.set.body_b
+
     @property
     def due(self) -> bool:
         return self.set is None and self.step * self.h >= self.at - 1e-9
