@@ -1940,3 +1940,12 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   the ball's centre (was 0.68–1.52 m) and sweep 41–144° round it (was 118–185°): pulled in, not wound further.
 - So the README's crunch comparison now uses this run. Other Bullet runs with Soft joints before f166350 (the bend
   shot, the first belts) were not rerun; their entries carry the correction above.
+
+## 2026-12-22 · Release check · The full test suite from a fresh clone of the public main
+- After the repository went public: `git clone` of `main` at `69b6822` (the Phase 4 merge) from GitHub, the NeDO
+  submodule fetched fresh at `50b39c7`, no example meshes and nothing else from the working checkout; main
+  environment, `tools/wsl/py.sh -m pytest tests`, laptop RTX 4000 Ada, nothing else on the GPU.
+- 199 passed, 0 failed, 0 skipped, 44 min 24 s. Two warnings, both deprecation notices inside Warp. So the suite runs
+  from what a reader downloads.
+- A first attempt never ran: it cloned while the repository was still private, and git waited for a login. The check
+  script now sets `GIT_TERMINAL_PROMPT=0`, so such a clone fails at once.
