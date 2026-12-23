@@ -158,3 +158,23 @@ def test_orth_zero_on_rotations_and_psd_projection():
     H = EO.orth_hessian(q + 0.3, kv)
     P = EO.project_psd(H)
     assert torch.linalg.eigvalsh(P).min().item() > -1e-9
+
+
+def test_project_psd_falls_back_to_the_cpu_when_eigh_fails(monkeypatch):
+    """cuSOLVER's batched eigh can fail to converge (2026-12-21); the projection then solves the blocks on the CPU."""
+    torch.manual_seed(0)
+    a = torch.randn(5, 12, 12, dtype=torch.float64)
+    h = a + a.transpose(1, 2)
+    expect = EO.project_psd(h)
+    real, calls = torch.linalg.eigh, []
+
+    def flaky(x):
+        calls.append(x.device)
+        if len(calls) == 1:
+            raise torch.linalg.LinAlgError("failed to converge")
+        return real(x)
+
+    monkeypatch.setattr(torch.linalg, "eigh", flaky)
+    got = EO.project_psd(h)
+    assert len(calls) == 2 and torch.allclose(got, expect)
+    assert bool((torch.linalg.eigvalsh(got) >= -1e-10).all())

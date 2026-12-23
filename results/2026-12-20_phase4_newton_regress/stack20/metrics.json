@@ -1,0 +1,75 @@
+{
+ "scene": "stack20",
+ "bodies": 20,
+ "vertices": 3880,
+ "triangles": 7680,
+ "dt": 0.008333333333333333,
+ "steps": 240,
+ "gpu": "NVIDIA GeForce RTX 4070 Ti SUPER",
+ "contact": {
+  "radius": 0.002,
+  "stiffness": "1.0e6",
+  "friction": 0.6,
+  "query_radius": 0.01,
+  "dat_gamma": 0.85,
+  "ee_mollifier": 0.001
+ },
+ "kappa": 100000000.0,
+ "seed": 0,
+ "deterministic": false,
+ "rollouts": {
+  "before": {
+   "status": "complete",
+   "steps_done": 240,
+   "ms_per_step_mean": 199.65592396729335,
+   "ms_per_step_median": 111.28194650518708,
+   "iterations_mean": 3.816666666666667,
+   "iterations_max": 94,
+   "steps_not_converged": 0,
+   "residual_rel_median": 5.783405955127918e-07,
+   "residual_rel_max": 3.1979727410061484e-06,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 1.9008545209194696,
+   "orth_max": 0.0001009399916158503,
+   "orth_final": 4.782489565863331e-05,
+   "creep_speed_max_last_0.5s": 0.0007576982050436492,
+   "effective_fps": 2.5043083624300952,
+   "top_drift_xz_mm": 0.5797292037685092,
+   "top_drop_mm": 10.384253819770484,
+   "wall_seconds": 48.452525197004434,
+   "settings": {
+    "kind": "newton",
+    "max_iters": 300,
+    "rel_tol": 1e-06,
+    "secant_friction": false,
+    "strict": false
+   }
+  },
+  "after": {
+   "status": "complete",
+   "steps_done": 240,
+   "ms_per_step_mean": 219.75112189720676,
+   "ms_per_step_median": 138.96227699297015,
+   "iterations_mean": 4.520833333333333,
+   "iterations_max": 113,
+   "steps_not_converged": 0,
+   "residual_rel_median": 6.321506612031652e-08,
+   "residual_rel_max": 3.170678959100349e-06,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 1.9008545210868832,
+   "orth_max": 0.00010093999162685268,
+   "orth_final": 4.78248956574258e-05,
+   "creep_speed_max_last_0.5s": 0.0007576690650119224,
+   "effective_fps": 2.2753012393442322,
+   "top_drift_xz_mm": 0.5797194136843176,
+   "top_drop_mm": 10.384253493499696,
+   "wall_seconds": 53.28629524097778,
+   "settings": {
+    "kind": "newton",
+    "max_iters": 300,
+    "rel_tol": 1e-06
+   }
+  }
+ },
+ "traces": {}
+}

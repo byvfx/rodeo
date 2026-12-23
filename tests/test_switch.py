@@ -11,7 +11,7 @@ from rodeo.constraints import types
 from rodeo.constraints.anchor import ConstraintSet
 from rodeo.constraints.gear import GearSet
 from rodeo.constraints.joint import JointSet, cone_twist, hinge
-from rodeo.constraints.switch import Switches
+from rodeo.constraints.switch import Release, Switches
 from test_joints import H, INF, _box, gpu, identity_q, moved, one, random_state, rotation, turned
 
 
@@ -130,6 +130,19 @@ def test_a_successor_waits_then_takes_over_at_the_pose_of_the_break():
     assert sw.apply(further) == 0                                      # a link fires once
     joint.active[0] = False
     assert sw.apply(further) == 0
+
+
+def test_a_release_breaks_glue_at_its_time_and_the_successor_takes_over():
+    """`Release`: no force, the glue is switched off at `at` and the cone twist takes over in the same step, once."""
+    q = identity_q(1)
+    glue, joint, sw = _glue_then_cone(q)
+    rel = Release(glue, torch.tensor([0], device=glue.active.device), at=2.5 * H, h=H)
+    for _ in range(2):                                                 # steps 1 and 2: before 2.5 h
+        assert rel.apply() == 0 and glue.update(q) == 0 and sw.apply(q) == 0
+    assert bool(glue.active[0]) and not bool(joint.active[0])
+    assert rel.apply() == 1 and not bool(glue.active[0])               # step 3
+    assert sw.apply(q) == 1 and bool(joint.active[0])
+    assert rel.apply() == 0 and sw.apply(q) == 0                       # once
 
 
 def test_a_chain_of_successors_moves_one_link_per_step():

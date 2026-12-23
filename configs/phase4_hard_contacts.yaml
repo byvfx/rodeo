@@ -1,0 +1,40 @@
+# Phase 4: three contact problems meant to be hard for Bullet, without glue (experiments/phase4_hard_contacts.py).
+# The pieces start with small gaps, so RODEO needs no inset: what it solves is what is shown.
+# Both: friction 0.6, no bounce, g 9.81, 24 fps. RODEO: newton, dt 1/120 (configs/phase4_houdini.yaml).
+scenes:
+  stack:                 # 20 cubes of 0.1 m on top of each other; the right answer is that it stands
+    frames: 96
+    max_edge: 0.035
+  rubble:                # 40 convex rubble pieces dropped 2 layers deep, and a 585 kg steel block on top of them
+    frames: 72
+    max_edge: 0.04
+    pieces: 40
+    block: {size: [0.5, 0.3, 0.5], density: 7800, gap: 0.02}
+  chain:                 # 9 interlocked rings, the top one held, a ring 100 times as dense at the end, pushed sideways
+    frames: 72
+    max_edge: null
+    rings: 9
+    ring: {major: 0.06, minor: 0.012, gap: 0.003}
+    heavy: 100
+    push: 1.0            # m/s, the heavy ring
+rodeo_setups:            # more runs of ours, next to the defaults
+  rubble:
+    half step: {fps: 240}                                              # does the block's height hold at a finer step?
+bullet:
+  strength: [1]          # no glue: one run per setup
+  half_life: 0.1
+  propagation_rate: 1.0
+  parms: {useground: "1", gravityy: -9.81, friction: 0.7745966692, ground_friction: 0.7745966692, bounce: 0.0,
+          ground_bounce: 0.0, usecollisions: 0}
+  setups:
+    default: {}                                                        # convex hulls, 20 mm padding, 10 substeps, 10 iterations
+    fine: {substep: 5, numiteration: 50, margin: 0.0025}
+    best: {substep: 20, numiteration: 200, margin: 0.001}
+  chain_attribs: {bullet_georep: concave}                              # rings need their hole: for fine and best
+  chain_setups:                                                        # the usual way: each ring as 24 convex segments
+    fine segments: {substep: 5, numiteration: 50, margin: 0.0025, segments: true}
+    best segments: {substep: 20, numiteration: 200, margin: 0.001, segments: true}
+  rubble_setups:                                                       # does it settle on one answer as the steps shrink?
+    40 steps: {substep: 40, numiteration: 200, margin: 0.001}
+    80 steps: {substep: 80, numiteration: 200, margin: 0.001}
+  segment_attribs: {bullet_georep: convexhull, bullet_groupconnected: 1}

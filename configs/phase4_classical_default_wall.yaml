@@ -1,0 +1,27 @@
+# Phase 4: should the Newton system be solved by conjugate gradients (`cg`, no dense matrix) instead of the dense factorisation
+# (`newton`) by default? Same scenes as phase4_newton_friction_wall.yaml. Run: python experiments/phase3_glue.py --config this --seed N
+name: phase4_classical_default_wall
+solvers:
+  newton: {kind: newton, max_iters: 300, rel_tol: 1.0e-6}
+  cg:     {kind: block, inner: cg, cg_iters: 100, cg_tol: 1.0e-2, max_iters: 300, rel_tol: 1.0e-6, secant_friction: auto}
+seed: 0
+fps: 120                 # dt = 1/fps
+steps: 240               # 2 s
+density: 1000.0
+gravity: 9.81
+kappa: 1.0e8             # orthogonality stiffness [Pa]
+contact:
+  radius: 0.002
+  stiffness: 1.0e6       # 1e5 (Phases 1–2) cannot stop the ball: force ceiling k·r per contact point
+  friction: 0.6
+  query_radius: 0.01
+  dat_gamma: 0.85
+  ee_mollifier: 1.0e-3
+lagged_friction: true
+save_stride: 2           # stored frames at 60 fps
+scenes:
+  wall_break:
+    kind: glued_wall
+    args: {count: 60, ball_speed: 6.0}
+    constraints:
+      glue: {stiffness_per_area: 2.0e8, strength_per_area: 2.0e4, pin_strength_factor: 4.0}   # N/m³, Pa

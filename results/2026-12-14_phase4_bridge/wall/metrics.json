@@ -1,0 +1,54 @@
+{
+ "houdini": "21.0.671",
+ "export": {
+  "pieces": 41,
+  "triangles": 1216,
+  "constraints": 122,
+  "constraints_skipped": 0,
+  "static": 0
+ },
+ "frames": [
+  {
+   "frame": 0,
+   "max_error_m": 1.3877787807814457e-17,
+   "max_displacement_m": 1.3877787807814457e-17
+  },
+  {
+   "frame": 12,
+   "max_error_m": 1.3942728818701678e-07,
+   "max_displacement_m": 0.612403046725897
+  },
+  {
+   "frame": 24,
+   "max_error_m": 1.3306131842811763e-07,
+   "max_displacement_m": 1.2187066349786548
+  },
+  {
+   "frame": 36,
+   "max_error_m": 1.1533259452559122e-07,
+   "max_displacement_m": 1.2180277222474742
+  },
+  {
+   "frame": 48,
+   "max_error_m": 1.3034773127571473e-07,
+   "max_displacement_m": 1.2179205802375614
+  }
+ ],
+ "ok": true,
+ "solver": {
+  "status": "complete",
+  "pieces": 41,
+  "triangles": 24760,
+  "constraints": 122,
+  "broken": 87,
+  "steps": 240,
+  "substeps": 5,
+  "dt": 0.008333333333333333,
+  "ms_per_step_mean": 1179.3726012504217,
+  "iterations_mean": 22.320833333333333,
+  "residual_rel_median": 2.0956928730680126e-07,
+  "penetration_mm_max": 0.0,
+  "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU",
+  "solver": "newton"
+ }
+}

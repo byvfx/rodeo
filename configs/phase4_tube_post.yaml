@@ -1,0 +1,25 @@
+# Phase 4: does the concrete tube (results/2026-12-20_phase4_tube, scene_v003.npz) also stop dead at the post in Houdini's Bullet
+# solver? RODEO with 3000 kPa glue (3 of 114 bonds broke) stops within one frame of touching the post; here Bullet with glue that
+# never breaks. Run: python experiments/phase4_tube_post.py --hython <hython.exe>   (Bullet, any machine with Houdini)
+#                    python experiments/phase4_tube_post.py --summarize
+scene: results/2026-12-20_phase4_tube/scene_v003.npz
+frames: 30
+rodeo:                   # rollouts of the bridge, configs/phase4_tube.yaml (query_growth 8), by glue strength
+  newton 3000 kPa: results/2026-12-20_phase4_tube/growth_3e6.npz
+  newton 1000 kPa: results/2026-12-20_phase4_tube/growth_1e6.npz
+  # 2026-12-21, glued pieces not checked against each other while their glue holds (AbdProblem.held_pairs), made with
+  #   tools/wsl/py.sh tools/houdini/solve_scene.py results/2026-12-20_phase4_tube/scene_v003.npz <out>.npz
+  #     --config configs/phase4_tube.yaml --set frames=30 --set glued_contact=false [--set contact_ceiling=100]
+  #     --set glue.strength_per_area=<s> --set glue.stiffness_per_area=<1e4 s>
+  newton 3000 kPa, glued pairs skipped: results/2026-12-21_phase4_tube_post/rodeo/glued_3e6_c2.npz
+  newton 3000 kPa, glued pairs skipped, contact 100x: results/2026-12-21_phase4_tube_post/rodeo/glued_3e6_c100.npz
+  newton 30 MPa, glued pairs skipped, contact 100x: results/2026-12-21_phase4_tube_post/rodeo/glued_3e7_c100.npz
+bullet:
+  strength: [-1]         # never breaks
+  half_life: 0.1
+  propagation_rate: 1.0
+  parms: {useground: "1", gravityy: -9.81, friction: 0.7745966692, ground_friction: 0.7745966692, bounce: 0.0,
+          ground_bounce: 0.0, usecollisions: 0}
+  setups:                # every piece is a set of convex parts (Houdini's Convex Decomposition): one hull per part
+    default: {attribs: {bullet_georep: convexhull, bullet_groupconnected: 1}}
+    best: {substep: 20, numiteration: 200, margin: 0.001, attribs: {bullet_georep: convexhull, bullet_groupconnected: 1}}

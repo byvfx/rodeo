@@ -1,0 +1,57 @@
+# Phase 1 AVBD baseline rerun on Newton 1.9.0 (warp 1.20.1, env ~/envs/newton19 from tools/wsl/setup_newton19.sh),
+# against the Newton 1.8.0 run of configs/phase1_avbd_tune.yaml (results/2026-12-11_phase1_avbd_tune, same laptop).
+# The same `final` grid with the tuned AVBD variant only (NeDORigid needs the newton-neural branch, pinned to 1.8),
+# and the same `minimal` cases (experiments/phase1_avbd_minimal_stack.py):
+#   tools/wsl/n19_py.sh experiments/phase1_avbd_tune.py --config configs/phase1_avbd_newton19.yaml --stage final --timing --videos
+#   tools/wsl/n19_py.sh experiments/phase1_avbd_minimal_stack.py --config configs/phase1_avbd_newton19.yaml
+name: phase1_avbd_newton19
+base: configs/phase1_nedo_rigid.yaml
+seconds: 2.0
+stages:
+  final:
+    newton_up: y
+    scenes: [drop, stack5, nn_stack5, stack20, stack20y, wall, pile50, hulls50]
+    fps: [120, 300]
+    iterations: [10, 30]
+    repeats: 2
+    variants:
+      avbd_tuned:
+        shape: {gap: 0.005}
+        pipeline: {contact_matching: sticky}
+        options: {rigid_contact_history: true, rigid_body_contact_buffer_size: 256}
+minimal:
+  defaults:
+    count: 20
+    fps: 300
+    iterations: 10
+    ke: 3.0e4
+    margin: 0.0025
+    jitter_mm: 0.1
+    yaw_deg: 0.0
+    matching: sticky
+    options: {rigid_contact_history: true, rigid_body_contact_buffer_size: 256}
+  cases:
+    exact_alignment: {jitter_mm: 0.0}
+    jitter_0.1mm: {}
+    yaw_10deg: {jitter_mm: 0.0, yaw_deg: 10.0}
+    n5: {count: 5}
+    n10: {count: 10}
+    n15: {count: 15}
+    it30: {iterations: 30}
+    it100: {iterations: 100}
+    dt600: {fps: 600}
+    dt1200: {fps: 1200}
+    dt2400: {fps: 2400}
+    ke1e5_dt600: {ke: 1.0e5, fps: 600}
+    ke1e5_dt2400: {ke: 1.0e5, fps: 2400}
+    ke1e6_it30: {ke: 1.0e6, iterations: 30}
+    cold_contacts:
+      matching: null
+      options: {rigid_body_contact_buffer_size: 256}
+    latest_matching: {matching: latest}
+    legacy_ramp_beta1e5:
+      options: {rigid_contact_history: true, rigid_body_contact_buffer_size: 256, rigid_compliant_alm: false, rigid_contact_hard: true,
+        rigid_avbd_beta: 100000.0}
+    legacy_ramp_beta1e5_alpha0.95:
+      options: {rigid_contact_history: true, rigid_body_contact_buffer_size: 256, rigid_compliant_alm: false, rigid_contact_hard: true,
+        rigid_avbd_beta: 100000.0, rigid_avbd_alpha: 0.95, rigid_avbd_gamma: 0.99}

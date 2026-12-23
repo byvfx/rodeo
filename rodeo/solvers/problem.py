@@ -24,7 +24,7 @@ from ..abd import energy_orth as EO
 from ..abd.bodies import AffineBodies
 from ..constraints.anchor import ConstraintSet, coalesce
 from ..constraints.joint import JointSet
-from ..contact.nedo_bridge import ContactBridge, ContactParams, body_hessian_blocks
+from ..contact.nedo_bridge import ContactBridge, ContactParams, ContactSnapshot, body_hessian_blocks
 from ..contact.truncation import Truncation, truncate
 
 
@@ -35,20 +35,27 @@ class AbdParams:
     kappa: float = 1.0e8            # orthogonality stiffness κ [Pa] (ABD paper: 1e8 for "rigid")
     lagged_friction: bool = True    # freeze μ·load, normal and contact point at the step start (IPC)
     contact: ContactParams = field(default_factory=ContactParams)
+    # Two bodies held together by glue that breaks before it deforms this much [m] are not checked for contact
+    # with each other while the glue holds (0: every pair is checked). See `AbdProblem.held_pairs`.
+    glued_gap: float = 0.0
 
 
 class AbdProblem:
     def __init__(self, bodies: AffineBodies, q0: torch.Tensor, params: AbdParams,
-                 constraints: ConstraintSet | None = None, joints: JointSet | None = None, no_collide=(), gears=None, switches=None,
-                 animation=None):
+                 constraints: ConstraintSet | None = None, joints: JointSet | None = None, no_collide=(), gears=None, switches=None, release=None,
+                 animation=None, field=None, weld=None):
         self.bodies = bodies
         self.constraints = constraints      # glue, springs (Phase 3); state changes in `end_step`
         self.joints = joints                # cone twist, slider (`rodeo.constraints.joint`)
         self.gears = gears                  # `rodeo.constraints.gear.GearSet`
         self.switches = switches            # `rodeo.constraints.switch.Switches`: successors of broken constraints
-        self.extra = [c for c in (constraints, joints, gears) if c is not None]
+        # `rodeo.constraints.switch.Release`s (one or a list): constraints broken at set times
+        self.release = [] if release is None else list(release) if isinstance(release, (list, tuple)) else [release]
+        self.weld = weld                    # `rodeo.constraints.weld.WeldSet`: glue made on contact at a set time
+        self.extra = [c for c in (constraints, joints, gears, weld) if c is not None]
         self.animation = animation          # `rodeo.constraints.animation.AnimationSet`: bodies following keyed poses
-        self.terms = self.extra + ([animation] if animation is not None else [])    # every added energy
+        self.field = field                  # `rodeo.constraints.field.FieldSet`: bodies pulled toward moving targets
+        self.terms = self.extra + [t for t in (animation, field) if t is not None]    # every added energy
         self.body_impulse = None            # (B,) contact impulse of the last step [N·s], when constraints ask for it
         self.params = params
         self.dtype = q0.dtype
@@ -64,8 +71,53 @@ class AbdProblem:
         self.lag = None
         self.coupling = None
         self.counters = {"gradient": 0, "value": 0, "hessian": 0, "detect": 0}
+        self.holds = self._holding_constraints(q0, params.glued_gap)
+        if self.holds is not None:
+            vb = bodies.vertex_body.long()
+            self._face_body = vb[self.bridge.faces_i32[:, 0].long()]
+            self._edge_body = self.bridge.edge_body.long()
 
-    # ---------------------------------------------------------------- step bookkeeping
+    @torch.no_grad()
+    def _holding_constraints(self, q0: torch.Tensor, gap: float):
+        """(K,) bool: the constraints that keep their two bodies apart by themselves, or None.
+
+        Fractured pieces start a gap apart (`rodeo.io.scene.inset`). A zero-length glue bond with no plastic flow
+        breaks once it stretches or compresses by strength/stiffness, or turns by the angle whose torque is its
+        torque strength; while it holds, its two bodies stay within that of their start pose. Where that is less
+        than `gap` they cannot reach each other, and checking them for contact only costs: the truncation then
+        limits each one's move towards its neighbour to a part of the gap, though both move together, so a
+        fast glued object needs tens of Newton iterations a step, and a gap pressed shut by an impact stops it
+        (EXPERIMENTS.md 2026-12-21)."""
+        cs = self.constraints
+        if not gap > 0 or cs is None or not len(cs):
+            return None
+        x, vb = self.bodies.positions(q0), self.bodies.vertex_body.long()
+        centre = torch.zeros(self.bodies.num_bodies, 3, dtype=x.dtype, device=x.device).index_add_(0, vb, x)
+        centre /= torch.bincount(vb, minlength=self.bodies.num_bodies).clamp_min(1)[:, None].to(x.dtype)
+        radius = torch.zeros(self.bodies.num_bodies, dtype=x.dtype, device=x.device)
+        radius.scatter_reduce_(0, vb, (x - centre[vb]).norm(dim=1), reduce="amax")
+        a, b = cs.body_a, cs.body_b
+        reach = torch.maximum(radius[a], radius[b.clamp_min(0)]).to(cs.stiffness.dtype)
+        stretch = cs.strength / cs.stiffness.clamp_min(1e-300)
+        sine = cs.rot_strength / (2.0 * cs.rot_stiffness).clamp_min(1e-300)    # torque 2 k_rot sin θ, see `update`
+        holds = ((b >= 0) & (a != b) & (cs.rest_length == 0) & (cs.stiffness > 0)
+                 & torch.isinf(cs.plastic_threshold) & torch.isinf(cs.rot_plastic_threshold)
+                 & (stretch <= gap) & (sine.clamp(max=1.0) * reach <= gap))
+        return holds if bool(holds.any()) else None
+
+    @torch.no_grad()
+    def held_pairs(self) -> torch.Tensor | None:
+        """(B·B,) bool over keys min·B + max: body pairs held by an active constraint of `holds`, and by no other
+        active constraint (a spring between the same two bodies still lets them collide)."""
+        cs, B = self.constraints, self.bodies.num_bodies
+        two = cs.active & (cs.body_b >= 0) & (cs.body_a != cs.body_b)
+        if not bool((two & self.holds).any()):
+            return None
+        key = torch.minimum(cs.body_a, cs.body_b).long() * B + torch.maximum(cs.body_a, cs.body_b).long()
+        held = torch.zeros(B * B, dtype=torch.bool, device=key.device)
+        held[key[two & self.holds]] = True
+        held[key[two & ~self.holds]] = False
+        return held
 
     @torch.no_grad()
     def begin_step(self, q: torch.Tensor, v: torch.Tensor):
@@ -91,6 +143,13 @@ class AbdProblem:
     def refresh(self, q: torch.Tensor):
         self.snapshot = self.bridge.detect(self.bodies.positions(q))
         self.counters["detect"] += 1
+        held = self.held_pairs() if self.holds is not None else None
+        if held is not None:
+            c, B, vb = self.snapshot.contacts, self.bodies.num_bodies, self.bodies.vertex_body.long()
+            key = lambda i, j: torch.minimum(i, j) * B + torch.maximum(i, j)  # noqa: E731
+            vt = ~held[key(vb[c.vertex_ids.long()], self._face_body[c.face_ids.long()])]
+            ee = ~held[key(self._edge_body[c.edge_a.long()], self._edge_body[c.edge_b.long()])]
+            self.snapshot = ContactSnapshot(self.snapshot.reference, c.select(vt, ee))
 
     @torch.no_grad()
     def end_step(self, q: torch.Tensor) -> torch.Tensor:
@@ -106,8 +165,14 @@ class AbdProblem:
             self.counters["broken"] = self.counters.get("broken", 0) + broke
         if self.animation is not None:
             self.counters["released"] = self.counters.get("released", 0) + self.animation.update(q, self.params.dt)
+        if self.field is not None:
+            self.field.update(q, self.params.dt)
+        for release in self.release:
+            self.counters["timed_breaks"] = self.counters.get("timed_breaks", 0) + release.apply()
         if self.switches is not None:
             self.counters["switched"] = self.counters.get("switched", 0) + self.switches.apply(q)
+        if self.weld is not None:
+            self.counters["welded"] = self.counters.get("welded", 0) + self.weld.weld(q, self.bodies, self.bridge, self.snapshot)
         return (q - self.q_start) / self.params.dt
 
     # ---------------------------------------------------------------- objective
@@ -134,8 +199,9 @@ class AbdProblem:
         return (g + self.bodies.reduce(gx.to(self.dtype))) * self.free
 
     @torch.no_grad()
-    def hessian_blocks(self, q: torch.Tensor, *, psd: bool = True):
-        """(diag (B,12,12), off_index (K,2) with a<b, off_blocks (K,12,12)): Gauss–Newton for contact."""
+    def hessian_blocks(self, q: torch.Tensor, *, psd: bool = True, secant_friction: bool = False):
+        """(diag (B,12,12), off_index (K,2) with a<b, off_blocks (K,12,12)): Gauss–Newton for contact.
+        `secant_friction`: see `ContactBridge.hessian_terms`."""
         self.counters["hessian"] += 1
         p = self.params
         orth = EO.orth_hessian(q, self.kv)
@@ -143,7 +209,8 @@ class AbdProblem:
             orth = EO.project_psd(orth)
         diag = EI.inertia_hessian(self.m4, p.dt) + orth
         cd, off_i, off_b = body_hessian_blocks(self.bodies, self.bodies.positions(q), self.x_start,
-                                               self.bridge, self.snapshot, self.lag, dtype=self.dtype)
+                                               self.bridge, self.snapshot, self.lag, dtype=self.dtype,
+                                               secant_friction=secant_friction)
         diag = diag + cd
         for extra in self.terms:
             kd, k_i, k_b = extra.hessian(q, p.dt, psd=psd)
@@ -173,6 +240,11 @@ class AbdProblem:
         if static.any():
             diag[static] = torch.eye(12, dtype=self.dtype, device=q.device)
         return diag
+
+    @property
+    def conservative(self) -> bool:
+        """Whether `gradient` is the gradient of `value` (not so with NeDO's own friction, see above)."""
+        return self.params.lagged_friction
 
     @staticmethod
     def residual(g: torch.Tensor) -> float:

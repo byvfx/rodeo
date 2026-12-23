@@ -1,5 +1,8 @@
 # RODEO: Rigid-body Optimizer for Destruction, Extending NeDO
 
+"Extending NeDO" means NeDO's contact model (detection, friction, truncation) carried over to affine rigid bodies. The solver is
+classical; NeDO's learned optimizer did not carry over and is written up as a negative result.
+
 (Formerly RBD-NeDO. Python package: `rodeo/`. The checkout folder may still be named `rbd-nedo`; scripts in `tools/wsl/` locate the repo themselves.)
 
 Read `HANDOFF.md` first: it is the spec (goal, design, phases, acceptance criteria).
@@ -21,4 +24,11 @@ Read `HANDOFF.md` first: it is the spec (goal, design, phases, acceptance criter
   Run through the wrapper, which finds the repo and sets up the env. Example:
   `wsl -d Ubuntu -- bash /mnt/c/<checkout>/tools/wsl/py.sh experiments/<script>.py`
 - Example meshes: `third_party/nedo-examples/` (gitignored, from the README's Dropbox link).
-- GPU: RTX 4000 Ada Laptop, 12 GB (not the 8 GB A4000 the handoff assumed).
+- GPU: RTX 4000 Ada Laptop, 12 GB (not the 8 GB A4000 the handoff assumed). Say which machine a number comes from: some
+  runs since 2026-12-17 are from a second computer (RTX 4070 Ti SUPER).
+- Houdini: the solver stays in WSL, `tools/houdini/` talks to it (see its README).
+
+## Documentation
+- The results may be written up. A change that alters a result or how something is used updates `README.md` and the README of
+  its folder in the same commit. `EXPERIMENTS.md` is append-only: a wrong entry gets a dated correction.
+- A before/after claim needs both runs on the same scene and machine, from a config in `configs/`.

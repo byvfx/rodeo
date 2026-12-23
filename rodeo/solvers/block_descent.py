@@ -39,8 +39,8 @@ def greedy_coloring(num_bodies: int, off_index: torch.Tensor) -> list[torch.Tens
 
 
 @torch.no_grad()
-def block_direction(problem: AbdProblem, q, g, *, sweeps: int = 1):
-    diag, off_i, off_b = problem.hessian_blocks(q)
+def block_direction(problem: AbdProblem, q, g, *, sweeps: int = 1, secant_friction=False):
+    diag, off_i, off_b = problem.hessian_blocks(q, secant_friction=secant_friction)
     b = diag.shape[0]
     gf = g.reshape(b, 12)
     d = torch.zeros_like(gf)
@@ -168,16 +168,16 @@ def glued_pairs(problem: AbdProblem, device) -> torch.Tensor:
     """(K,2) body pairs joined by an active constraint, joint or gear (the clusters of `ClusterCorrection`)."""
     out = [torch.empty((0, 2), dtype=torch.long, device=device)]
     for cs in getattr(problem, "extra", None) or [getattr(problem, "constraints", None)]:
-        if cs is not None:
+        if cs is not None and getattr(cs, "active", None) is not None:      # a weld has none until it welds
             on = cs.active & (cs.body_b >= 0) & (cs.body_a != cs.body_b)
             out.append(torch.stack([cs.body_a[on], cs.body_b[on]], dim=1))
     return torch.cat(out)
 
 
 @torch.no_grad()
-def cg_direction(problem: AbdProblem, q, g, *, iters=30, tol=1e-2, clusters=True):
+def cg_direction(problem: AbdProblem, q, g, *, iters=30, tol=1e-2, clusters=True, secant_friction=False):
     """Inexact Newton direction: the same block system as the sweep, solved by `cg_solve`."""
-    diag, off_i, off_b = problem.hessian_blocks(q)
+    diag, off_i, off_b = problem.hessian_blocks(q, secant_friction=secant_friction)
     coarse = ClusterCorrection(q, diag, off_i, off_b, glued_pairs(problem, q.device)) if clusters else None
     d, done = cg_solve(diag, off_i, off_b, -g.reshape(-1, 12), iters=iters, tol=tol, coarse=coarse)
     return d.reshape(g.shape), done
@@ -186,12 +186,18 @@ def cg_direction(problem: AbdProblem, q, g, *, iters=30, tol=1e-2, clusters=True
 @torch.no_grad()
 def solve_step(problem: AbdProblem, q, *, max_iters=50, rel_tol=1e-6, abs_tol=0.0, sweeps=1,
                line_search=True, inner="sweep", cg_iters=30, cg_tol=1e-2, clusters=True,
-               start_passes=0) -> tuple:
+               start_passes=0, secant_friction=False, strict=True, retries=1) -> tuple:
     """inner = "sweep": one coloured Gauss–Seidel pass per iteration (Phases 1–2).
     inner = "cg": preconditioned conjugate gradients with the cluster correction, for glued bodies, where
-    the sweep needs hundreds of passes (EXPERIMENTS.md, Phase 3)."""
+    the sweep needs hundreds of passes (EXPERIMENTS.md, Phase 3).
+    `secant_friction`, `strict`: see `newton.solve_step`.
+    `retries` (inner "cg"): a direction solved only to `cg_tol` can lower the energy and raise the residual, and the step
+    then stalls in a worse state than it started; accepted, that state snapped 82 glue bonds of the tube at once
+    (EXPERIMENTS.md, 2026-12-20). A step that stalls is solved again from its start, the inner solve 100 times tighter,
+    up to this many times. Steps that converge cost nothing more."""
     log = SolveLog()
     t0 = now()
+    q_start = q
     g = problem.gradient(q)
     log.record(problem.residual(g), t0)
     target = max(rel_tol * max(log.residual[0], problem.force_scale), abs_tol)
@@ -200,18 +206,34 @@ def solve_step(problem: AbdProblem, q, *, max_iters=50, rel_tol=1e-6, abs_tol=0.
         if used:
             g = problem.gradient(q)
             log.record(problem.residual(g), t0)
-    for _ in range(max_iters):
+    for attempt in range(1 + (retries if inner == "cg" else 0)):
+        if attempt:
+            cg_tol, cg_iters = cg_tol * 1e-2, cg_iters * 4
+            q = q_start
+            problem.refresh(q)
+            g = problem.gradient(q)
+            log.record(problem.residual(g), t0)
+            log.retries += 1
+        log.status = "max_iters"
+        secant = bool(secant_friction)
+        for _ in range(max_iters):
+            if log.residual[-1] <= target:
+                log.status = "converged"
+                break
+            if inner == "cg":
+                d, _ = cg_direction(problem, q, g, iters=cg_iters, tol=cg_tol, clusters=clusters, secant_friction=secant)
+            else:
+                d, _ = block_direction(problem, q, g, sweeps=sweeps, secant_friction=secant)
+            q, g, alpha, s, ok = globalized_update(problem, q, g, d, line_search=line_search,
+                                                   groups=coupled_groups(q.shape[0], problem.coupling), strict=strict)
+            log.record(problem.residual(g), t0, alpha, s)
+            if not ok or float(alpha.max()) == 0.0:
+                log.status = "stalled" if not ok else "truncated"
+                break
+            if secant_friction == "auto" and log.residual[-1] > 0.5 * log.residual[-2]:
+                secant = not secant
         if log.residual[-1] <= target:
-            log.status = "converged"
-            break
-        if inner == "cg":
-            d, _ = cg_direction(problem, q, g, iters=cg_iters, tol=cg_tol, clusters=clusters)
-        else:
-            d, _ = block_direction(problem, q, g, sweeps=sweeps)
-        q, g, alpha, s, ok = globalized_update(problem, q, g, d, line_search=line_search,
-                                               groups=coupled_groups(q.shape[0], problem.coupling))
-        log.record(problem.residual(g), t0, alpha, s)
-        if not ok or float(alpha.max()) == 0.0:
-            log.status = "stalled" if not ok else "truncated"
+            log.status = "converged"        # on the last iteration allowed, or just before nothing moved any more
+        if log.status not in ("stalled", "truncated"):
             break
     return q, log

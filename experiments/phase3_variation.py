@@ -1,10 +1,11 @@
 """Phase 3: results across seeds, and across repeated runs of one seed (configs/phase3_variation.yaml).
 
-    python experiments/phase3_variation.py [--cases a,b] [--summarize]
+    python experiments/phase3_variation.py [--config ...] [--cases a,b] [--deterministic] [--summarize]
 
 Each run is one call of an existing experiment script with `--seed` and its own output folder
 (`<case>/s<seed>_r<repeat>/`); a run whose metrics exist is not repeated. The summary has, per case, the spread
 of the metrics over seeds and over repeats, and how far the bodies of repeated runs are apart at fixed times.
+With --deterministic every run gets the experiment scripts' --deterministic switch: repeats must then be identical.
 """
 from __future__ import annotations
 
@@ -38,6 +39,7 @@ def load(run: Path, case: dict):
         return {"status": (m or {}).get("status", "missing")}
     out = {key: m.get(key) for _, key, _ in METRICS}
     out.update(status=m["status"], bodies=record["bodies"], triangles=record["triangles"],
+               deterministic=record.get("deterministic"),
                constraints=record.get("constraints", 0), gpu=record.get("gpu"),
                creep_mm_s=1000 * m["creep_speed_max_last_0.5s"])
     c = m.get("constraints")
@@ -75,6 +77,7 @@ def main():
     ap.add_argument("--cases", default=None)
     ap.add_argument("--out", default=None)
     ap.add_argument("--summarize", action="store_true", help="tables from the runs on disk, no new runs")
+    ap.add_argument("--deterministic", action="store_true", help="pass --deterministic to every run (slower)")
     args = ap.parse_args()
     cfg = yaml.safe_load(Path(args.config).read_text())
     root = Path(args.out) if args.out else REPO / "results" / f"{date.today().isoformat()}_{cfg['name']}"
@@ -91,7 +94,8 @@ def main():
                 print(f"--- {name} seed {seed} repeat {rep}", flush=True)
                 subprocess.run([sys.executable, str(HERE / case["script"]), "--config", str(REPO / case["config"]),
                                 "--scenes", case["scene"], "--solvers", case["solver"], "--seed", str(seed),
-                                "--no-video", "--out", str(run)], check=False, stdout=subprocess.DEVNULL)
+                                "--no-video", "--out", str(run)] + (["--deterministic"] if args.deterministic else []),
+                               check=False, stdout=subprocess.DEVNULL)
         done = {(s, r): load(root / name / f"s{s}_r{r}", case) for s, r in plan}
         done = {k: v for k, v in done.items() if v is not None}
         good = {k: v for k, v in done.items() if v.get("status") == "complete"}
@@ -116,7 +120,8 @@ def main():
         record[name] = {"case": case, "runs": {f"s{k[0]}_r{k[1]}": v for k, v in done.items()}, "apart_mm": gaps,
                         "times": times}
     head = (f"# Seeds and run-to-run variation\n\nmean ± standard deviation (smallest to largest). Seeds: {seeds}; "
-            f"{repeats} runs of seed {seeds[0]}. GPU: {next((r.get('gpu') for c in record.values() for r in c['runs'].values() if r.get('gpu')), None)}.\n\n")
+            f"{repeats} runs of seed {seeds[0]}. GPU: {next((r.get('gpu') for c in record.values() for r in c['runs'].values() if r.get('gpu')), None)}."
+            f" --deterministic: {sorted({str(r.get('deterministic')) for c in record.values() for r in c['runs'].values() if 'deterministic' in r}) or None}.\n\n")
     (root / "summary.md").write_text(head + "\n".join(text) + "\n", encoding="utf-8")
     (root / "metrics.json").write_text(json.dumps(record, indent=1))
     print(head + "\n".join(text))

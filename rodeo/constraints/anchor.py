@@ -29,6 +29,14 @@ by `propagation_rate` towards the mean impact of the active constraints on its t
 to the neighbouring bonds. A body at rest on something feeds its bonds m g h a step: with half-life T that
 settles near m g T / ln 2, which the impact strength has to exceed.
 
+`impact_rule = "houdini"` follows the description and worked example in Houdini's glue help instead (dop/glueconrel,
+Propagation Rate): the impulses spread over the bodies first and are not shared out. Each of `propagation_iterations`
+rounds, every body sends its impulse to itself with weight 1 and across each active constraint with that constraint's
+`propagation_rate` (clamped to [0, 1]), in proportion to the weights; then each constraint adds the impulses of both
+its bodies. Houdini's example: A gets 1000, rates 1 to B and 0.5 to C; one round gives A 400, B 400, C 200, so A–B
+gains 800 and A–C 600. A constraint to the world takes body a's impulse only. Houdini also gives each bond its own
+number of rounds; here the set has one.
+
 For a relative rotation by an angle θ, ‖E‖²_F = 4(1 − cos θ) ≈ 2θ², so the rotation energy is 2 k_rot (1 − cos θ),
 its restoring torque 2 k_rot sin θ, the torsional stiffness 2 k_rot and the torsional damping 2 c_rot. θ is the
 angle between R and the rotation part (polar factor) of the current A_b⁻¹ A_a, so a stretch alone has no torque
@@ -112,6 +120,7 @@ class ConstraintSet:
     impact: torch.Tensor | None = None                  # (K,) accumulated impact [N·s]
     propagation_iterations: int = 0
     track_impact: bool = False                          # measure impact (one more contact gradient a step) with no impact strength set
+    impact_rule: str = "split"                          # "split": ours; "houdini": Houdini's glue (see the module text)
     d_start: torch.Tensor | None = None
     e_start: torch.Tensor | None = None
     feedback: dict = field(default_factory=dict)
@@ -327,6 +336,20 @@ class ConstraintSet:
             out.index_add_(0, bs, x * both)
             return out
 
+        if self.impact_rule == "houdini":
+            impulse = body_impulse.to(self.impact.dtype)
+            weight = self.propagation_rate.clamp(0.0, 1.0) * both
+            total = 1.0 + per_body(weight)
+            for _ in range(self.propagation_iterations):
+                sent = impulse / total
+                moved = sent.clone()
+                moved.index_add_(0, bs, weight * sent[self.body_a])
+                moved.index_add_(0, self.body_a, weight * sent[bs])
+                impulse = moved
+            self.impact = (self.impact + impulse[self.body_a] + impulse[bs] * two.to(on.dtype)) * on
+            return
+        if self.impact_rule != "split":
+            raise ValueError(f"impact_rule {self.impact_rule!r}: expected 'split' or 'houdini'")
         count = per_body(torch.ones_like(self.impact)).clamp_min(1.0)
         share = body_impulse.to(self.impact.dtype) / count
         self.impact = (self.impact + share[self.body_a] + share[bs] * two.to(on.dtype)) * on

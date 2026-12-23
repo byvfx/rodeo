@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "rbd-rodeo"
 version = "0.0.1"
-description = "Learned rigid-body + fracture solver: NeDO moved to affine body dynamics"
+description = "Rigid-body + fracture solver: affine body dynamics on NeDO's contact model"
 requires-python = ">=3.12"
 # Runtime deps come from third_party/nedo/environment.yml (torch, warp-lang, numpy, scipy, trimesh, PyYAML).
 dependencies = []

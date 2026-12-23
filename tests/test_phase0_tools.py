@@ -95,6 +95,24 @@ def test_penetration_depth():
     assert M.penetration_depths(pts, faces, fbody, vbody).max() == 0.0
 
 
+def test_penetration_depth_uses_the_winding_number():
+    """Points beside a closed but folded piece (a Voronoi piece whose inset turned a small face over). Looking at
+    which side of the surface axis-aligned rays meet puts them up to 11 mm inside; their winding number is 0."""
+    piece = np.array([[37, 66, -46], [76, 66, 69], [-3, -34, -46], [41, -21, 69], [-4, -55, 69], [-31, 66, 69],
+                      [-48, 66, -46], [-22, -51, -46], [-24, -50, -46], [-24, -48, -57]]) / 1000
+    faces = np.array([[5, 1, 0], [2, 8, 7], [3, 4, 9], [2, 0, 1], [1, 5, 4], [6, 7, 9], [8, 9, 7], [6, 4, 5],
+                      [6, 9, 4], [4, 3, 1], [1, 3, 2], [3, 8, 2], [3, 9, 8], [2, 6, 0], [2, 7, 6], [0, 6, 5]])
+    tet = np.array([[0, 0, 0], [0, 0, 1e-4], [0, 1e-4, 0], [1e-4, 0, 0]])
+    tet_faces = np.array([[0, 1, 2], [0, 3, 1], [0, 2, 3], [1, 3, 2]])
+    face_body = np.repeat([0, 1], [len(faces), len(tet_faces)])
+    vertex_body = np.repeat([0, 1], [len(piece), len(tet)])
+    for at, inside in (([-0.035, -0.045, -0.05], False), ([-0.035, -0.04, -0.05], False),
+                       ([-0.035, -0.035, -0.05], False), ([0.0, 0.02, 0.02], True)):
+        d = M.penetration_depths(np.vstack([piece, tet + at]), np.vstack([faces, tet_faces + len(piece)]),
+                                 face_body, vertex_body)[len(piece):]
+        assert ((d > 0) == inside).all(), (at, d)
+
+
 def test_probe_scenes_build_without_overlap():
     for params in ({"kind": "cube"}, {"kind": "stack", "count": 5}, {"kind": "pile", "count": 50, "seed": 0}):
         s = build(params)

@@ -1,0 +1,2392 @@
+{
+ "rows": [
+  {
+   "scene": "drop",
+   "variant": "avbd_tuned",
+   "fps": 120,
+   "iterations": 10,
+   "repeat": 0,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 1,
+   "triangles": 384,
+   "status": "complete",
+   "penetration_mm_max": 0.0,
+   "min_y_mm": -1.5353873342457969,
+   "creep_speed_max_last_0.5s": 2.407356265396403e-06,
+   "creep_speed_mean_last_0.5s": 9.275199286062633e-07,
+   "max_displacement_mm": 363.6735411696933,
+   "max_rotation_deg": 109.00224582505736,
+   "top_drift_xz_mm": 160.6709865363521,
+   "top_drop_mm": 326.2564614415169,
+   "wall_seconds": 1.673882244998822,
+   "ms_per_step": 0.2851982669306966,
+   "timing": "cuda graph",
+   "video_error": "ModuleNotFoundError: No module named 'torch'"
+  },
+  {
+   "scene": "drop",
+   "variant": "avbd_tuned",
+   "fps": 120,
+   "iterations": 10,
+   "repeat": 1,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 1,
+   "triangles": 384,
+   "status": "complete",
+   "penetration_mm_max": 0.0,
+   "min_y_mm": -1.5353873342457969,
+   "creep_speed_max_last_0.5s": 2.407356265396403e-06,
+   "creep_speed_mean_last_0.5s": 9.275199286062633e-07,
+   "max_displacement_mm": 363.6735411696933,
+   "max_rotation_deg": 109.00224582505736,
+   "top_drift_xz_mm": 160.6709865363521,
+   "top_drop_mm": 326.2564614415169,
+   "wall_seconds": 0.8471477050043177
+  },
+  {
+   "scene": "drop",
+   "variant": "avbd_tuned",
+   "fps": 120,
+   "iterations": 30,
+   "repeat": 0,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 1,
+   "triangles": 384,
+   "status": "complete",
+   "penetration_mm_max": 0.0,
+   "min_y_mm": -1.4824253684471849,
+   "creep_speed_max_last_0.5s": 1.8436482481407363e-06,
+   "creep_speed_mean_last_0.5s": 4.2048985006291063e-07,
+   "max_displacement_mm": 362.65083677735544,
+   "max_rotation_deg": 109.08924881859635,
+   "top_drift_xz_mm": 158.34253400579442,
+   "top_drop_mm": 326.256450265646,
+   "wall_seconds": 1.9184058379905764,
+   "ms_per_step": 0.5459243093047023,
+   "timing": "cuda graph",
+   "video_error": "ModuleNotFoundError: No module named 'torch'"
+  },
+  {
+   "scene": "drop",
+   "variant": "avbd_tuned",
+   "fps": 120,
+   "iterations": 30,
+   "repeat": 1,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 1,
+   "triangles": 384,
+   "status": "complete",
+   "penetration_mm_max": 0.0,
+   "min_y_mm": -1.4824253684471849,
+   "creep_speed_max_last_0.5s": 1.8436482481407363e-06,
+   "creep_speed_mean_last_0.5s": 4.2048985006291063e-07,
+   "max_displacement_mm": 362.65083677735544,
+   "max_rotation_deg": 109.08924881859635,
+   "top_drift_xz_mm": 158.34253400579442,
+   "top_drop_mm": 326.256450265646,
+   "wall_seconds": 1.8765903419989627
+  },
+  {
+   "scene": "drop",
+   "variant": "avbd_tuned",
+   "fps": 300,
+   "iterations": 10,
+   "repeat": 0,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 1,
+   "triangles": 384,
+   "status": "complete",
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 3.4402147389607505,
+   "creep_speed_max_last_0.5s": 1.1175870895385742e-06,
+   "creep_speed_mean_last_0.5s": 4.470348358154297e-07,
+   "max_displacement_mm": 439.0255135187038,
+   "max_rotation_deg": 162.78093638998692,
+   "top_drift_xz_mm": 293.7688131773372,
+   "top_drop_mm": 326.2564726173878,
+   "wall_seconds": 2.5078058399958536,
+   "ms_per_step": 0.3868711644204665,
+   "timing": "cuda graph",
+   "video_error": "ModuleNotFoundError: No module named 'torch'"
+  },
+  {
+   "scene": "drop",
+   "variant": "avbd_tuned",
+   "fps": 300,
+   "iterations": 10,
+   "repeat": 1,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 1,
+   "triangles": 384,
+   "status": "complete",
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 3.4402147389607505,
+   "creep_speed_max_last_0.5s": 1.1175870895385742e-06,
+   "creep_speed_mean_last_0.5s": 4.470348358154297e-07,
+   "max_displacement_mm": 439.0255135187038,
+   "max_rotation_deg": 162.78093638998692,
+   "top_drift_xz_mm": 293.7688131773372,
+   "top_drop_mm": 326.2564726173878,
+   "wall_seconds": 2.170939735020511
+  },
+  {
+   "scene": "drop",
+   "variant": "avbd_tuned",
+   "fps": 300,
+   "iterations": 30,
+   "repeat": 0,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 1,
+   "triangles": 384,
+   "status": "complete",
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 3.413900161479952,
+   "creep_speed_max_last_0.5s": 2.2351741790771484e-06,
+   "creep_speed_mean_last_0.5s": 5.364418029785156e-07,
+   "max_displacement_mm": 438.5515351147085,
+   "max_rotation_deg": 162.74828124356594,
+   "top_drift_xz_mm": 293.0599990219189,
+   "top_drop_mm": 326.2564726173878,
+   "wall_seconds": 4.964474821987096,
+   "ms_per_step": 0.6784223321955745,
+   "timing": "cuda graph",
+   "video_error": "ModuleNotFoundError: No module named 'torch'"
+  },
+  {
+   "scene": "drop",
+   "variant": "avbd_tuned",
+   "fps": 300,
+   "iterations": 30,
+   "repeat": 1,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 1,
+   "triangles": 384,
+   "status": "complete",
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 3.413900161479952,
+   "creep_speed_max_last_0.5s": 2.2351741790771484e-06,
+   "creep_speed_mean_last_0.5s": 5.364418029785156e-07,
+   "max_displacement_mm": 438.5515351147085,
+   "max_rotation_deg": 162.74828124356594,
+   "top_drift_xz_mm": 293.0599990219189,
+   "top_drop_mm": 326.2564726173878,
+   "wall_seconds": 4.813413539988687
+  },
+  {
+   "scene": "stack5",
+   "variant": "avbd_tuned",
+   "fps": 120,
+   "iterations": 10,
+   "repeat": 0,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 5,
+   "triangles": 1920,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 4.510133841394308,
+   "creep_speed_max_last_0.5s": 0.01688623569092848,
+   "creep_speed_mean_last_0.5s": 0.00424357763095762,
+   "max_displacement_mm": 3.661531833240186,
+   "max_rotation_deg": 0.01843589318003711,
+   "top_drift_xz_mm": 0.12673804186891444,
+   "top_drop_mm": 3.6593377590179443,
+   "wall_seconds": 1.269118714000797,
+   "ms_per_step": 0.3243904068505676,
+   "timing": "cuda graph",
+   "video_error": "ModuleNotFoundError: No module named 'torch'"
+  },
+  {
+   "scene": "stack5",
+   "variant": "avbd_tuned",
+   "fps": 120,
+   "iterations": 10,
+   "repeat": 1,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 5,
+   "triangles": 1920,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 4.510133841394308,
+   "creep_speed_max_last_0.5s": 0.01688623569092848,
+   "creep_speed_mean_last_0.5s": 0.00424357763095762,
+   "max_displacement_mm": 3.661531833240186,
+   "max_rotation_deg": 0.01843589318003711,
+   "top_drift_xz_mm": 0.12673804186891444,
+   "top_drop_mm": 3.6593377590179443,
+   "wall_seconds": 1.0201822789967991
+  },
+  {
+   "scene": "stack5",
+   "variant": "avbd_tuned",
+   "fps": 120,
+   "iterations": 30,
+   "repeat": 0,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 5,
+   "triangles": 1920,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 4.588351438034363,
+   "creep_speed_max_last_0.5s": 0.00033252212673831605,
+   "creep_speed_mean_last_0.5s": 8.697515033726499e-05,
+   "max_displacement_mm": 3.7197326722073663,
+   "max_rotation_deg": 0.0016252657228625978,
+   "top_drift_xz_mm": 0.010706413139718223,
+   "top_drop_mm": 3.719717264175415,
+   "wall_seconds": 2.1540143540187273,
+   "ms_per_step": 0.6522040084592399,
+   "timing": "cuda graph",
+   "video_error": "ModuleNotFoundError: No module named 'torch'"
+  },
+  {
+   "scene": "stack5",
+   "variant": "avbd_tuned",
+   "fps": 120,
+   "iterations": 30,
+   "repeat": 1,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 5,
+   "triangles": 1920,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 4.588351438034363,
+   "creep_speed_max_last_0.5s": 0.00033252212673831605,
+   "creep_speed_mean_last_0.5s": 8.697515033726499e-05,
+   "max_displacement_mm": 3.7197326722073663,
+   "max_rotation_deg": 0.0016252657228625978,
+   "top_drift_xz_mm": 0.010706413139718223,
+   "top_drop_mm": 3.719717264175415,
+   "wall_seconds": 2.1041421559930313
+  },
+  {
+   "scene": "stack5",
+   "variant": "avbd_tuned",
+   "fps": 300,
+   "iterations": 10,
+   "repeat": 0,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 5,
+   "triangles": 1920,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 4.295660877085529,
+   "creep_speed_max_last_0.5s": 0.001966520968566577,
+   "creep_speed_mean_last_0.5s": 0.0004473275015379906,
+   "max_displacement_mm": 3.7253064451734805,
+   "max_rotation_deg": 0.008323308927458134,
+   "top_drift_xz_mm": 0.05277035150559678,
+   "top_drop_mm": 3.7249326705932617,
+   "wall_seconds": 2.720822720002616,
+   "ms_per_step": 0.284771927823422,
+   "timing": "cuda graph",
+   "video_error": "ModuleNotFoundError: No module named 'torch'"
+  },
+  {
+   "scene": "stack5",
+   "variant": "avbd_tuned",
+   "fps": 300,
+   "iterations": 10,
+   "repeat": 1,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 5,
+   "triangles": 1920,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 4.295660877085529,
+   "creep_speed_max_last_0.5s": 0.001966520968566577,
+   "creep_speed_mean_last_0.5s": 0.0004473275015379906,
+   "max_displacement_mm": 3.7253064451734805,
+   "max_rotation_deg": 0.008323308927458134,
+   "top_drift_xz_mm": 0.05277035150559678,
+   "top_drop_mm": 3.7249326705932617,
+   "wall_seconds": 2.8452405729913153
+  },
+  {
+   "scene": "stack5",
+   "variant": "avbd_tuned",
+   "fps": 300,
+   "iterations": 30,
+   "repeat": 0,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 5,
+   "triangles": 1920,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 4.296922689801801,
+   "creep_speed_max_last_0.5s": 0.0003327931515324841,
+   "creep_speed_mean_last_0.5s": 0.00010259664191088913,
+   "max_displacement_mm": 3.726146462486162,
+   "max_rotation_deg": 0.002886588370266384,
+   "top_drift_xz_mm": 0.019590821030293512,
+   "top_drop_mm": 3.726094961166382,
+   "wall_seconds": 5.354059810983017,
+   "ms_per_step": 0.6995875889008815,
+   "timing": "cuda graph",
+   "video_error": "ModuleNotFoundError: No module named 'torch'"
+  },
+  {
+   "scene": "stack5",
+   "variant": "avbd_tuned",
+   "fps": 300,
+   "iterations": 30,
+   "repeat": 1,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 5,
+   "triangles": 1920,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 4.296922689801801,
+   "creep_speed_max_last_0.5s": 0.0003327931515324841,
+   "creep_speed_mean_last_0.5s": 0.00010259664191088913,
+   "max_displacement_mm": 3.726146462486162,
+   "max_rotation_deg": 0.002886588370266384,
+   "top_drift_xz_mm": 0.019590821030293512,
+   "top_drop_mm": 3.726094961166382,
+   "wall_seconds": 6.119577080971794
+  },
+  {
+   "scene": "nn_stack5",
+   "variant": "avbd_tuned",
+   "fps": 120,
+   "iterations": 10,
+   "repeat": 0,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 5,
+   "triangles": 60,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 3.2994480476280783,
+   "creep_speed_max_last_0.5s": 0.03609823234454901,
+   "creep_speed_mean_last_0.5s": 0.008509366847371268,
+   "max_displacement_mm": 96.64815162643538,
+   "max_rotation_deg": 0.38408227603320827,
+   "top_drift_xz_mm": 1.2397855947189567,
+   "top_drop_mm": 96.6401994228363,
+   "wall_seconds": 1.0605884459801018,
+   "ms_per_step": 0.2919555889833245,
+   "timing": "cuda graph",
+   "video_error": "ModuleNotFoundError: No module named 'torch'"
+  },
+  {
+   "scene": "nn_stack5",
+   "variant": "avbd_tuned",
+   "fps": 120,
+   "iterations": 10,
+   "repeat": 1,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 5,
+   "triangles": 60,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 3.2994480476280783,
+   "creep_speed_max_last_0.5s": 0.03609823234454901,
+   "creep_speed_mean_last_0.5s": 0.008509366847371268,
+   "max_displacement_mm": 96.64815162643538,
+   "max_rotation_deg": 0.38408227603320827,
+   "top_drift_xz_mm": 1.2397855947189567,
+   "top_drop_mm": 96.6401994228363,
+   "wall_seconds": 1.105785683990689
+  },
+  {
+   "scene": "nn_stack5",
+   "variant": "avbd_tuned",
+   "fps": 120,
+   "iterations": 30,
+   "repeat": 0,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 5,
+   "triangles": 60,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 3.6733643513797434,
+   "creep_speed_max_last_0.5s": 0.010649596493156036,
+   "creep_speed_mean_last_0.5s": 0.004107083760389039,
+   "max_displacement_mm": 96.79489003111851,
+   "max_rotation_deg": 0.4247100156543778,
+   "top_drift_xz_mm": 0.9257754590919445,
+   "top_drop_mm": 96.79046273231506,
+   "wall_seconds": 2.3392500869813375,
+   "ms_per_step": 0.9350587585023447,
+   "timing": "cuda graph",
+   "video_error": "ModuleNotFoundError: No module named 'torch'"
+  },
+  {
+   "scene": "nn_stack5",
+   "variant": "avbd_tuned",
+   "fps": 120,
+   "iterations": 30,
+   "repeat": 1,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 5,
+   "triangles": 60,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 3.6733643513797434,
+   "creep_speed_max_last_0.5s": 0.010649596493156036,
+   "creep_speed_mean_last_0.5s": 0.004107083760389039,
+   "max_displacement_mm": 96.79489003111851,
+   "max_rotation_deg": 0.4247100156543778,
+   "top_drift_xz_mm": 0.9257754590919445,
+   "top_drop_mm": 96.79046273231506,
+   "wall_seconds": 2.623430815001484
+  },
+  {
+   "scene": "nn_stack5",
+   "variant": "avbd_tuned",
+   "fps": 300,
+   "iterations": 10,
+   "repeat": 0,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 5,
+   "triangles": 60,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 3.3148078045811755,
+   "creep_speed_max_last_0.5s": 0.05024043750072193,
+   "creep_speed_mean_last_0.5s": 0.011798884918027285,
+   "max_displacement_mm": 96.73289941801352,
+   "max_rotation_deg": 0.45602981588133934,
+   "top_drift_xz_mm": 1.1527917075146323,
+   "top_drop_mm": 96.72603011131287,
+   "wall_seconds": 2.9126009859901387,
+   "ms_per_step": 0.40236675001183936,
+   "timing": "cuda graph",
+   "video_error": "ModuleNotFoundError: No module named 'torch'"
+  },
+  {
+   "scene": "nn_stack5",
+   "variant": "avbd_tuned",
+   "fps": 300,
+   "iterations": 10,
+   "repeat": 1,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 5,
+   "triangles": 60,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 3.3148078045811755,
+   "creep_speed_max_last_0.5s": 0.05024043750072193,
+   "creep_speed_mean_last_0.5s": 0.011798884918027285,
+   "max_displacement_mm": 96.73289941801352,
+   "max_rotation_deg": 0.45602981588133934,
+   "top_drift_xz_mm": 1.1527917075146323,
+   "top_drop_mm": 96.72603011131287,
+   "wall_seconds": 2.7533419459941797
+  },
+  {
+   "scene": "nn_stack5",
+   "variant": "avbd_tuned",
+   "fps": 300,
+   "iterations": 30,
+   "repeat": 0,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 5,
+   "triangles": 60,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 3.418400800052374,
+   "creep_speed_max_last_0.5s": 0.04003444987728969,
+   "creep_speed_mean_last_0.5s": 0.012629769325584751,
+   "max_displacement_mm": 96.7641732396746,
+   "max_rotation_deg": 0.46501068339939833,
+   "top_drift_xz_mm": 0.8245118510206182,
+   "top_drop_mm": 96.76066040992737,
+   "wall_seconds": 6.23170907900203,
+   "ms_per_step": 0.8268931795332749,
+   "timing": "cuda graph",
+   "video_error": "ModuleNotFoundError: No module named 'torch'"
+  },
+  {
+   "scene": "nn_stack5",
+   "variant": "avbd_tuned",
+   "fps": 300,
+   "iterations": 30,
+   "repeat": 1,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 5,
+   "triangles": 60,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 3.418400800052374,
+   "creep_speed_max_last_0.5s": 0.04003444987728969,
+   "creep_speed_mean_last_0.5s": 0.012629769325584751,
+   "max_displacement_mm": 96.7641732396746,
+   "max_rotation_deg": 0.46501068339939833,
+   "top_drift_xz_mm": 0.8245118510206182,
+   "top_drop_mm": 96.76066040992737,
+   "wall_seconds": 7.341854422993492
+  },
+  {
+   "scene": "stack20",
+   "variant": "avbd_tuned",
+   "fps": 120,
+   "iterations": 10,
+   "repeat": 0,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 1.696678940723402,
+   "creep_speed_max_last_0.5s": 0.43743659944738866,
+   "creep_speed_mean_last_0.5s": 0.15712197698895777,
+   "max_displacement_mm": 33.64886650839534,
+   "max_rotation_deg": 2.0102383976289526,
+   "top_drift_xz_mm": 24.960333461690727,
+   "top_drop_mm": 22.56608009338379,
+   "wall_seconds": 1.961587377008982,
+   "ms_per_step": 0.31560512717864553,
+   "timing": "cuda graph",
+   "video_error": "ModuleNotFoundError: No module named 'torch'"
+  },
+  {
+   "scene": "stack20",
+   "variant": "avbd_tuned",
+   "fps": 120,
+   "iterations": 10,
+   "repeat": 1,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": false,
+   "penetration_mm_max": 34.205179661512375,
+   "min_y_mm": -9.483740485653675,
+   "creep_speed_max_last_0.5s": 5.8397397456320785,
+   "creep_speed_mean_last_0.5s": 2.5209594345529776,
+   "max_displacement_mm": 2107.2185075448865,
+   "max_rotation_deg": 179.99972378872073,
+   "top_drift_xz_mm": 132.7678455335699,
+   "top_drop_mm": 1511.0556483268738,
+   "wall_seconds": 1.6315883390197996
+  },
+  {
+   "scene": "stack20",
+   "variant": "avbd_tuned",
+   "fps": 120,
+   "iterations": 30,
+   "repeat": 0,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 2.686652853353809,
+   "creep_speed_max_last_0.5s": 0.023500612681687787,
+   "creep_speed_mean_last_0.5s": 0.008438212863411627,
+   "max_displacement_mm": 28.99142539685196,
+   "max_rotation_deg": 0.406796218833408,
+   "top_drift_xz_mm": 9.729305377929787,
+   "top_drop_mm": 27.31013298034668,
+   "wall_seconds": 2.9763865130080376,
+   "ms_per_step": 0.6571792839815193,
+   "timing": "cuda graph",
+   "video_error": "ModuleNotFoundError: No module named 'torch'"
+  },
+  {
+   "scene": "stack20",
+   "variant": "avbd_tuned",
+   "fps": 120,
+   "iterations": 30,
+   "repeat": 1,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 2.686652853353809,
+   "creep_speed_max_last_0.5s": 0.023500612681687787,
+   "creep_speed_mean_last_0.5s": 0.008438212863411627,
+   "max_displacement_mm": 28.99142539685196,
+   "max_rotation_deg": 0.406796218833408,
+   "top_drift_xz_mm": 9.729305377929787,
+   "top_drop_mm": 27.31013298034668,
+   "wall_seconds": 2.854244476999156
+  },
+  {
+   "scene": "stack20",
+   "variant": "avbd_tuned",
+   "fps": 300,
+   "iterations": 10,
+   "repeat": 0,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 1.6518366490460985,
+   "creep_speed_max_last_0.5s": 0.11304871680455428,
+   "creep_speed_mean_last_0.5s": 0.03739011153559322,
+   "max_displacement_mm": 28.98642360341179,
+   "max_rotation_deg": 0.1892051009652074,
+   "top_drift_xz_mm": 4.2127740141256425,
+   "top_drop_mm": 28.67865562438965,
+   "wall_seconds": 4.619042964011896,
+   "ms_per_step": 0.35810622985509144,
+   "timing": "cuda graph",
+   "video_error": "ModuleNotFoundError: No module named 'torch'"
+  },
+  {
+   "scene": "stack20",
+   "variant": "avbd_tuned",
+   "fps": 300,
+   "iterations": 10,
+   "repeat": 1,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 1.6518366490460985,
+   "creep_speed_max_last_0.5s": 0.11304871680455428,
+   "creep_speed_mean_last_0.5s": 0.03739011153559322,
+   "max_displacement_mm": 28.98642360341179,
+   "max_rotation_deg": 0.1892051009652074,
+   "top_drift_xz_mm": 4.2127740141256425,
+   "top_drop_mm": 28.67865562438965,
+   "wall_seconds": 5.261250759009272
+  },
+  {
+   "scene": "stack20",
+   "variant": "avbd_tuned",
+   "fps": 300,
+   "iterations": 30,
+   "repeat": 0,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 1.6811731419202405,
+   "creep_speed_max_last_0.5s": 0.09992197946188512,
+   "creep_speed_mean_last_0.5s": 0.03224475950905867,
+   "max_displacement_mm": 28.572715235261136,
+   "max_rotation_deg": 0.020466557888136394,
+   "top_drift_xz_mm": 0.27754025424692996,
+   "top_drop_mm": 28.571367263793945,
+   "wall_seconds": 7.818716278008651,
+   "ms_per_step": 0.7439930872497893,
+   "timing": "cuda graph",
+   "video_error": "ModuleNotFoundError: No module named 'torch'"
+  },
+  {
+   "scene": "stack20",
+   "variant": "avbd_tuned",
+   "fps": 300,
+   "iterations": 30,
+   "repeat": 1,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 1.6811731419202405,
+   "creep_speed_max_last_0.5s": 0.09992197946188512,
+   "creep_speed_mean_last_0.5s": 0.03224475950905867,
+   "max_displacement_mm": 28.572715235261136,
+   "max_rotation_deg": 0.020466557888136394,
+   "top_drift_xz_mm": 0.27754025424692996,
+   "top_drop_mm": 28.571367263793945,
+   "wall_seconds": 6.721287132997531
+  },
+  {
+   "scene": "stack20y",
+   "variant": "avbd_tuned",
+   "fps": 120,
+   "iterations": 10,
+   "repeat": 0,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 1.9340977560875912,
+   "creep_speed_max_last_0.5s": 0.6817817868635144,
+   "creep_speed_mean_last_0.5s": 0.1751335553809638,
+   "max_displacement_mm": 27.403132393304904,
+   "max_rotation_deg": 1.7481886002117406,
+   "top_drift_xz_mm": 16.35238047576163,
+   "top_drop_mm": 21.98934555053711,
+   "wall_seconds": 1.5425459960242733,
+   "ms_per_step": 0.3070165085018281,
+   "timing": "cuda graph",
+   "video_error": "ModuleNotFoundError: No module named 'torch'"
+  },
+  {
+   "scene": "stack20y",
+   "variant": "avbd_tuned",
+   "fps": 120,
+   "iterations": 10,
+   "repeat": 1,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 1.9340977560875912,
+   "creep_speed_max_last_0.5s": 0.6817817868635144,
+   "creep_speed_mean_last_0.5s": 0.1751335553809638,
+   "max_displacement_mm": 27.403132393304904,
+   "max_rotation_deg": 1.7481886002117406,
+   "top_drift_xz_mm": 16.35238047576163,
+   "top_drop_mm": 21.98934555053711,
+   "wall_seconds": 1.4202031769964378
+  },
+  {
+   "scene": "stack20y",
+   "variant": "avbd_tuned",
+   "fps": 120,
+   "iterations": 30,
+   "repeat": 0,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 2.6967279847469534,
+   "creep_speed_max_last_0.5s": 0.01935753232446514,
+   "creep_speed_mean_last_0.5s": 0.005124372482716979,
+   "max_displacement_mm": 27.3378423423395,
+   "max_rotation_deg": 0.10543997152331773,
+   "top_drift_xz_mm": 2.2390167644956778,
+   "top_drop_mm": 27.24599838256836,
+   "wall_seconds": 2.9764226059778593,
+   "ms_per_step": 0.6906778728727535,
+   "timing": "cuda graph",
+   "video_error": "ModuleNotFoundError: No module named 'torch'"
+  },
+  {
+   "scene": "stack20y",
+   "variant": "avbd_tuned",
+   "fps": 120,
+   "iterations": 30,
+   "repeat": 1,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 2.6967279847469534,
+   "creep_speed_max_last_0.5s": 0.01935753232446514,
+   "creep_speed_mean_last_0.5s": 0.005124372482716979,
+   "max_displacement_mm": 27.3378423423395,
+   "max_rotation_deg": 0.10543997152331773,
+   "top_drift_xz_mm": 2.2390167644956778,
+   "top_drop_mm": 27.24599838256836,
+   "wall_seconds": 2.9647825979918707
+  },
+  {
+   "scene": "stack20y",
+   "variant": "avbd_tuned",
+   "fps": 300,
+   "iterations": 10,
+   "repeat": 0,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 1.6515719581923425,
+   "creep_speed_max_last_0.5s": 0.11279616892322376,
+   "creep_speed_mean_last_0.5s": 0.036954677192864376,
+   "max_displacement_mm": 28.656183360894374,
+   "max_rotation_deg": 0.019338309446430307,
+   "top_drift_xz_mm": 0.417295813549946,
+   "top_drop_mm": 28.65314483642578,
+   "wall_seconds": 4.174736939021386,
+   "ms_per_step": 0.3561980016615504,
+   "timing": "cuda graph",
+   "video_error": "ModuleNotFoundError: No module named 'torch'"
+  },
+  {
+   "scene": "stack20y",
+   "variant": "avbd_tuned",
+   "fps": 300,
+   "iterations": 10,
+   "repeat": 1,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 1.6515719581923425,
+   "creep_speed_max_last_0.5s": 0.11279616892322376,
+   "creep_speed_mean_last_0.5s": 0.036954677192864376,
+   "max_displacement_mm": 28.656183360894374,
+   "max_rotation_deg": 0.019338309446430307,
+   "top_drift_xz_mm": 0.417295813549946,
+   "top_drop_mm": 28.65314483642578,
+   "wall_seconds": 3.863126666023163
+  },
+  {
+   "scene": "stack20y",
+   "variant": "avbd_tuned",
+   "fps": 300,
+   "iterations": 30,
+   "repeat": 0,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 1.5883434084593486,
+   "creep_speed_max_last_0.5s": 0.10309285986672447,
+   "creep_speed_mean_last_0.5s": 0.038663843639522244,
+   "max_displacement_mm": 43.215893725207415,
+   "max_rotation_deg": 1.442569529295297,
+   "top_drift_xz_mm": 32.807012851722085,
+   "top_drop_mm": 28.130292892456055,
+   "wall_seconds": 7.976780733006308,
+   "ms_per_step": 0.7567106006919382,
+   "timing": "cuda graph",
+   "video_error": "ModuleNotFoundError: No module named 'torch'"
+  },
+  {
+   "scene": "stack20y",
+   "variant": "avbd_tuned",
+   "fps": 300,
+   "iterations": 30,
+   "repeat": 1,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 20,
+   "triangles": 7680,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 1.388553467021221,
+   "creep_speed_max_last_0.5s": 0.12416025853986556,
+   "creep_speed_mean_last_0.5s": 0.045170276274819454,
+   "max_displacement_mm": 44.953279262383816,
+   "max_rotation_deg": 1.40163737409557,
+   "top_drift_xz_mm": 33.95781522095992,
+   "top_drop_mm": 29.456138610839844,
+   "wall_seconds": 7.068292064999696
+  },
+  {
+   "scene": "wall",
+   "variant": "avbd_tuned",
+   "fps": 120,
+   "iterations": 10,
+   "repeat": 0,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 3.8961643666174313,
+   "creep_speed_max_last_0.5s": 0.0061186195288937305,
+   "creep_speed_mean_last_0.5s": 0.0010472656853269425,
+   "max_displacement_mm": 7.522089876957471,
+   "max_rotation_deg": 0.07607175615095974,
+   "top_drift_xz_mm": 5.352072508517692,
+   "top_drop_mm": 5.2855610847473145,
+   "wall_seconds": 1.8777271900034975,
+   "ms_per_step": 0.3354621060109713,
+   "timing": "cuda graph",
+   "video_error": "ModuleNotFoundError: No module named 'torch'"
+  },
+  {
+   "scene": "wall",
+   "variant": "avbd_tuned",
+   "fps": 120,
+   "iterations": 10,
+   "repeat": 1,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 3.880210820001284,
+   "creep_speed_max_last_0.5s": 0.0037991257897556563,
+   "creep_speed_mean_last_0.5s": 0.0006614022137116794,
+   "max_displacement_mm": 7.508568877723773,
+   "max_rotation_deg": 0.08129805936187794,
+   "top_drift_xz_mm": 5.338599768613212,
+   "top_drop_mm": 5.279958248138428,
+   "wall_seconds": 1.856743825977901
+  },
+  {
+   "scene": "wall",
+   "variant": "avbd_tuned",
+   "fps": 120,
+   "iterations": 30,
+   "repeat": 0,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 3.991131238351833,
+   "creep_speed_max_last_0.5s": 0.0002849540448533503,
+   "creep_speed_mean_last_0.5s": 3.094658494904544e-05,
+   "max_displacement_mm": 7.377481778566358,
+   "max_rotation_deg": 0.05779633341620158,
+   "top_drift_xz_mm": 5.224235466574334,
+   "top_drop_mm": 5.209088325500488,
+   "wall_seconds": 2.9835369430074934,
+   "ms_per_step": 0.6674330000088834,
+   "timing": "cuda graph",
+   "video_error": "ModuleNotFoundError: No module named 'torch'"
+  },
+  {
+   "scene": "wall",
+   "variant": "avbd_tuned",
+   "fps": 120,
+   "iterations": 30,
+   "repeat": 1,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 3.9908851610384115,
+   "creep_speed_max_last_0.5s": 0.0003868358807819401,
+   "creep_speed_mean_last_0.5s": 5.4604114092353655e-05,
+   "max_displacement_mm": 7.380216910709288,
+   "max_rotation_deg": 0.056056451778249486,
+   "top_drift_xz_mm": 5.226612091292559,
+   "top_drop_mm": 5.210578441619873,
+   "wall_seconds": 3.029662663000636
+  },
+  {
+   "scene": "wall",
+   "variant": "avbd_tuned",
+   "fps": 300,
+   "iterations": 10,
+   "repeat": 0,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 3.4959194328242074,
+   "creep_speed_max_last_0.5s": 0.010963138448789624,
+   "creep_speed_mean_last_0.5s": 0.00042097907409983573,
+   "max_displacement_mm": 12.813632857175314,
+   "max_rotation_deg": 0.137544669002621,
+   "top_drift_xz_mm": 11.67661419588067,
+   "top_drop_mm": 5.276918411254883,
+   "wall_seconds": 4.5679403219837695,
+   "ms_per_step": 0.36588938924954306,
+   "timing": "cuda graph",
+   "video_error": "ModuleNotFoundError: No module named 'torch'"
+  },
+  {
+   "scene": "wall",
+   "variant": "avbd_tuned",
+   "fps": 300,
+   "iterations": 10,
+   "repeat": 1,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 3.4974951874354456,
+   "creep_speed_max_last_0.5s": 0.0104555123103445,
+   "creep_speed_mean_last_0.5s": 0.0005630664438411369,
+   "max_displacement_mm": 12.826066949793038,
+   "max_rotation_deg": 0.13563776034623104,
+   "top_drift_xz_mm": 11.687457595864029,
+   "top_drop_mm": 5.283117294311523,
+   "wall_seconds": 4.752944206993561
+  },
+  {
+   "scene": "wall",
+   "variant": "avbd_tuned",
+   "fps": 300,
+   "iterations": 30,
+   "repeat": 0,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 3.4943913893902625,
+   "creep_speed_max_last_0.5s": 0.019789624662084886,
+   "creep_speed_mean_last_0.5s": 0.0009191297432382329,
+   "max_displacement_mm": 12.63021610960554,
+   "max_rotation_deg": 0.14462152737106995,
+   "top_drift_xz_mm": 11.51030070493217,
+   "top_drop_mm": 5.199551582336426,
+   "wall_seconds": 7.204165311995894,
+   "ms_per_step": 0.8063139160997359,
+   "timing": "cuda graph",
+   "video_error": "ModuleNotFoundError: No module named 'torch'"
+  },
+  {
+   "scene": "wall",
+   "variant": "avbd_tuned",
+   "fps": 300,
+   "iterations": 30,
+   "repeat": 1,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 39,
+   "triangles": 15936,
+   "status": "complete",
+   "standing": true,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 3.483595801341055,
+   "creep_speed_max_last_0.5s": 0.019104213510240362,
+   "creep_speed_mean_last_0.5s": 0.0009190347350073874,
+   "max_displacement_mm": 12.787275652319293,
+   "max_rotation_deg": 0.1665317130679588,
+   "top_drift_xz_mm": 11.6572743371679,
+   "top_drop_mm": 5.255699157714844,
+   "wall_seconds": 7.800728332978906
+  },
+  {
+   "scene": "pile50",
+   "variant": "avbd_tuned",
+   "fps": 120,
+   "iterations": 10,
+   "repeat": 0,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 50,
+   "triangles": 18874,
+   "status": "complete",
+   "penetration_mm_max": 23.53844605386257,
+   "min_y_mm": -24.60472115603822,
+   "creep_speed_max_last_0.5s": 0.030184450808134162,
+   "creep_speed_mean_last_0.5s": 0.0009722543637714173,
+   "max_displacement_mm": 1390.1363577069533,
+   "max_rotation_deg": 178.64081239786546,
+   "wall_seconds": 67.30871330300579,
+   "ms_per_step": 0.5480533135735225,
+   "timing": "cuda graph",
+   "video_error": "ModuleNotFoundError: No module named 'torch'"
+  },
+  {
+   "scene": "pile50",
+   "variant": "avbd_tuned",
+   "fps": 120,
+   "iterations": 10,
+   "repeat": 1,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 50,
+   "triangles": 18874,
+   "status": "complete",
+   "penetration_mm_max": 23.53844605386257,
+   "min_y_mm": -24.60472115603822,
+   "creep_speed_max_last_0.5s": 0.030184450808134162,
+   "creep_speed_mean_last_0.5s": 0.0009722052079299726,
+   "max_displacement_mm": 1390.1363577069533,
+   "max_rotation_deg": 178.64081239786546,
+   "wall_seconds": 1.7780543080007192
+  },
+  {
+   "scene": "pile50",
+   "variant": "avbd_tuned",
+   "fps": 120,
+   "iterations": 30,
+   "repeat": 0,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 50,
+   "triangles": 18874,
+   "status": "complete",
+   "penetration_mm_max": 24.534540250897408,
+   "min_y_mm": -24.71037389516112,
+   "creep_speed_max_last_0.5s": 0.012783894217796408,
+   "creep_speed_mean_last_0.5s": 0.0006321635093202968,
+   "max_displacement_mm": 1131.7863436621321,
+   "max_rotation_deg": 176.5283984713227,
+   "wall_seconds": 3.059855333005544,
+   "ms_per_step": 0.7796151017458415,
+   "timing": "cuda graph",
+   "video_error": "ModuleNotFoundError: No module named 'torch'"
+  },
+  {
+   "scene": "pile50",
+   "variant": "avbd_tuned",
+   "fps": 120,
+   "iterations": 30,
+   "repeat": 1,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 50,
+   "triangles": 18874,
+   "status": "complete",
+   "penetration_mm_max": 24.534540250897408,
+   "min_y_mm": -24.71037389516112,
+   "creep_speed_max_last_0.5s": 0.012783894217796408,
+   "creep_speed_mean_last_0.5s": 0.0006322568183293379,
+   "max_displacement_mm": 1131.7863436621321,
+   "max_rotation_deg": 176.52088678466558,
+   "wall_seconds": 2.7847506999969482
+  },
+  {
+   "scene": "pile50",
+   "variant": "avbd_tuned",
+   "fps": 300,
+   "iterations": 10,
+   "repeat": 0,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 50,
+   "triangles": 18874,
+   "status": "complete",
+   "penetration_mm_max": 2.197262831032276,
+   "min_y_mm": -7.711056241164055,
+   "creep_speed_max_last_0.5s": 0.2034585485253311,
+   "creep_speed_mean_last_0.5s": 0.0030365844597121223,
+   "max_displacement_mm": 834.9357450474345,
+   "max_rotation_deg": 173.2626601398414,
+   "wall_seconds": 4.770646483026212,
+   "ms_per_step": 0.5669538708108371,
+   "timing": "cuda graph",
+   "video_error": "ModuleNotFoundError: No module named 'torch'"
+  },
+  {
+   "scene": "pile50",
+   "variant": "avbd_tuned",
+   "fps": 300,
+   "iterations": 10,
+   "repeat": 1,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 50,
+   "triangles": 18874,
+   "status": "complete",
+   "penetration_mm_max": 2.197262831032276,
+   "min_y_mm": -7.711056241164055,
+   "creep_speed_max_last_0.5s": 0.2034585485253311,
+   "creep_speed_mean_last_0.5s": 0.003038290527621761,
+   "max_displacement_mm": 834.9357450474345,
+   "max_rotation_deg": 173.26313966284468,
+   "wall_seconds": 4.383331582008395
+  },
+  {
+   "scene": "pile50",
+   "variant": "avbd_tuned",
+   "fps": 300,
+   "iterations": 30,
+   "repeat": 0,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 50,
+   "triangles": 18874,
+   "status": "complete",
+   "penetration_mm_max": 3.3704291563481092,
+   "min_y_mm": -7.71113182091665,
+   "creep_speed_max_last_0.5s": 0.442316073910302,
+   "creep_speed_mean_last_0.5s": 0.0036714074148735307,
+   "max_displacement_mm": 863.2554938980408,
+   "max_rotation_deg": 167.3528462058866,
+   "wall_seconds": 6.982325491990196,
+   "ms_per_step": 0.8487130537056427,
+   "timing": "cuda graph",
+   "video_error": "ModuleNotFoundError: No module named 'torch'"
+  },
+  {
+   "scene": "pile50",
+   "variant": "avbd_tuned",
+   "fps": 300,
+   "iterations": 30,
+   "repeat": 1,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 50,
+   "triangles": 18874,
+   "status": "complete",
+   "penetration_mm_max": 3.3704291563481092,
+   "min_y_mm": -7.71113182091665,
+   "creep_speed_max_last_0.5s": 0.442316073910302,
+   "creep_speed_mean_last_0.5s": 0.003728416230820497,
+   "max_displacement_mm": 863.1426164700019,
+   "max_rotation_deg": 167.13361584023804,
+   "wall_seconds": 6.901764412003104
+  },
+  {
+   "scene": "hulls50",
+   "variant": "avbd_tuned",
+   "fps": 120,
+   "iterations": 10,
+   "repeat": 0,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 50,
+   "triangles": 2490,
+   "status": "complete",
+   "penetration_mm_max": 7.905404083430767,
+   "min_y_mm": -35.95393825832125,
+   "creep_speed_max_last_0.5s": 3.3115895622712266,
+   "creep_speed_mean_last_0.5s": 0.05571090152523835,
+   "max_displacement_mm": 2772.780428136642,
+   "max_rotation_deg": 168.7645150024111,
+   "wall_seconds": 37.12775578297442,
+   "ms_per_step": 0.296786110192119,
+   "timing": "cuda graph",
+   "video_error": "ModuleNotFoundError: No module named 'torch'"
+  },
+  {
+   "scene": "hulls50",
+   "variant": "avbd_tuned",
+   "fps": 120,
+   "iterations": 10,
+   "repeat": 1,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 50,
+   "triangles": 2490,
+   "status": "complete",
+   "penetration_mm_max": 7.905404083430767,
+   "min_y_mm": -35.95393825832125,
+   "creep_speed_max_last_0.5s": 3.3115895622712266,
+   "creep_speed_mean_last_0.5s": 0.055936091214662184,
+   "max_displacement_mm": 2772.780428136642,
+   "max_rotation_deg": 168.76441510719616,
+   "wall_seconds": 1.5736538129858673
+  },
+  {
+   "scene": "hulls50",
+   "variant": "avbd_tuned",
+   "fps": 120,
+   "iterations": 30,
+   "repeat": 0,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 50,
+   "triangles": 2490,
+   "status": "complete",
+   "penetration_mm_max": 8.784724399447441,
+   "min_y_mm": -10.48251819278061,
+   "creep_speed_max_last_0.5s": 0.0024602219711815855,
+   "creep_speed_mean_last_0.5s": 9.657357895489005e-05,
+   "max_displacement_mm": 357.59178218337223,
+   "max_rotation_deg": 173.84350477627123,
+   "wall_seconds": 2.8019573720230255,
+   "ms_per_step": 0.5873142500157404,
+   "timing": "cuda graph",
+   "video_error": "ModuleNotFoundError: No module named 'torch'"
+  },
+  {
+   "scene": "hulls50",
+   "variant": "avbd_tuned",
+   "fps": 120,
+   "iterations": 30,
+   "repeat": 1,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 50,
+   "triangles": 2490,
+   "status": "complete",
+   "penetration_mm_max": 8.784724399447441,
+   "min_y_mm": -10.48251819278061,
+   "creep_speed_max_last_0.5s": 0.0024351765076378357,
+   "creep_speed_mean_last_0.5s": 9.5475490803898e-05,
+   "max_displacement_mm": 359.97666922752916,
+   "max_rotation_deg": 170.1032939820514,
+   "wall_seconds": 2.7922882920247503
+  },
+  {
+   "scene": "hulls50",
+   "variant": "avbd_tuned",
+   "fps": 300,
+   "iterations": 10,
+   "repeat": 0,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 50,
+   "triangles": 2490,
+   "status": "complete",
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 3.579979474247158,
+   "creep_speed_max_last_0.5s": 0.0027203319210487922,
+   "creep_speed_mean_last_0.5s": 0.00019106403880429215,
+   "max_displacement_mm": 230.75585160122728,
+   "max_rotation_deg": 175.04678162877292,
+   "wall_seconds": 3.8948676019790582,
+   "ms_per_step": 0.3051756627837371,
+   "timing": "cuda graph",
+   "video_error": "ModuleNotFoundError: No module named 'torch'"
+  },
+  {
+   "scene": "hulls50",
+   "variant": "avbd_tuned",
+   "fps": 300,
+   "iterations": 10,
+   "repeat": 1,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 50,
+   "triangles": 2490,
+   "status": "complete",
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 3.579979474247158,
+   "creep_speed_max_last_0.5s": 0.0031908804867917316,
+   "creep_speed_mean_last_0.5s": 0.0001743918535208204,
+   "max_displacement_mm": 230.75585160122728,
+   "max_rotation_deg": 175.05193114345144,
+   "wall_seconds": 3.989537293993635
+  },
+  {
+   "scene": "hulls50",
+   "variant": "avbd_tuned",
+   "fps": 300,
+   "iterations": 30,
+   "repeat": 0,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 50,
+   "triangles": 2490,
+   "status": "complete",
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 4.315188224133667,
+   "creep_speed_max_last_0.5s": 0.04205232613353115,
+   "creep_speed_mean_last_0.5s": 0.00045304513728124015,
+   "max_displacement_mm": 225.33964096482853,
+   "max_rotation_deg": 178.22843719567365,
+   "wall_seconds": 6.6911325010005385,
+   "ms_per_step": 0.5895630134216466,
+   "timing": "cuda graph",
+   "video_error": "ModuleNotFoundError: No module named 'torch'"
+  },
+  {
+   "scene": "hulls50",
+   "variant": "avbd_tuned",
+   "fps": 300,
+   "iterations": 30,
+   "repeat": 1,
+   "solver": "vbd",
+   "newton_up": "y",
+   "shape": {
+    "ke": "3.0e4",
+    "kd": 0.0,
+    "mu": 0.6,
+    "margin": 0.0025,
+    "gap": 0.005
+   },
+   "pipeline": {
+    "contact_matching": "sticky"
+   },
+   "options": {
+    "rigid_contact_history": true,
+    "rigid_body_contact_buffer_size": 256
+   },
+   "bodies": 50,
+   "triangles": 2490,
+   "status": "complete",
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 4.315188224133667,
+   "creep_speed_max_last_0.5s": 0.0016868861898833012,
+   "creep_speed_mean_last_0.5s": 5.473860460308367e-05,
+   "max_displacement_mm": 225.33964096482853,
+   "max_rotation_deg": 178.29887251891813,
+   "wall_seconds": 6.752887089998694
+  }
+ ],
+ "stage": "final",
+ "grid": {
+  "newton_up": "y",
+  "scenes": [
+   "drop",
+   "stack5",
+   "nn_stack5",
+   "stack20",
+   "stack20y",
+   "wall",
+   "pile50",
+   "hulls50"
+  ],
+  "fps": [
+   120,
+   300
+  ],
+  "iterations": [
+   10,
+   30
+  ],
+  "repeats": 2,
+  "variants": {
+   "avbd_tuned": {
+    "shape": {
+     "gap": 0.005
+    },
+    "pipeline": {
+     "contact_matching": "sticky"
+    },
+    "options": {
+     "rigid_contact_history": true,
+     "rigid_body_contact_buffer_size": 256
+    }
+   }
+  }
+ },
+ "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU",
+ "seed": 0,
+ "density": 1000.0,
+ "seconds": 2.0,
+ "newton": "1.9.0",
+ "warp": "1.20.1",
+ "torch": null
+}

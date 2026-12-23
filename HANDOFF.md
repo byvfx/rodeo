@@ -4,9 +4,12 @@
 
 **Owner:** Brandon Young (@byvfx)
 **Plan board:** https://claude.ai/code/artifact/8e7d9ceb-096f-415f-8ae0-a84d3b1bfc44
-**Status:** planning done; nothing built yet. Start at Phase 0.
+**Status (2026-12-20):** Phases 0 to 3 closed, Phase 4 in progress. Phase 2 ended in the hybrid, not the network alone
+(§7). Owner decision, 2026-12-20: once Newton was tuned the hybrid no longer paid, so RODEO is presented as a classical solver and
+the network is written up as a negative result; Newton stays the node's default, with conjugate gradients offered for large scenes. This file is the plan as written on 2026-12-10, with dated owner decisions added; where things stand is in
+`README.md`, what was measured in `EXPERIMENTS.md`.
 
-> **Kickoff prompt to paste into Claude Code:**
+> **Kickoff prompt (used on 2026-12-10, kept for the record):**
 > Read `HANDOFF.md` end to end before doing anything. Then set up the repo layout in §6 and complete Phase 0 (§7). Follow the working rules in §9. Stop at the end of Phase 0 and report the results table. Don't start Phase 1 until I say go.
 
 ---
@@ -138,6 +141,9 @@ Two variants. Build them in this order.
 
 ## 4. Environment and constraints
 
+> Update: the laptop has an RTX 4000 Ada, 12 GB. A second computer (RTX 4070 Ti SUPER, 16 GB) runs the long jobs since
+> 2026-12-17. The solver stays in WSL for Houdini too (owner decision, 2026-12-14).
+
 - **GPU: laptop RTX A4000, 8 GB.** NeDO's training reportedly uses ~9–10 GB, so expect to cut batch and pool size: start at batch 4 and pool 6, and use bf16 for the network if needed. Inference fits easily.
 - **OS:** the laptop is very likely Windows. NeDO is tested on Linux/CUDA 12, so **do research work in WSL2 (Ubuntu)**. For the Houdini SOP later (Phase 4), Warp has native Windows wheels and will run inside Houdini's Python on Windows.
 - **Stack:** Python, NVIDIA Warp (kernels, collision), PyTorch (network). Get versions from NeDO's `environment.yml` and match them.
@@ -162,6 +168,8 @@ Always log `dt`, iterations per step, body count, triangle count and GPU model a
 ---
 
 ## 6. Repo layout to create
+
+*(The plan. The layout as built is in `README.md`.)*
 
 ```
 rodeo/                      # checkout folder (was rbd-nedo/)
@@ -319,6 +327,12 @@ Bullet source tree (`src/BulletDynamics/ConstraintSolver`).
 
 **Exit:** one production-style destruction shot.
 
+**Owner decision, 2026-12-14:** the solver is not run in Houdini's own Python. It stays in WSL (here or on another
+computer over SSH) and a Houdini asset talks to it through scene and rollout files.
+
+**State, 2026-12-20:** built: the bridge and the `RODEO Solver` asset (glue only), the A/B against Bullet on the glued wall
+and on three hard contact scenes. Open: the other constraint types in the bridge, the production shot.
+
 *(Phase 5, the Rust port, is out of scope here.)*
 
 ---
@@ -354,11 +368,15 @@ Bullet source tree (`src/BulletDynamics/ConstraintSolver`).
 | Body representation | ABD, 12 DOF (alternatives rejected: 6-DOF quaternion rigid, stiff tets) |
 | First consumer | Houdini SOP; in-engine later |
 | Language | Python + Warp first; Rust after the method works |
-| Training GPU | Laptop RTX A4000 (8 GB) |
+| Training GPU | Laptop RTX 4000 Ada (12 GB); planned for an A4000 (8 GB) |
+| Learned solver (2026-12-12) | Hybrid: 20 network iterations, then a classical finisher. Network alone: no-go |
+| Houdini (2026-12-14) | Solver stays in WSL; an asset exchanges files with it |
 | Fracture | Pre-fractured Voronoi + breakable glue energies (no runtime remeshing) |
 | Contact | Reuse NeDO's vertex contact + DAT, projected to bodies; body-level truncation |
 
 ## 11. Unknowns to verify early (don't assume)
+
+*(All four were answered in Phases 0 to 2: see `EXPERIMENTS.md`, 2026-12-10 and 2026-12-11.)*
 
 - Whether `SolverNeDO` has landed in NVIDIA Newton, and whether Newton already has a usable ABD or AVBD rigid solver to serve as a baseline or host.
 - Exactly how NeDO's configs define volumetric bodies, colliders and materials. Read the code (Phase 0.2).

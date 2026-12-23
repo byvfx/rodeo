@@ -24,6 +24,7 @@ class SolveLog:
     alpha_mean: list[float] = field(default_factory=list)
     line_search: list[float] = field(default_factory=list)   # accepted global step scale
     status: str = "max_iters"
+    retries: int = 0                                         # times the step was solved again from its start
 
     def record(self, residual, t0, alpha=None, s=1.0):
         self.residual.append(float(residual))
@@ -82,11 +83,12 @@ def inertial_start(problem: AbdProblem, q, *, passes: int = 8):
 
 @torch.no_grad()
 def globalized_update(problem: AbdProblem, q, g, d, *, armijo=1e-4, max_backtracks=12, line_search=True,
-                      groups=None):
+                      groups=None, strict=True):
     """q ← q + s · (α_b d_b): body-level DAT truncation, then backtracking on the merit.
 
-    Accepts the largest s = 2^-j with Armijo decrease of `problem.value` or, failing that, sufficient
-    decrease of the residual norm. Returns (q_new, g_new, alpha, s, ok).
+    Accepts the largest s = 2^-j with Armijo decrease of `problem.value` or, where the energy is flat (or is not
+    an energy), sufficient decrease of the residual norm; `strict=False` lets the residual decide everywhere, as
+    before 2026-12-20. Returns (q_new, g_new, alpha, s, ok).
 
     Cutting coupled bodies back by different fractions can turn a descent direction into an ascent one
     (seen at hard impacts: g·d < 0 but g·(α∘d) > 0, and then no s is accepted). With `groups` (a label per
@@ -97,36 +99,45 @@ def globalized_update(problem: AbdProblem, q, g, d, *, armijo=1e-4, max_backtrac
     res = problem.truncate(q, d)
     step = res.q - q
     if line_search and groups is not None:
-        out = _backtrack(problem, q, g, res, step, armijo, max_backtracks)
+        out = _backtrack(problem, q, g, res, step, armijo, max_backtracks, strict)
         if out is not None:
             return out
         low = torch.ones(int(groups.max()) + 1, dtype=res.alpha.dtype, device=q.device)
         low.scatter_reduce_(0, groups, res.alpha, reduce="amin", include_self=True)
         alpha = low[groups]
         res = type(res)(q + alpha[:, None, None] * d, alpha, res.needs_refresh)
-        out = _backtrack(problem, q, g, res, res.q - q, armijo, max_backtracks)
+        out = _backtrack(problem, q, g, res, res.q - q, armijo, max_backtracks, strict)
         return out if out is not None else (q, g, res.alpha, 0.0, False)
     if not line_search:
         q_new = res.q
         problem.refresh(q_new) if res.needs_refresh else None
         return q_new, problem.gradient(q_new), res.alpha, 1.0, True
-    out = _backtrack(problem, q, g, res, step, armijo, max_backtracks)
+    out = _backtrack(problem, q, g, res, step, armijo, max_backtracks, strict)
     return out if out is not None else (q, g, res.alpha, 0.0, False)
 
 
-def _backtrack(problem, q, g, res, step, armijo, max_backtracks):
+FLAT = 1.0e-9      # energy changes below this fraction of the energy do not tell a good step from a bad one
+
+
+def _backtrack(problem, q, g, res, step, armijo, max_backtracks, strict=True):
+    if not bool(step.any()):
+        return None                     # nothing may move: no progress, whatever the merit says
+    strict = strict and getattr(problem, "conservative", True)
     slope = float((g * step).sum())
     e0 = problem.value(q)
     r0 = problem.residual(g)
     s = 1.0
     for _ in range(max_backtracks):
         qt = q + s * step
-        accept = problem.value(qt) <= e0 + armijo * s * min(slope, 0.0)
+        e = problem.value(qt)
+        accept = e <= e0 + armijo * s * min(slope, 0.0)
         gt = None
-        if not accept:
+        if not accept and (not strict or e <= e0 + FLAT * max(abs(e0), 1.0)):
             # Second merit: sufficient decrease of the residual. Near convergence the energy change of a
-            # step (~1e-8) is below the kinks of the contact energy, and with friction the field is not
-            # exactly a gradient, so the energy test alone rejects good Newton steps.
+            # step (~1e-8) is below the kinks of the contact energy, and NeDO's own friction is not a
+            # gradient, so the energy test alone rejects good Newton steps. Only there: a step that raises
+            # the energy can lower the residual too, and taking such steps let Newton wander for hundreds
+            # of iterations (sliding contacts, EXPERIMENTS.md 2026-12-20).
             gt = problem.gradient(qt)
             accept = problem.residual(gt) <= (1.0 - 0.1 * s) * r0
         if accept:
@@ -139,10 +150,13 @@ def _backtrack(problem, q, g, res, step, armijo, max_backtracks):
 
 
 def set_deterministic(on: bool = True) -> None:
-    """Make repeated runs bit-identical on one machine (off by default: about 30 % slower on the breaking wall).
+    """Make repeated runs bit-identical on one machine (off by default: 40 to 55 % slower on the breaking wall,
+    about 10 % on the Houdini wall; EXPERIMENTS.md 2026-12-18).
 
     Sums over repeated indices (`index_add_`: glue, joints, contact forces per body) are added in no fixed order
     on CUDA, so two runs differ in the last digit; a breaking scene amplifies that into a different collapse.
+    Newton runs were also bit-identical between two different GPUs; the network's `nn.Linear` was not
+    (cuBLAS rounds the biased product differently per GPU), so hybrid and network runs match only on one GPU.
     Call before the first CUDA operation: cuBLAS reads `CUBLAS_WORKSPACE_CONFIG` when it starts.
     """
     import os

@@ -144,3 +144,40 @@ def test_inertial_start_is_dropped_when_it_raises_the_energy():
     q, used = inertial_start(problem, q0)
     assert used == 0 and q is q0
     assert torch.equal(problem.refreshed[-1], q0)                    # contacts are detected again at the start
+
+
+class Hill(Quadratic):
+    """E = −½ x² + ¼ x⁴ per body: the Newton step near 0 goes uphill to the maximum, where the residual is 0."""
+    conservative = True
+
+    def __init__(self):
+        self.alpha = torch.ones(3, dtype=torch.float64)
+
+    def value(self, q):
+        x = self._x(q)
+        return float((-0.5 * x ** 2 + 0.25 * x ** 4).sum())
+
+    def gradient(self, q):
+        g = torch.zeros_like(q)
+        g[:, 0, 0] = self._x(q) ** 3 - self._x(q)
+        return g
+
+
+def test_a_step_that_lowers_the_residual_but_raises_the_energy_is_rejected():
+    problem = Hill()
+    q = torch.zeros(3, 4, 3, dtype=torch.float64)
+    q[:, 0, 0] = 0.3
+    g = problem.gradient(q)
+    uphill = -0.9 * q
+    assert problem.residual(problem.gradient(q + uphill)) < 0.2 * problem.residual(g)
+    assert problem.value(q + uphill) > problem.value(q)
+    assert not globalized_update(problem, q, g, uphill)[4]
+    problem.conservative = False                    # no energy to go by: the residual decides
+    assert globalized_update(problem, q, g, uphill)[4]
+
+
+def test_a_step_truncated_to_nothing_is_no_progress():
+    problem = Quadratic([0.0, 0.0, 0.0])
+    q = torch.zeros(3, 4, 3, dtype=torch.float64)
+    g, d = _newton(problem, q)
+    assert not globalized_update(problem, q, g, d, groups=coupled_groups(3, torch.tensor([[0, 1]])))[4]

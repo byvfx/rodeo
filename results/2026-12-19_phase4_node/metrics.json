@@ -1,0 +1,45 @@
+{
+ "houdini": "21.0.792",
+ "ok": true,
+ "checks": {
+  "unsolved: rest pose and a warning": true,
+  "no host is an error": true,
+  "solve and play back": true,
+  "solve again to the same file": true,
+  "the second solve differs": true,
+  "parameters reach the solver": true,
+  "other constraints are reported": true,
+  "cancel keeps the frames done": true,
+  "cancel leaves no solver running": true
+ },
+ "solves": {
+  "solve and play back": {
+   "status": "complete",
+   "pieces": 41,
+   "constraints": 122,
+   "constraints_ignored": {},
+   "broken": 59,
+   "steps": 30,
+   "ms_per_step_mean": 5103.025588069188,
+   "iterations_mean": 32.333333333333336,
+   "penetration_mm_max": 0.0,
+   "gpu": "NVIDIA GeForce RTX 4070 Ti SUPER",
+   "solver": "newton"
+  },
+  "solve again to the same file": {
+   "status": "complete",
+   "pieces": 41,
+   "constraints": 112,
+   "constraints_ignored": {
+    "Hard": 10
+   },
+   "broken": 12,
+   "steps": 30,
+   "ms_per_step_mean": 1377.6308809348848,
+   "iterations_mean": 10.066666666666666,
+   "penetration_mm_max": 0.0,
+   "gpu": "NVIDIA GeForce RTX 4070 Ti SUPER",
+   "solver": "newton"
+  }
+ }
+}

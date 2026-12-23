@@ -58,3 +58,27 @@ class Switches:
                 count += int(go.sum())
         self._arm()
         return count
+
+
+@dataclass
+class Release:
+    """At `at` [s], constraints `rows` of `target` are switched off, once: broken by time rather than by their strength,
+    so that their successors take over (`Switches.apply`, called after it). The crunch belts' wound ledgers stay glued
+    until they are to bend: no strength holds a ledger up under gravity and gives to the field, whose pull bends it only
+    about twice as hard (EXPERIMENTS.md, 2026-12-22)."""
+    target: object
+    rows: torch.Tensor
+    at: float
+    h: float
+    step: int = 0
+    done: bool = False
+
+    def apply(self) -> int:
+        """Call once per time step, before `Switches.apply`. Returns how many it switched off."""
+        self.step += 1
+        if self.done or self.step * self.h < self.at - 1e-9:
+            return 0
+        on = self.target.active[self.rows]
+        self.target.active[self.rows] = False
+        self.done = True
+        return int(on.sum())

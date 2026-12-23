@@ -1,6 +1,7 @@
 # Review guidance for this repository
 
-RODEO is research code towards a learned rigid-body and fracture solver. `HANDOFF.md` is the spec,
+RODEO is research code for a classical rigid-body and fracture solver built on NeDO's contact model (the learned
+optimizer the spec set out to build is written up as a negative result). `HANDOFF.md` is the spec,
 `EXPERIMENTS.md` the append-only lab log, `CLAUDE.md` the short working rules. When reviewing a pull request,
 check these first:
 
@@ -10,6 +11,9 @@ check these first:
   wrong one gets a dated correction entry.
 - A new or changed energy needs a finite-difference gradient check in `tests/` before anything builds on it.
 - Seeds are fixed and come from the config. Results record GPU, dt, iterations, body and triangle counts.
+- The README and the README of the folder a change touches describe the code as it is after the change.
+- A before/after claim compares the same scene, settings and machine, with several seeds where a scene is chaotic (the
+  breaking wall is). "Converged" needs the residual or `steps_not_converged`, not only a run that completed.
 - Numbers quoted in `README.md` or `EXPERIMENTS.md` should match the `metrics.json` and `summary.md` files in
   the same pull request. Flag any that do not.
 - Per-vertex and per-body work runs in Warp kernels; PyTorch is for the network. Body math in batched float64

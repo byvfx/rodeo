@@ -32,10 +32,14 @@ from datetime import date
 from pathlib import Path
 
 import numpy as np
-import torch
 import trimesh
 import yaml
 from scipy.spatial.transform import Rotation
+
+try:
+    import torch
+except ImportError:                     # the Newton 1.9 env (tools/wsl/setup_newton19.sh) has no torch: AVBD only
+    torch = None
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
@@ -43,7 +47,10 @@ sys.path.insert(0, str(REPO))
 import newton  # noqa: E402
 import warp as wp  # noqa: E402
 from newton.solvers import SolverVBD  # noqa: E402
-from newton_neural.nedo import NeDORigid, SolverNeDO  # noqa: E402
+try:
+    from newton_neural.nedo import NeDORigid, SolverNeDO  # noqa: E402
+except ImportError:                     # not in the Newton 1.9 env: kind "nedo" is unavailable there
+    NeDORigid = SolverNeDO = None
 
 from rodeo import metrics as M  # noqa: E402
 from rodeo.scenes import pile, stack, wall  # noqa: E402
@@ -156,7 +163,7 @@ def world_points(p, A, geo):
 
 
 # ------------------------------------------------------------------------------------------------ solvers
-class ProbeNeDO(SolverNeDO):
+class ProbeNeDO(SolverNeDO or object):
     """SolverNeDO that records the squared norms of force and torque (minus the gradient of the step objective) at
     every iterate and at the final iterate."""
 
@@ -180,6 +187,23 @@ class ProbeNeDO(SolverNeDO):
         super()._finalize_rigid_bodies(state_in, state_out, dt)
 
 
+def gpu_name() -> str:
+    return torch.cuda.get_device_name(0) if torch is not None else wp.get_device("cuda:0").name
+
+
+def seed_all(seed: int):
+    if torch is not None:
+        torch.manual_seed(seed)
+    np.random.seed(seed)
+
+
+def versions() -> dict:
+    out = {"newton": newton.__version__, "warp": wp.__version__, "torch": getattr(torch, "__version__", None)}
+    if NeDORigid is not None:
+        out["newton_neural_commit"] = "64911417bcb9b3fcd5105087c52ba47da4ac3733"
+    return out
+
+
 def make_solver(spec: dict, model, iterations: int, *, probe: bool, **extra):
     pipeline = newton.CollisionPipeline(model, **spec.get("pipeline", {}))
     extra = {**spec.get("options", {}), **extra}
@@ -187,6 +211,8 @@ def make_solver(spec: dict, model, iterations: int, *, probe: bool, **extra):
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", DeprecationWarning)
         if kind == "nedo":
+            if NeDORigid is None:
+                raise RuntimeError("solver kind nedo needs the newton-neural env (tools/wsl/setup_newton_neural.sh)")
             opt = NeDORigid(scale_by=spec.get("scale_by"))
             if spec.get("precision"):
                 extra = {**extra, "precision": spec["precision"]}
@@ -384,9 +410,8 @@ def main():
     solvers = args.solvers.split(",") if args.solvers else list(cfg["solvers"])
     iters = [int(i) for i in args.iterations.split(",")] if args.iterations else list(cfg["iterations"])
     videos = set(filter(None, args.videos.split(",")))
-    torch.manual_seed(cfg["seed"])
-    np.random.seed(cfg["seed"])
-    gpu = torch.cuda.get_device_name(0)
+    seed_all(cfg["seed"])
+    gpu = gpu_name()
 
     for scene in scenes:
         spec = dict(cfg["scenes"][scene])
@@ -405,8 +430,7 @@ def main():
         record.update({"scene": scene, "bodies": int(model.body_count), "vertices": len(geo["rest_points"]),
                        "triangles": len(geo["faces"]), "dt": dt, "steps": steps, "gpu": gpu, "shape": cfg["shape"],
                        "seed": cfg["seed"], "newton_up": cfg.get("newton_up", "y"), "total_mass_kg": float(model.body_mass.numpy().sum()),
-                       "newton": newton.__version__, "warp": wp.__version__, "torch": torch.__version__,
-                       "newton_neural_commit": "64911417bcb9b3fcd5105087c52ba47da4ac3733"})
+                       **versions()})
         record.setdefault("rollouts", {})
         print(f"=== {scene}: {model.body_count} bodies, {len(geo['faces'])} tris, dt 1/{fps}, {steps} steps", flush=True)
         for name in solvers:

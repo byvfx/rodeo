@@ -1,0 +1,27 @@
+# Phase 4: the glued wall of 2026-12-14 in RODEO and in Houdini's Bullet solver, same pieces, ball and glue network
+# (experiments/phase4_bullet_ab.py). Glue strength means different things in the two (ours: force per area; Bullet:
+# an impulse per bond), so each solver is swept over its own strength and they are compared at about the same number
+# of bonds broken by the hit. The wall is not pinned: hit, it topples and breaks again on landing.
+scene: results/2026-12-14_phase4_bridge/wall/scene.npz     # 40 pieces + ball at 6 m/s, 122 glue, 24 fps (not in git)
+frames: 48
+hit_frame: 6             # 0.25 s: after the hit, before anything lands
+rodeo:
+  config: configs/phase4_houdini.yaml
+  strength: [5.0e+3, 2.0e+4, 4.0e+4, 8.0e+4, 1.6e+5, 3.2e+5]      # Pa
+  jobs: 3                # runs side by side: their ms/step are not timings (those: EXPERIMENTS.md 2026-12-18)
+bullet:
+  strength: [1, 3, 10, 20, 30, 50, 70, 100, 200, 300, 1000, 10000]
+  half_life: 0.1         # the next three: defaults of Houdini's RBD Constraint Properties
+  propagation_rate: 1.0
+  parms:                 # RBD Bullet Solver parameters changed to match our scene; the rest stay at their defaults
+    useground: "1"
+    gravityy: -9.81
+    friction: 0.7745966692        # Bullet multiplies the two surfaces' values: 0.6, as ours
+    ground_friction: 0.7745966692
+    bounce: 0.0                   # ours has none
+    ground_bounce: 0.0
+    usecollisions: 0
+    constraint_keepbroken: 1      # to count them
+  setups:
+    default: {}          # 1 global substep, 10 Bullet substeps, 10 constraint iterations, 20 mm collision padding
+    fine: {substep: 5, numiteration: 50, margin: 0.0025}

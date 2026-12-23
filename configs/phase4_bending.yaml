@@ -1,0 +1,35 @@
+# Phase 4, bending metal: the bridge defaults (configs/phase4_houdini.yaml) with the settings of the user's
+# RBD_19_5_bending_Metal.hip: a steel tube in 50 glued pieces dropped 3.6 m onto a beam (experiments/phase4_bending_hip.py).
+name: phase4_bending
+seed: 0
+fps: 120                 # solver steps per second; the scene's frame rate must divide it (24 → 5 substeps)
+frames: 72               # 3 s: the fall (about 0.9 s), the hit and the settling
+gravity: 9.81
+kappa: 1.0e8             # orthogonality stiffness [Pa]
+contact:                 # as in Phase 3 (configs/phase3_glue.yaml)
+  radius: 0.002
+  stiffness: 1.0e6
+  friction: 0.45         # the hip's RBD Configure
+  query_radius: 0.01
+  dat_gamma: 0.85
+  ee_mollifier: 1.0e-3
+contact_ceiling: 150.0   # landing at 8.4 m/s needs about v / (g dt) = 100 times the weight from one point; stiffness is raised until one contact point can carry this many times the weight of all moving
+                         # pieces (a point's largest force is stiffness · radius); null: use `stiffness` as it is
+lagged_friction: true
+ground: 0.0              # height of the ground plane; null: none
+inset: 0.0025            # every piece is shrunk by this for the simulation: fractured pieces touch, contact needs a gap
+glued_contact: false     # glued pieces are not checked against each other while glue that breaks before it closes the gap holds
+                         # them (AbdParams.glued_gap = 2 × inset − radius); true or absent: every pair, as before 2026-12-21
+max_edge: 0.04          # surfaces of moving pieces are subdivided to this edge length for contact; null: as they come
+glue:
+  stiffness_per_area: 2.0e8      # N/m³
+  strength_per_area: 2.0e4       # Pa, times the constraint's `strength` attribute; .inf: never breaks
+houdini_glue: true       # true: glue breaks as Houdini's does, by the impulse of hits, at the constraint's own `strength`,
+                         # `impulse_halflife` and `propagate_rate` (rodeo.io.scene.glue_columns); Soft constraints and glue that
+                         # turns into Soft are read either way
+solver: newton
+solvers:
+  newton: {kind: newton, max_iters: 300, rel_tol: 1.0e-6}
+  cg:     {kind: block, inner: cg, cg_iters: 100, cg_tol: 1.0e-2, max_iters: 300, rel_tol: 1.0e-6, secant_friction: auto}   # no dense matrix
+  hybrid: {kind: hybrid, weights: results/2026-12-13_phase3_body_gnn/glue5/weights.pt, scale_by: island,
+           network_iters: 20, inner: cg, cg_iters: 30, cg_tol: 1.0e-2, max_iters: 10, rel_tol: 1.0e-6}

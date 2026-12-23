@@ -1,0 +1,144 @@
+# Phase 4: the villain shot, crumpled (the user, 2026-12-22, with a sketch: the diagonals kink, the middle is pushed in
+# from both ends, the lower deck bulges, the ends curl; "we will need more tube segments for them to properly bend,
+# weaken planks and fracture them"). From configs/phase4_scaffolding_villain.yaml: tubes cut about twice as fine and
+# transoms cut too; planks cut across into pieces whose glue breaks for good (`bend.fracture`), their joints to the
+# frame weak (`weak_joints`: RODEO factor, Bullet impulse, so in Bullet they tear off where they hit); `release` as a
+# list: the tubes' inner joints turn Soft at 0.45 s, half the planks snap at 2.1 s and the rest at 2.45 s (in the
+# clench); the clench wrings it about its length (twist_axis x), so the ends turn opposite ways.
+# Tuned in Bullet (results/2026-12-22_phase4_scaffolding_villain_crumple/variants): tube joints 35 Hz (10 Hz, twice the
+# joints, wobbled like noodles at the first shudder); plank glue 200 N·s inside, 80 N·s to the frame, so only the timed
+# release snaps them (at 15-60 N·s they broke at the shudders and the strain); the clench gentler than the first
+# villain shot's (width to 80% then 70%, twist 4 then 6°/m), since no whole decks brace it now.
+name: phase4_scaffolding_villain_crumple
+seed: 0
+fps: 120
+frames: 156
+gravity: 9.81
+kappa: 1.0e8
+contact: {radius: 0.002, stiffness: 1.0e6, friction: 0.5}
+contact_ceiling: 100.0
+lagged_friction: true
+ground: 0.0
+inset: 0.0025
+glued_contact: false
+max_edge: 0.4
+glue: {stiffness_per_area: 2.0e8, strength_per_area: 1.5e5}
+release:
+- {at: 0.45, pieces: '(Standard|LedgerBase|Ledger|TransomBase|Transom|Diag(Front|End)_L\d)(_\d+)?_s\d+', within: _s\d+}
+- {at: 2.1, pieces: '(Plank|BracketPlank[LR])(_\d*[02468])?_s\d+', within: _s\d+}
+- {at: 2.45, pieces: '(Plank|BracketPlank[LR])_\d*[13579]_s\d+', within: _s\d+}
+houdini_glue: false
+solver: cg
+solvers:
+  newton: {kind: newton, max_iters: 300, rel_tol: 1.0e-06}
+  cg: {kind: block, inner: cg, cg_iters: 100, cg_tol: 0.01, max_iters: 300, rel_tol: 1.0e-06, secant_friction: auto}
+scaffolding:
+  asset: assets/scaffolding/scaffolding.obj
+  masses: {Standard: 10.0, BaseJack: 4.0, Ledger: 10.0, LedgerBase: 10.0, Transom: 5.0, TransomBase: 5.0, Plank: 18.0, DiagFront: 12.0,
+    DiagEnd: 8.0, Bracket: 8.0, BracketPlankL: 9.0, BracketPlankR: 9.0, Stair: 40.0}
+  shorten_diagonals: 0.04
+  joint_reach: 0.02
+  camera:
+  - [17.0, 9.0, 17.0]
+  - [3.9, 2.0, -0.5]
+  - [0, 1, 0]
+  stills: [0, 14, 24, 36, 50, 58, 65, 82, 92, 110, 156]
+  shots:
+    villain:
+      field:
+        seed: 0
+        keys:
+        - target: scale
+          centre: &id001 [3.85, 0.0, -0.55]
+          drag: 2.0
+          start: 0.5
+          scale: 0.97
+          ramp: 0.06
+          omega: 8.0
+          max_accel: 25.0
+        - target: scale
+          centre: *id001
+          drag: 2.0
+          start: 0.62
+          scale: 1.0
+          ramp: 0.1
+          omega: 6.0
+          max_accel: 15.0
+        - target: scale
+          centre: *id001
+          drag: 2.0
+          start: 0.85
+          scale: 0.96
+          ramp: 0.06
+          omega: 8.0
+          max_accel: 25.0
+        - target: scale
+          centre: *id001
+          drag: 2.0
+          start: 0.98
+          scale: 1.0
+          ramp: 0.1
+          omega: 6.0
+          max_accel: 15.0
+        - target: scale
+          centre: *id001
+          drag: 2.0
+          start: 1.3
+          scale: [1.05, 1.04, 1.06]
+          ramp: 0.5
+          omega: 2.5
+          max_accel: 6.0
+        - target: scale
+          centre: *id001
+          drag: 3.0
+          start: 2.0
+          scale: [0.8, 0.9, 0.7]
+          twist: 4.0
+          ramp: 0.15
+          omega: 6.0
+          max_accel: 45.0
+          twist_axis: [1, 0, 0]
+        - target: scale
+          centre: *id001
+          drag: 3.0
+          start: 2.7
+          scale: [0.7, 0.85, 0.6]
+          twist: 6.0
+          ramp: 0.4
+          omega: 5.0
+          max_accel: 30.0
+          twist_axis: [1, 0, 0]
+        - target: scale
+          centre: [3.85, 0.0, 0.09]
+          drag: 2.0
+          start: 3.4
+          scale: [0.7, 0.85, 0.6]
+          twist: 6.0
+          turn: 25.0
+          turn_axis: [1, 0, 0]
+          ramp: 0.3
+          omega: 4.0
+          max_accel: 25.0
+          twist_axis: [1, 0, 0]
+        - {start: 3.8, target: 'off'}
+      bullet: {glue_strength: 1000.0}
+  bend:
+    segments: {Standard: 6, Ledger: 6, LedgerBase: 6, Transom: 3, TransomBase: 3, DiagFront: 8, DiagEnd: 6}
+    strength: 1.0
+    bullet_glue_strength: 90.0
+    soft: {stiffness: 30.0, dampingratio: 1.0, enableangular: 1, angularstiffness: 35.0, angulardampingratio: 1.0, enableplasticity: 0,
+      enableangularplasticity: 1, angularplasticthreshold: 2.0, angularplasticrate: 20.0, angularplastichardening: 1.0}
+    fracture:
+      segments: {Plank: 4, BracketPlankL: 2, BracketPlankR: 2}
+      strength: 0.3
+      bullet_glue_strength: 200.0
+  joint_strength: {BaseJack: 8.0, Bracket: 8.0}
+  bullet:
+    glue_strength: 1000.0
+    glue_halflife: 0.1
+    glue_propagation: 1.0
+    attribs: {bullet_georep: convexhull, bullet_groupconnected: 1}
+    parms: {substep: 10, numiteration: 100, margin: 0.002, friction: 0.5, ground_friction: 0.5, bounce: 0.0, ground_bounce: 0.0}
+  weak_joints:
+    Plank: {strength: 0.3, bullet: 80.0}
+    BracketPlank: {strength: 0.3, bullet: 80.0}

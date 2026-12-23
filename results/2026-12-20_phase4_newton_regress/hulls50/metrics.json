@@ -1,0 +1,71 @@
+{
+ "scene": "hulls50",
+ "bodies": 50,
+ "vertices": 1345,
+ "triangles": 2490,
+ "dt": 0.008333333333333333,
+ "steps": 240,
+ "gpu": "NVIDIA GeForce RTX 4070 Ti SUPER",
+ "contact": {
+  "radius": 0.002,
+  "stiffness": "1.0e6",
+  "friction": 0.6,
+  "query_radius": 0.01,
+  "dat_gamma": 0.85,
+  "ee_mollifier": 0.001
+ },
+ "kappa": 100000000.0,
+ "seed": 0,
+ "deterministic": false,
+ "rollouts": {
+  "before": {
+   "status": "complete",
+   "steps_done": 240,
+   "ms_per_step_mean": 491.50757865099877,
+   "ms_per_step_median": 331.5538349997951,
+   "iterations_mean": 16.570833333333333,
+   "iterations_max": 300,
+   "steps_not_converged": 1,
+   "residual_rel_median": 1.2809703076245595e-07,
+   "residual_rel_max": 1.8800185331159078,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 1.8564130555609273,
+   "orth_max": 0.00012078842177314454,
+   "orth_final": 8.678051028386532e-07,
+   "creep_speed_max_last_0.5s": 0.0018297669236626765,
+   "effective_fps": 1.0172783121113,
+   "wall_seconds": 118.55566520499997,
+   "settings": {
+    "kind": "newton",
+    "max_iters": 300,
+    "rel_tol": 1e-06,
+    "secant_friction": false,
+    "strict": false
+   }
+  },
+  "after": {
+   "status": "complete",
+   "steps_done": 240,
+   "ms_per_step_mean": 705.5212703879079,
+   "ms_per_step_median": 463.748685491737,
+   "iterations_mean": 27.608333333333334,
+   "iterations_max": 204,
+   "steps_not_converged": 0,
+   "residual_rel_median": 7.332976658416447e-07,
+   "residual_rel_max": 1.1473807465387753e-05,
+   "penetration_mm_max": 0.0,
+   "min_y_mm": 1.8564129743164581,
+   "orth_max": 2.3555707633349748e-05,
+   "orth_final": 8.677621932026322e-07,
+   "creep_speed_max_last_0.5s": 0.0018297507931241696,
+   "effective_fps": 0.7086958550875316,
+   "wall_seconds": 169.93767511399346,
+   "settings": {
+    "kind": "newton",
+    "max_iters": 300,
+    "rel_tol": 1e-06
+   }
+  }
+ },
+ "traces": {}
+}
