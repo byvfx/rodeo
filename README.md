@@ -2,6 +2,8 @@
 
 **R**igid-body **O**ptimizer for **D**estruction, **E**xtending Ne**DO**.
 
+**[Watch the shots, benchmarks and the lab log on the docs site →](https://byvfx.github.io/rodeo/)**
+
 *Extending* here means NeDO's contact model: its collision detection, friction and intersection-free truncation, carried
 over from cloth vertices to rigid bodies. NeDO's learned optimizer was tried on rigid bodies as well and did not carry over.
 

@@ -163,7 +163,8 @@ def build(out: Path, media: bool) -> None:
     cards = "".join(
         f'<article class="card">{video(s["video"][8:], 0)}<h3>{s["title"]}</h3><p>{s["text"]}</p>{res_link(s["result"])}</article>'
         for s in feat["shots"][:6])
-    intro = md(re.sub(r"^\*\*R\*\*.*\n", "", readme["_intro"].strip(), count=1))
+    intro = md("\n".join(l for l in readme["_intro"].strip().splitlines()
+                         if not l.startswith("**R**") and "byvfx.github.io/rodeo" not in l))  # no tagline, no link to itself
     write("index.html", "Rigid-body destruction on affine bodies", f"""
 <section class="hero">
   <div class="hero-text"><p class="eyebrow">Rigid-body Optimizer for Destruction, Extending NeDO</p>
