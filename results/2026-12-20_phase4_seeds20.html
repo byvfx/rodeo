@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026-12-20_phase4_seeds20 · RODEO</title><link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>▲</text></svg>">
+</head><body>
+<header class="top"><a class="brand" href="../index.html"><span class="mark">▲</span> RODEO</a>
+<button class="menu" aria-label="Menu" onclick="document.body.classList.toggle('nav-open')">☰</button>
+<nav><a href="../index.html">Home</a><a href="../shots.html">Shots</a><a href="../benchmarks.html">Benchmarks</a><a href="../network.html">The network</a><a href="../log.html">Lab log</a><a href="../results/index.html" class=on>All results</a><a href="../reproduce.html">Reproduce</a><a href="https://github.com/byvfx/rodeo" class="gh">GitHub ↗</a></nav></header>
+<main class=""><p class="meta"><a href="index.html">All results</a> · 2026-12-20 · <a href="https://github.com/byvfx/rodeo/blob/main/results/2026-12-20_phase4_seeds20">on GitHub</a></p><h1>Phase4 seeds20</h1><p class="meta mono">results/2026-12-20_phase4_seeds20/</p><div class="mentions"><b>In the lab log:</b><a href="../log.html#2026-12-20-phase-4-20-seeds-and-the-hybrid-against-the-corrected-newton-at-50-pi">2026-12-20 · 20 seeds and the hybrid against the corrected Newton: at 50 pieces the hybrid no longer pays</a></div><section class="prose"><h2>Seeds and run-to-run variation</h2>
+<p>mean ± standard deviation (smallest to largest). Seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]; 1 runs of seed 0. GPU: NVIDIA GeForce RTX 4070 Ti SUPER. --deterministic: ['False'].</p>
+<h4>wall_break</h4>
+<p>wall_break / newton (configs/phase3_glue.yaml): 61 bodies, 31050 triangles, 225 constraints. 20 of 20 runs complete.</p>
+<table>
+<thead>
+<tr>
+<th>metric</th>
+<th>1 runs of seed 0</th>
+<th>20 seeds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ms/step</td>
+<td>658 ± 0 (658 to 658)</td>
+<td>577 ± 43 (503 to 658)</td>
+</tr>
+<tr>
+<td>iterations</td>
+<td>19.3 ± 0.0 (19.3 to 19.3)</td>
+<td>17.7 ± 1.1 (15.9 to 20.3)</td>
+</tr>
+<tr>
+<td>residual (median)</td>
+<td>2.4e-06 ± 0.0e+00 (2.4e-06 to 2.4e-06)</td>
+<td>1.6e-06 ± 5.0e-07 (1.0e-06 to 2.8e-06)</td>
+</tr>
+<tr>
+<td>residual (max)</td>
+<td>2.8e+01 ± 0.0e+00 (2.8e+01 to 2.8e+01)</td>
+<td>8.5e+00 ± 1.6e+01 (1.9e-05 to 6.6e+01)</td>
+</tr>
+<tr>
+<td>penetration mm</td>
+<td>0.000 ± 0.000 (0.000 to 0.000)</td>
+<td>0.000 ± 0.000 (0.000 to 0.000)</td>
+</tr>
+<tr>
+<td>broken</td>
+<td>209 ± 0 (209 to 209)</td>
+<td>204 ± 9 (189 to 220)</td>
+</tr>
+<tr>
+<td>first break step</td>
+<td>5 ± 0 (5 to 5)</td>
+<td>5 ± 0 (4 to 5)</td>
+</tr>
+<tr>
+<td>creep mm/s</td>
+<td>1685.2 ± 0.0 (1685.2 to 1685.2)</td>
+<td>724.4 ± 309.4 (428.8 to 1685.2)</td>
+</tr>
+<tr>
+<td>### slab_break</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>slab_break / newton (configs/phase3_handoff.yaml): 43 bodies, 13440 triangles, 109 constraints. 20 of 20 runs complete.</p>
+<table>
+<thead>
+<tr>
+<th>metric</th>
+<th>1 runs of seed 0</th>
+<th>20 seeds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ms/step</td>
+<td>298 ± 0 (298 to 298)</td>
+<td>338 ± 36 (238 to 393)</td>
+</tr>
+<tr>
+<td>iterations</td>
+<td>8.8 ± 0.0 (8.8 to 8.8)</td>
+<td>9.7 ± 1.1 (6.6 to 11.6)</td>
+</tr>
+<tr>
+<td>residual (median)</td>
+<td>1.4e-07 ± 0.0e+00 (1.4e-07 to 1.4e-07)</td>
+<td>3.9e-07 ± 1.7e-07 (6.6e-08 to 6.6e-07)</td>
+</tr>
+<tr>
+<td>residual (max)</td>
+<td>2.5e+01 ± 0.0e+00 (2.5e+01 to 2.5e+01)</td>
+<td>4.3e+01 ± 2.5e+01 (9.8e+00 to 9.3e+01)</td>
+</tr>
+<tr>
+<td>penetration mm</td>
+<td>0.000 ± 0.000 (0.000 to 0.000)</td>
+<td>0.000 ± 0.000 (0.000 to 0.000)</td>
+</tr>
+<tr>
+<td>broken</td>
+<td>35 ± 0 (35 to 35)</td>
+<td>42 ± 12 (25 to 72)</td>
+</tr>
+<tr>
+<td>first break step</td>
+<td>6 ± 0 (6 to 6)</td>
+<td>6 ± 0 (6 to 6)</td>
+</tr>
+<tr>
+<td>creep mm/s</td>
+<td>32.8 ± 0.0 (32.8 to 32.8)</td>
+<td>19.7 ± 39.9 (3.0 to 188.2)</td>
+</tr>
+<tr>
+<td>### pile50_newton</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>pile50 / newton (configs/phase3_stacks.yaml): 50 bodies, 18874 triangles, 0 constraints. 20 of 20 runs complete.</p>
+<table>
+<thead>
+<tr>
+<th>metric</th>
+<th>1 runs of seed 0</th>
+<th>20 seeds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ms/step</td>
+<td>285 ± 0 (285 to 285)</td>
+<td>295 ± 20 (266 to 340)</td>
+</tr>
+<tr>
+<td>iterations</td>
+<td>11.6 ± 0.0 (11.6 to 11.6)</td>
+<td>12.0 ± 0.7 (10.9 to 13.8)</td>
+</tr>
+<tr>
+<td>residual (median)</td>
+<td>4.6e-07 ± 0.0e+00 (4.6e-07 to 4.6e-07)</td>
+<td>4.4e-07 ± 1.9e-07 (5.1e-08 to 7.3e-07)</td>
+</tr>
+<tr>
+<td>residual (max)</td>
+<td>1.8e-05 ± 0.0e+00 (1.8e-05 to 1.8e-05)</td>
+<td>2.0e-05 ± 3.3e-06 (1.6e-05 to 2.6e-05)</td>
+</tr>
+<tr>
+<td>penetration mm</td>
+<td>0.000 ± 0.000 (0.000 to 0.000)</td>
+<td>0.000 ± 0.000 (0.000 to 0.000)</td>
+</tr>
+<tr>
+<td>creep mm/s</td>
+<td>3.8 ± 0.0 (3.8 to 3.8)</td>
+<td>26.4 ± 39.4 (2.1 to 122.9)</td>
+</tr>
+<tr>
+<td>### pile50_hybrid</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>pile50 / g5_h10 (configs/phase3_stacks.yaml): 50 bodies, 18874 triangles, 0 constraints. 20 of 20 runs complete.</p>
+<table>
+<thead>
+<tr>
+<th>metric</th>
+<th>1 runs of seed 0</th>
+<th>20 seeds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ms/step</td>
+<td>446 ± 0 (446 to 446)</td>
+<td>441 ± 19 (409 to 481)</td>
+</tr>
+<tr>
+<td>iterations</td>
+<td>23.9 ± 0.0 (23.9 to 23.9)</td>
+<td>23.9 ± 0.3 (23.5 to 24.6)</td>
+</tr>
+<tr>
+<td>residual (median)</td>
+<td>1.6e-07 ± 0.0e+00 (1.6e-07 to 1.6e-07)</td>
+<td>1.6e-07 ± 3.9e-08 (7.3e-08 to 2.2e-07)</td>
+</tr>
+<tr>
+<td>residual (max)</td>
+<td>1.2e+01 ± 0.0e+00 (1.2e+01 to 1.2e+01)</td>
+<td>1.0e+01 ± 4.7e+00 (3.4e+00 to 1.9e+01)</td>
+</tr>
+<tr>
+<td>penetration mm</td>
+<td>0.000 ± 0.000 (0.000 to 0.000)</td>
+<td>0.000 ± 0.000 (0.000 to 0.000)</td>
+</tr>
+<tr>
+<td>creep mm/s</td>
+<td>94.9 ± 0.0 (94.9 to 94.9)</td>
+<td>82.9 ± 135.0 (2.3 to 588.2)</td>
+</tr>
+</tbody>
+</table></section></main>
+<footer><p>RODEO is MIT-licensed. It builds on <a href="https://zhoujingyu.com/nedo/">NeDO</a> (Apache 2.0), whose contact
+model it carries over to affine bodies. Every number on this site comes from an entry in the <a href="../log.html">lab log</a>
+with its configuration and results folder.</p></footer>
+<div id="lightbox" hidden><video controls playsinline></video><button aria-label="Close">×</button></div>
+<script src="../assets/site.js"></script></body></html>

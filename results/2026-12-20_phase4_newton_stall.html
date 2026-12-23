@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026-12-20_phase4_newton_stall · RODEO</title><link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>▲</text></svg>">
+</head><body>
+<header class="top"><a class="brand" href="../index.html"><span class="mark">▲</span> RODEO</a>
+<button class="menu" aria-label="Menu" onclick="document.body.classList.toggle('nav-open')">☰</button>
+<nav><a href="../index.html">Home</a><a href="../shots.html">Shots</a><a href="../benchmarks.html">Benchmarks</a><a href="../network.html">The network</a><a href="../log.html">Lab log</a><a href="../results/index.html" class=on>All results</a><a href="../reproduce.html">Reproduce</a><a href="https://github.com/byvfx/rodeo" class="gh">GitHub ↗</a></nav></header>
+<main class=""><p class="meta"><a href="index.html">All results</a> · 2026-12-20 · <a href="https://github.com/byvfx/rodeo/blob/main/results/2026-12-20_phase4_newton_stall">on GitHub</a></p><h1>Phase4 newton stall</h1><p class="meta mono">results/2026-12-20_phase4_newton_stall/</p><section class="prose"><h2>Three hard contact scenes in RODEO and in Houdini's Bullet solver</h2>
+<h3>stack</h3>
+<p>20 pieces, 96 frames.</p>
+<table>
+<thead>
+<tr>
+<th>solver</th>
+<th>status</th>
+<th>solve s</th>
+<th>iterations a step</th>
+<th>steps not converged</th>
+<th>overlap max / median / end mm</th>
+<th>below ground mm</th>
+<th>fastest piece, last 0.5 s, m/s</th>
+<th>scene</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>rodeo</td>
+<td>complete</td>
+<td>89.8</td>
+<td>4.2</td>
+<td>0</td>
+<td>0.00 / 0.00 / 0.00</td>
+<td>0.00</td>
+<td>0.0020</td>
+<td>stands, top drift 2.3 mm</td>
+</tr>
+</tbody>
+</table>
+<h3>rubble</h3>
+<p>41 pieces, 72 frames.</p>
+<table>
+<thead>
+<tr>
+<th>solver</th>
+<th>status</th>
+<th>solve s</th>
+<th>iterations a step</th>
+<th>steps not converged</th>
+<th>overlap max / median / end mm</th>
+<th>below ground mm</th>
+<th>fastest piece, last 0.5 s, m/s</th>
+<th>scene</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>rodeo</td>
+<td>complete</td>
+<td>110.9</td>
+<td>11.9</td>
+<td>1</td>
+<td>0.00 / 0.00 / 0.00</td>
+<td>0.00</td>
+<td>0.0109</td>
+<td>block ends 48 mm up, tilted 3°; 0 pieces thrown over 1 m, fastest 1.5 m/s</td>
+</tr>
+<tr>
+<td>rodeo stiffness 1e6</td>
+<td>complete</td>
+<td>265.5</td>
+<td>20.3</td>
+<td>53</td>
+<td>0.00 / 0.00 / 0.00</td>
+<td>0.00</td>
+<td>0.0145</td>
+<td>block ends 50 mm up, tilted 3°; 0 pieces thrown over 1 m, fastest 1.5 m/s</td>
+</tr>
+<tr>
+<td>rodeo half step</td>
+<td>complete</td>
+<td>292.2</td>
+<td>16.5</td>
+<td>5</td>
+<td>0.00 / 0.00 / 0.00</td>
+<td>0.00</td>
+<td>0.0897</td>
+<td>block ends 42 mm up, tilted 3°; 0 pieces thrown over 1 m, fastest 1.5 m/s</td>
+</tr>
+<tr>
+<td>rodeo half step, stiffness 1e6</td>
+<td>complete</td>
+<td>255.7</td>
+<td>13.7</td>
+<td>6</td>
+<td>0.00 / 0.00 / 0.00</td>
+<td>0.00</td>
+<td>0.0206</td>
+<td>block ends 40 mm up, tilted 4°; 0 pieces thrown over 1 m, fastest 1.5 m/s</td>
+</tr>
+<tr>
+<td>rodeo quarter step</td>
+<td>complete</td>
+<td>447.7</td>
+<td>12.6</td>
+<td>13</td>
+<td>0.00 / 0.00 / 0.00</td>
+<td>0.00</td>
+<td>0.0033</td>
+<td>block ends 50 mm up, tilted 2°; 0 pieces thrown over 1 m, fastest 1.4 m/s</td>
+</tr>
+</tbody>
+</table>
+<h3>chain</h3>
+<p>9 pieces, 72 frames.</p>
+<table>
+<thead>
+<tr>
+<th>solver</th>
+<th>status</th>
+<th>solve s</th>
+<th>iterations a step</th>
+<th>steps not converged</th>
+<th>overlap max / median / end mm</th>
+<th>below ground mm</th>
+<th>fastest piece, last 0.5 s, m/s</th>
+<th>scene</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>rodeo</td>
+<td>complete</td>
+<td>78.6</td>
+<td>9.2</td>
+<td>0</td>
+<td>0.00 / 0.00 / 0.00</td>
+<td>0.00</td>
+<td>0.7818</td>
+<td>0 links open, rings at most 94.3 mm apart</td>
+</tr>
+<tr>
+<td>rodeo secant friction only</td>
+<td>complete</td>
+<td>79.3</td>
+<td>9.2</td>
+<td>0</td>
+<td>0.00 / 0.00 / 0.00</td>
+<td>0.00</td>
+<td>0.7818</td>
+<td>0 links open, rings at most 94.3 mm apart</td>
+</tr>
+<tr>
+<td>rodeo strict merit only</td>
+<td>complete</td>
+<td>138.1</td>
+<td>13.2</td>
+<td>0</td>
+<td>0.00 / 0.00 / 0.00</td>
+<td>0.00</td>
+<td>0.7779</td>
+<td>0 links open, rings at most 94.3 mm apart</td>
+</tr>
+</tbody>
+</table></section></main>
+<footer><p>RODEO is MIT-licensed. It builds on <a href="https://zhoujingyu.com/nedo/">NeDO</a> (Apache 2.0), whose contact
+model it carries over to affine bodies. Every number on this site comes from an entry in the <a href="../log.html">lab log</a>
+with its configuration and results folder.</p></footer>
+<div id="lightbox" hidden><video controls playsinline></video><button aria-label="Close">×</button></div>
+<script src="../assets/site.js"></script></body></html>

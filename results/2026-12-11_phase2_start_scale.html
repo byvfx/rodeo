@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026-12-11_phase2_start_scale · RODEO</title><link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>▲</text></svg>">
+</head><body>
+<header class="top"><a class="brand" href="../index.html"><span class="mark">▲</span> RODEO</a>
+<button class="menu" aria-label="Menu" onclick="document.body.classList.toggle('nav-open')">☰</button>
+<nav><a href="../index.html">Home</a><a href="../shots.html">Shots</a><a href="../benchmarks.html">Benchmarks</a><a href="../network.html">The network</a><a href="../log.html">Lab log</a><a href="../results/index.html" class=on>All results</a><a href="../reproduce.html">Reproduce</a><a href="https://github.com/byvfx/rodeo" class="gh">GitHub ↗</a></nav></header>
+<main class=""><p class="meta"><a href="index.html">All results</a> · 2026-12-11 · <a href="https://github.com/byvfx/rodeo/blob/main/results/2026-12-11_phase2_start_scale">on GitHub</a></p><h1>Phase2 start scale</h1><p class="meta mono">results/2026-12-11_phase2_start_scale/</p><div class="mentions"><b>In the lab log:</b><a href="../log.html#2026-12-11-phase-2-why-the-network-fails-on-the-500-piece-pile-start-move-and-st">2026-12-11 · Why the network fails on the 500-piece pile: start move and step scale</a><a href="../log.html#2026-12-11-phase-2-retrained-with-one-step-scale-per-island-no-gain">2026-12-11 · Retrained with one step scale per island: no gain</a><a href="../log.html#2026-12-12-phase-2-longer-budgets-on-the-20-stack-and-four-aggregation-steps-run">2026-12-12 · Longer budgets on the 20-stack, and four aggregation steps (run `depth4`)</a><a href="../log.html#2026-12-12-phase-2-larger-training-scenes-run-big4">2026-12-12 · Larger training scenes (run `big4`)</a><a href="../log.html#2026-12-12-phase-2-fresh-training-scenes-run-fresh4">2026-12-12 · Fresh training scenes (run `fresh4`)</a></div><section class="prose"><table>
+<thead>
+<tr>
+<th>scene</th>
+<th style="text-align: right;">bodies</th>
+<th style="text-align: right;">tris</th>
+<th>solver</th>
+<th>status</th>
+<th style="text-align: right;">ms/step</th>
+<th style="text-align: right;">iters</th>
+<th>residual (median, max)</th>
+<th style="text-align: right;">pen mm</th>
+<th style="text-align: right;">orth max</th>
+<th style="text-align: right;">creep m/s</th>
+<th style="text-align: right;">top drift mm</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>pile50</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">18874</td>
+<td>gnn</td>
+<td>complete</td>
+<td style="text-align: right;">345.7</td>
+<td style="text-align: right;">20.0</td>
+<td>5.0e-02, 1.5e+02</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">1.9e-03</td>
+<td style="text-align: right;">0.3510</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>pile50</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">18874</td>
+<td>gnn_nostart</td>
+<td>complete</td>
+<td style="text-align: right;">336.2</td>
+<td style="text-align: right;">20.0</td>
+<td>4.9e-02, 1.3e+01</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">2.3e-04</td>
+<td style="text-align: right;">0.0096</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>pile50</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">18874</td>
+<td>gnn_island</td>
+<td>complete</td>
+<td style="text-align: right;">340.1</td>
+<td style="text-align: right;">20.0</td>
+<td>6.8e-03, 2.2e+01</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.3e-04</td>
+<td style="text-align: right;">0.0021</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>pile50</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">18874</td>
+<td>gnn_island_nostart</td>
+<td>complete</td>
+<td style="text-align: right;">352.8</td>
+<td style="text-align: right;">20.0</td>
+<td>4.8e-02, 3.1e+01</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">5.1e-04</td>
+<td style="text-align: right;">0.0047</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>pile50</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">18874</td>
+<td>gnn_island_trained</td>
+<td>complete</td>
+<td style="text-align: right;">415.2</td>
+<td style="text-align: right;">20.0</td>
+<td>2.9e-03, 1.2e+01</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">9.3e-04</td>
+<td style="text-align: right;">0.6767</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>pile50</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">18874</td>
+<td>gnn_depth4_island</td>
+<td>complete</td>
+<td style="text-align: right;">232.0</td>
+<td style="text-align: right;">20.0</td>
+<td>3.1e-03, 1.2e+01</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">1.5e-03</td>
+<td style="text-align: right;">0.0027</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>pile50</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">18874</td>
+<td>gnn_big4_island</td>
+<td>complete</td>
+<td style="text-align: right;">350.5</td>
+<td style="text-align: right;">20.0</td>
+<td>3.0e-03, 2.0e+01</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">6.6e-04</td>
+<td style="text-align: right;">0.2037</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>pile50</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">18874</td>
+<td>gnn_fresh4_island</td>
+<td>complete</td>
+<td style="text-align: right;">364.8</td>
+<td style="text-align: right;">20.0</td>
+<td>3.3e-03, 1.2e+01</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">1.0e-04</td>
+<td style="text-align: right;">0.0337</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>pile500</td>
+<td style="text-align: right;">500</td>
+<td style="text-align: right;">199320</td>
+<td>gnn</td>
+<td>complete</td>
+<td style="text-align: right;">384.3</td>
+<td style="text-align: right;">20.0</td>
+<td>3.9e+00, 6.9e+01</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">4.3e-03</td>
+<td style="text-align: right;">0.7112</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>pile500</td>
+<td style="text-align: right;">500</td>
+<td style="text-align: right;">199320</td>
+<td>gnn_nostart</td>
+<td>complete</td>
+<td style="text-align: right;">386.8</td>
+<td style="text-align: right;">20.0</td>
+<td>4.9e+00, 1.1e+02</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">4.3e-03</td>
+<td style="text-align: right;">2.0866</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>pile500</td>
+<td style="text-align: right;">500</td>
+<td style="text-align: right;">199320</td>
+<td>gnn_island</td>
+<td>complete</td>
+<td style="text-align: right;">425.6</td>
+<td style="text-align: right;">20.0</td>
+<td>3.6e-01, 6.5e+01</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">6.4e-03</td>
+<td style="text-align: right;">1.3217</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>pile500</td>
+<td style="text-align: right;">500</td>
+<td style="text-align: right;">199320</td>
+<td>gnn_island_nostart</td>
+<td>complete</td>
+<td style="text-align: right;">422.4</td>
+<td style="text-align: right;">20.0</td>
+<td>5.8e-01, 3.1e+01</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">5.7e-03</td>
+<td style="text-align: right;">0.8782</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>pile500</td>
+<td style="text-align: right;">500</td>
+<td style="text-align: right;">199320</td>
+<td>gnn_island_trained</td>
+<td>complete</td>
+<td style="text-align: right;">469.6</td>
+<td style="text-align: right;">20.0</td>
+<td>2.1e+00, 6.6e+01</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.8e-03</td>
+<td style="text-align: right;">0.8951</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>pile500</td>
+<td style="text-align: right;">500</td>
+<td style="text-align: right;">199320</td>
+<td>gnn_depth4_island</td>
+<td>complete</td>
+<td style="text-align: right;">318.7</td>
+<td style="text-align: right;">20.0</td>
+<td>2.3e-01, 2.1e+01</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">7.6e-03</td>
+<td style="text-align: right;">1.2052</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>pile500</td>
+<td style="text-align: right;">500</td>
+<td style="text-align: right;">199320</td>
+<td>gnn_big4_island</td>
+<td>complete</td>
+<td style="text-align: right;">425.5</td>
+<td style="text-align: right;">20.0</td>
+<td>3.2e-01, 3.5e+01</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">9.3e-03</td>
+<td style="text-align: right;">1.1842</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>pile500</td>
+<td style="text-align: right;">500</td>
+<td style="text-align: right;">199320</td>
+<td>gnn_fresh4_island</td>
+<td>complete</td>
+<td style="text-align: right;">417.7</td>
+<td style="text-align: right;">20.0</td>
+<td>2.6e-01, 4.4e+01</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">7.3e-03</td>
+<td style="text-align: right;">0.7650</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>stack20</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td>gnn</td>
+<td>complete</td>
+<td style="text-align: right;">350.5</td>
+<td style="text-align: right;">20.0</td>
+<td>4.2e-04, 1.1e+01</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">2.4e-04</td>
+<td style="text-align: right;">0.0209</td>
+<td style="text-align: right;">2.18</td>
+</tr>
+<tr>
+<td>stack20</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td>gnn_nostart</td>
+<td>complete</td>
+<td style="text-align: right;">336.4</td>
+<td style="text-align: right;">20.0</td>
+<td>2.3e-02, 1.4e+02</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">9.8e-05</td>
+<td style="text-align: right;">0.0335</td>
+<td style="text-align: right;">15.88</td>
+</tr>
+<tr>
+<td>stack20</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td>gnn_island</td>
+<td>complete</td>
+<td style="text-align: right;">286.5</td>
+<td style="text-align: right;">20.0</td>
+<td>4.0e-04, 1.3e+01</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">2.2e-04</td>
+<td style="text-align: right;">0.0115</td>
+<td style="text-align: right;">7.74</td>
+</tr>
+<tr>
+<td>stack20</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td>gnn_island_nostart</td>
+<td>complete</td>
+<td style="text-align: right;">339.4</td>
+<td style="text-align: right;">20.0</td>
+<td>6.4e-03, 8.1e+00</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">8.6e-05</td>
+<td style="text-align: right;">0.0095</td>
+<td style="text-align: right;">12.87</td>
+</tr>
+<tr>
+<td>stack20</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td>gnn_island_trained</td>
+<td>complete</td>
+<td style="text-align: right;">375.3</td>
+<td style="text-align: right;">20.0</td>
+<td>2.0e-03, 6.3e+01</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">2.0e-03</td>
+<td style="text-align: right;">0.0323</td>
+<td style="text-align: right;">8.70</td>
+</tr>
+<tr>
+<td>stack20</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td>gnn_depth4_island</td>
+<td>complete</td>
+<td style="text-align: right;">205.7</td>
+<td style="text-align: right;">20.0</td>
+<td>1.3e-04, 5.7e+00</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">1.5e-04</td>
+<td style="text-align: right;">0.0119</td>
+<td style="text-align: right;">3.96</td>
+</tr>
+<tr>
+<td>stack20</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td>gnn_big4_island</td>
+<td>complete</td>
+<td style="text-align: right;">306.1</td>
+<td style="text-align: right;">20.0</td>
+<td>1.8e-04, 5.7e+00</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">1.4e-04</td>
+<td style="text-align: right;">0.0081</td>
+<td style="text-align: right;">7.95</td>
+</tr>
+<tr>
+<td>stack20</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td>gnn_fresh4_island</td>
+<td>complete</td>
+<td style="text-align: right;">304.4</td>
+<td style="text-align: right;">20.0</td>
+<td>1.6e-04, 2.1e+00</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">1.3e-04</td>
+<td style="text-align: right;">0.0073</td>
+<td style="text-align: right;">6.33</td>
+</tr>
+</tbody>
+</table></section><h2 class="group">Videos</h2><div class="grid three"><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase2_start_scale/pile500_scale.jpg" data-src="../media/2026-12-11_phase2_start_scale/pile500_scale.mp4"></video><span class="play">▶</span><figcaption>pile500 scale</figcaption></figure></div><h2 class="group">godot / reference</h2><div class="grid three"><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase2_start_scale/godot/reference/pile500_gnn.jpg" data-src="../media/2026-12-11_phase2_start_scale/godot/reference/pile500_gnn.mp4"></video><span class="play">▶</span><figcaption>pile500 gnn</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase2_start_scale/godot/reference/pile500_gnn_island.jpg" data-src="../media/2026-12-11_phase2_start_scale/godot/reference/pile500_gnn_island.mp4"></video><span class="play">▶</span><figcaption>pile500 gnn island</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase2_start_scale/godot/reference/pile500_newton.jpg" data-src="../media/2026-12-11_phase2_start_scale/godot/reference/pile500_newton.mp4"></video><span class="play">▶</span><figcaption>pile500 newton</figcaption></figure></div><details class="stills"><summary>3 stills</summary><div class="grid four"><a href="../media/2026-12-11_phase2_start_scale/pile50/residual.png" target="_blank"><img loading="lazy" src="../media/2026-12-11_phase2_start_scale/pile50/residual.png" alt=""></a><a href="../media/2026-12-11_phase2_start_scale/pile500/residual.png" target="_blank"><img loading="lazy" src="../media/2026-12-11_phase2_start_scale/pile500/residual.png" alt=""></a><a href="../media/2026-12-11_phase2_start_scale/stack20/residual.png" target="_blank"><img loading="lazy" src="../media/2026-12-11_phase2_start_scale/stack20/residual.png" alt=""></a></div></details></main>
+<footer><p>RODEO is MIT-licensed. It builds on <a href="https://zhoujingyu.com/nedo/">NeDO</a> (Apache 2.0), whose contact
+model it carries over to affine bodies. Every number on this site comes from an entry in the <a href="../log.html">lab log</a>
+with its configuration and results folder.</p></footer>
+<div id="lightbox" hidden><video controls playsinline></video><button aria-label="Close">×</button></div>
+<script src="../assets/site.js"></script></body></html>

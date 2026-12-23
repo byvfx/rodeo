@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026-12-11_phase2_hybrid · RODEO</title><link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>▲</text></svg>">
+</head><body>
+<header class="top"><a class="brand" href="../index.html"><span class="mark">▲</span> RODEO</a>
+<button class="menu" aria-label="Menu" onclick="document.body.classList.toggle('nav-open')">☰</button>
+<nav><a href="../index.html">Home</a><a href="../shots.html">Shots</a><a href="../benchmarks.html">Benchmarks</a><a href="../network.html">The network</a><a href="../log.html">Lab log</a><a href="../results/index.html" class=on>All results</a><a href="../reproduce.html">Reproduce</a><a href="https://github.com/byvfx/rodeo" class="gh">GitHub ↗</a></nav></header>
+<main class=""><p class="meta"><a href="index.html">All results</a> · 2026-12-11 · <a href="https://github.com/byvfx/rodeo/blob/main/results/2026-12-11_phase2_hybrid">on GitHub</a></p><h1>Phase2 hybrid</h1><p class="meta mono">results/2026-12-11_phase2_hybrid/</p><div class="mentions"><b>In the lab log:</b><a href="../log.html#2026-12-11-phase-2-hybrid-fallback-network-iterations-then-block-descent">2026-12-11 · Hybrid fallback: network iterations, then block descent</a></div><section class="prose"><table>
+<thead>
+<tr>
+<th>scene</th>
+<th style="text-align: right;">bodies</th>
+<th style="text-align: right;">tris</th>
+<th>solver</th>
+<th>status</th>
+<th style="text-align: right;">ms/step</th>
+<th style="text-align: right;">iters</th>
+<th>residual (median, max)</th>
+<th style="text-align: right;">pen mm</th>
+<th style="text-align: right;">orth max</th>
+<th style="text-align: right;">creep m/s</th>
+<th style="text-align: right;">top drift mm</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>pile50</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">18874</td>
+<td>block50</td>
+<td>complete</td>
+<td style="text-align: right;">1008.8</td>
+<td style="text-align: right;">27.4</td>
+<td>8.7e-07, 1.1e+01</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">1.2e-03</td>
+<td style="text-align: right;">0.1350</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>pile50</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">18874</td>
+<td>block20</td>
+<td>complete</td>
+<td style="text-align: right;">572.9</td>
+<td style="text-align: right;">15.9</td>
+<td>9.0e-07, 1.1e+01</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">1.2e-03</td>
+<td style="text-align: right;">0.0564</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>pile50</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">18874</td>
+<td>block10</td>
+<td>complete</td>
+<td style="text-align: right;">338.0</td>
+<td style="text-align: right;">9.3</td>
+<td>1.4e-03, 1.3e+01</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">2.0e-03</td>
+<td style="text-align: right;">0.0035</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>pile50</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">18874</td>
+<td>gnn20</td>
+<td>complete</td>
+<td style="text-align: right;">330.4</td>
+<td style="text-align: right;">20.0</td>
+<td>6.7e-03, 2.2e+01</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.3e-04</td>
+<td style="text-align: right;">0.0318</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>pile50</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">18874</td>
+<td>h10_5</td>
+<td>complete</td>
+<td style="text-align: right;">362.4</td>
+<td style="text-align: right;">14.7</td>
+<td>2.6e-04, 6.5e+00</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">5.6e-04</td>
+<td style="text-align: right;">0.2400</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>pile50</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">18874</td>
+<td>h10_10</td>
+<td>complete</td>
+<td style="text-align: right;">525.6</td>
+<td style="text-align: right;">19.1</td>
+<td>3.8e-04, 4.5e+00</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">4.8e-04</td>
+<td style="text-align: right;">0.0244</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>pile50</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">18874</td>
+<td>h20_5</td>
+<td>complete</td>
+<td style="text-align: right;">489.1</td>
+<td style="text-align: right;">24.5</td>
+<td>2.2e-04, 5.4e+00</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">4.5e-04</td>
+<td style="text-align: right;">0.0139</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>pile50</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">18874</td>
+<td>h20_10</td>
+<td>complete</td>
+<td style="text-align: right;">559.9</td>
+<td style="text-align: right;">26.4</td>
+<td>1.6e-06, 3.9e+00</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">4.5e-04</td>
+<td style="text-align: right;">0.5210</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>pile500</td>
+<td style="text-align: right;">500</td>
+<td style="text-align: right;">199320</td>
+<td>block50</td>
+<td>complete</td>
+<td style="text-align: right;">2891.7</td>
+<td style="text-align: right;">45.2</td>
+<td>2.5e-02, 5.4e+01</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">1.7e-03</td>
+<td style="text-align: right;">0.9505</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>pile500</td>
+<td style="text-align: right;">500</td>
+<td style="text-align: right;">199320</td>
+<td>block20</td>
+<td>complete</td>
+<td style="text-align: right;">1176.6</td>
+<td style="text-align: right;">18.7</td>
+<td>1.4e-01, 3.1e+01</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">5.8e-03</td>
+<td style="text-align: right;">0.6023</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>pile500</td>
+<td style="text-align: right;">500</td>
+<td style="text-align: right;">199320</td>
+<td>block10</td>
+<td>complete</td>
+<td style="text-align: right;">575.7</td>
+<td style="text-align: right;">9.5</td>
+<td>6.6e-01, 2.6e+01</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">5.8e-03</td>
+<td style="text-align: right;">1.5077</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>pile500</td>
+<td style="text-align: right;">500</td>
+<td style="text-align: right;">199320</td>
+<td>gnn20</td>
+<td>complete</td>
+<td style="text-align: right;">789.3</td>
+<td style="text-align: right;">20.0</td>
+<td>3.6e-01, 2.2e+01</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">5.1e-03</td>
+<td style="text-align: right;">0.7839</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>pile500</td>
+<td style="text-align: right;">500</td>
+<td style="text-align: right;">199320</td>
+<td>h10_5</td>
+<td>complete</td>
+<td style="text-align: right;">706.0</td>
+<td style="text-align: right;">14.7</td>
+<td>5.2e-01, 3.6e+01</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">5.0e-03</td>
+<td style="text-align: right;">0.9337</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>pile500</td>
+<td style="text-align: right;">500</td>
+<td style="text-align: right;">199320</td>
+<td>h10_10</td>
+<td>complete</td>
+<td style="text-align: right;">1061.4</td>
+<td style="text-align: right;">19.3</td>
+<td>7.5e-01, 4.6e+01</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">7.4e-03</td>
+<td style="text-align: right;">0.9581</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>pile500</td>
+<td style="text-align: right;">500</td>
+<td style="text-align: right;">199320</td>
+<td>h20_5</td>
+<td>complete</td>
+<td style="text-align: right;">1047.7</td>
+<td style="text-align: right;">24.6</td>
+<td>8.4e-02, 2.4e+01</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.9e-03</td>
+<td style="text-align: right;">0.6259</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>pile500</td>
+<td style="text-align: right;">500</td>
+<td style="text-align: right;">199320</td>
+<td>h20_10</td>
+<td>complete</td>
+<td style="text-align: right;">1290.1</td>
+<td style="text-align: right;">29.0</td>
+<td>2.3e-02, 3.4e+01</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">4.2e-03</td>
+<td style="text-align: right;">1.1500</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>stack20</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td>block50</td>
+<td>complete</td>
+<td style="text-align: right;">4246.3</td>
+<td style="text-align: right;">49.8</td>
+<td>4.0e-03, 1.7e+00</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">5.9e-05</td>
+<td style="text-align: right;">0.0007</td>
+<td style="text-align: right;">0.69</td>
+</tr>
+<tr>
+<td>stack20</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td>block20</td>
+<td>complete</td>
+<td style="text-align: right;">3953.2</td>
+<td style="text-align: right;">19.9</td>
+<td>8.4e-03, 2.4e+00</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">4.8e-05</td>
+<td style="text-align: right;">0.0001</td>
+<td style="text-align: right;">0.01</td>
+</tr>
+<tr>
+<td>stack20</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td>block10</td>
+<td>complete</td>
+<td style="text-align: right;">2444.6</td>
+<td style="text-align: right;">10.0</td>
+<td>7.1e-04, 5.1e+00</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">5.5e-05</td>
+<td style="text-align: right;">0.0000</td>
+<td style="text-align: right;">0.00</td>
+</tr>
+<tr>
+<td>stack20</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td>gnn20</td>
+<td>complete</td>
+<td style="text-align: right;">279.3</td>
+<td style="text-align: right;">20.0</td>
+<td>3.9e-04, 1.7e+01</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">2.6e-04</td>
+<td style="text-align: right;">0.0162</td>
+<td style="text-align: right;">7.67</td>
+</tr>
+<tr>
+<td>stack20</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td>h10_5</td>
+<td>complete</td>
+<td style="text-align: right;">387.8</td>
+<td style="text-align: right;">15.0</td>
+<td>9.3e-04, 1.5e+01</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.5e-04</td>
+<td style="text-align: right;">0.0246</td>
+<td style="text-align: right;">13.37</td>
+</tr>
+<tr>
+<td>stack20</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td>h10_10</td>
+<td>complete</td>
+<td style="text-align: right;">655.8</td>
+<td style="text-align: right;">20.0</td>
+<td>1.1e-03, 1.0e+01</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.9e-04</td>
+<td style="text-align: right;">0.0364</td>
+<td style="text-align: right;">6.76</td>
+</tr>
+<tr>
+<td>stack20</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td>h20_5</td>
+<td>complete</td>
+<td style="text-align: right;">561.5</td>
+<td style="text-align: right;">25.0</td>
+<td>1.0e-04, 3.5e+00</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">2.0e-04</td>
+<td style="text-align: right;">0.0137</td>
+<td style="text-align: right;">2.96</td>
+</tr>
+<tr>
+<td>stack20</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td>h20_10</td>
+<td>complete</td>
+<td style="text-align: right;">879.2</td>
+<td style="text-align: right;">30.0</td>
+<td>1.8e-04, 3.9e+00</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">2.0e-04</td>
+<td style="text-align: right;">0.0208</td>
+<td style="text-align: right;">2.58</td>
+</tr>
+</tbody>
+</table></section><details class="stills"><summary>3 stills</summary><div class="grid four"><a href="../media/2026-12-11_phase2_hybrid/pile50/residual.png" target="_blank"><img loading="lazy" src="../media/2026-12-11_phase2_hybrid/pile50/residual.png" alt=""></a><a href="../media/2026-12-11_phase2_hybrid/pile500/residual.png" target="_blank"><img loading="lazy" src="../media/2026-12-11_phase2_hybrid/pile500/residual.png" alt=""></a><a href="../media/2026-12-11_phase2_hybrid/stack20/residual.png" target="_blank"><img loading="lazy" src="../media/2026-12-11_phase2_hybrid/stack20/residual.png" alt=""></a></div></details></main>
+<footer><p>RODEO is MIT-licensed. It builds on <a href="https://zhoujingyu.com/nedo/">NeDO</a> (Apache 2.0), whose contact
+model it carries over to affine bodies. Every number on this site comes from an entry in the <a href="../log.html">lab log</a>
+with its configuration and results folder.</p></footer>
+<div id="lightbox" hidden><video controls playsinline></video><button aria-label="Close">×</button></div>
+<script src="../assets/site.js"></script></body></html>

@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026-12-10_phase0_tet_probe · RODEO</title><link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>▲</text></svg>">
+</head><body>
+<header class="top"><a class="brand" href="../index.html"><span class="mark">▲</span> RODEO</a>
+<button class="menu" aria-label="Menu" onclick="document.body.classList.toggle('nav-open')">☰</button>
+<nav><a href="../index.html">Home</a><a href="../shots.html">Shots</a><a href="../benchmarks.html">Benchmarks</a><a href="../network.html">The network</a><a href="../log.html">Lab log</a><a href="../results/index.html" class=on>All results</a><a href="../reproduce.html">Reproduce</a><a href="https://github.com/byvfx/rodeo" class="gh">GitHub ↗</a></nav></header>
+<main class=""><p class="meta"><a href="index.html">All results</a> · 2026-12-10 · <a href="https://github.com/byvfx/rodeo/blob/main/results/2026-12-10_phase0_tet_probe">on GitHub</a></p><h1>Phase0 tet probe</h1><p class="meta mono">results/2026-12-10_phase0_tet_probe/</p><div class="mentions"><b>In the lab log:</b><a href="../log.html#2026-12-10-phase-0-3-stiff-tet-rigid-probe-nedo-unchanged-checkpoint-2026-12-05">2026-12-10 · Stiff-tet rigid probe (NeDO unchanged, checkpoint 2026-12-05)</a><a href="../log.html#2026-12-11-phase-1-0-correction-dat-does-not-leak-intersections-were-zero-gap-co">2026-12-11 · Correction: DAT does not leak; &quot;intersections&quot; were zero-gap contact</a></div><section class="prose"><h4>cube  (bodies=1, verts=64, tris=108)</h4>
+<table>
+<thead>
+<tr>
+<th>iters</th>
+<th>E=1e+05</th>
+<th>E=1e+06</th>
+<th>E=1e+07</th>
+<th>E=1e+08</th>
+<th>E=1e+09</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5</td>
+<td>creep · 0.57ms · orth 0.231 · E× 1.00 · isect 0 · creep 0.134 · gnd 8mm</td>
+<td>creep · 0.59ms · orth 0.040 · E× 1.00 · isect 0 · creep 0.154 · gnd 13mm</td>
+<td>creep · 0.75ms · orth 0.021 · E× 1.00 · isect 0 · creep 0.693 · gnd 28mm</td>
+<td>E+ · 0.70ms · orth 0.012 · E× 1.60 · isect 0 · creep 0.923 · gnd 54mm</td>
+<td>E+ · 0.65ms · orth 0.008 · E× 7.70 · isect 0 · creep 0.964 · gnd 102mm</td>
+</tr>
+<tr>
+<td>10</td>
+<td>creep · 0.84ms · orth 0.252 · E× 1.00 · isect 0 · creep 0.203 · gnd 7mm</td>
+<td>creep · 0.83ms · orth 0.039 · E× 1.00 · isect 0 · creep 0.173 · gnd 12mm</td>
+<td>creep · 0.85ms · orth 0.010 · E× 1.00 · isect 0 · creep 0.214 · gnd 22mm</td>
+<td>E+ · 1.03ms · orth 0.009 · E× 1.28 · isect 0 · creep 1.043 · gnd 53mm</td>
+<td>E+ · 0.88ms · orth 0.004 · E× 6.45 · isect 0 · creep 0.648 · gnd 87mm</td>
+</tr>
+<tr>
+<td>20</td>
+<td>creep · 1.53ms · orth 0.252 · E× 1.00 · isect 0 · creep 0.142 · gnd 7mm</td>
+<td>creep · 1.51ms · orth 0.037 · E× 1.00 · isect 0 · creep 0.070 · gnd 12mm</td>
+<td>creep · 1.40ms · orth 0.006 · E× 1.00 · isect 0 · creep 0.019 · gnd 16mm</td>
+<td>creep · 1.58ms · orth 0.007 · E× 1.00 · isect 0 · creep 0.688 · gnd 40mm</td>
+<td>E+ · 1.64ms · orth 0.935 · E× 3.83 · isect 0 · creep 1.062 · gnd 75mm</td>
+</tr>
+<tr>
+<td>30</td>
+<td>creep · 2.01ms · orth 0.251 · E× 1.00 · isect 0 · creep 0.175 · gnd 7mm</td>
+<td>creep · 1.94ms · orth 0.037 · E× 1.00 · isect 0 · creep 0.011 · gnd 12mm</td>
+<td>creep · 1.93ms · orth 0.004 · E× 1.00 · isect 0 · creep 0.034 · gnd 14mm</td>
+<td>creep · 2.08ms · orth 0.004 · E× 1.00 · isect 0 · creep 0.569 · gnd 35mm</td>
+<td>E+ · 2.27ms · orth 0.004 · E× 2.95 · isect 0 · creep 1.839 · gnd 87mm</td>
+</tr>
+</tbody>
+</table>
+<h4>stack5  (bodies=5, verts=320, tris=540)</h4>
+<table>
+<thead>
+<tr>
+<th>iters</th>
+<th>E=1e+05</th>
+<th>E=1e+06</th>
+<th>E=1e+07</th>
+<th>E=1e+08</th>
+<th>E=1e+09</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5</td>
+<td>COLL · 0.54ms · orth 0.207 · E× 1.00 · isect 37 · creep 0.000 · drift 0.995 · sink 399mm · gnd 9mm</td>
+<td>touch · 0.52ms · orth 0.035 · E× 1.00 · isect 33 · creep 0.003 · drift 0.022 · sink -3mm · gnd 3mm</td>
+<td>touch · 0.55ms · orth 0.021 · E× 1.02 · isect 393 · creep 0.032 · drift 0.060 · sink -0mm · gnd 9mm</td>
+<td>COLL · 0.64ms · orth 0.009 · E× 0.99 · isect 314 · creep 0.155 · drift 0.478 · sink 384mm · gnd 49mm</td>
+<td>touch · 0.57ms · orth 0.009 · E× 0.99 · isect 432 · creep 0.003 · drift 0.008 · sink 24mm · gnd 34mm</td>
+</tr>
+<tr>
+<td>10</td>
+<td>COLL · 0.85ms · orth 0.267 · E× 1.00 · isect 40 · creep 0.000 · drift 0.625 · sink 399mm · gnd 6mm</td>
+<td>drift · 0.85ms · orth 0.025 · E× 1.00 · isect 0 · creep 0.001 · drift 0.015 · sink -3mm · gnd 2mm</td>
+<td>touch · 0.88ms · orth 0.009 · E× 0.99 · isect 237 · creep 0.022 · drift 0.037 · sink -3mm · gnd 6mm</td>
+<td>touch · 0.94ms · orth 0.007 · E× 1.00 · isect 403 · creep 0.027 · drift 0.055 · sink -7mm · gnd 15mm</td>
+<td>E+ · 1.13ms · orth 0.007 · E× 1.75 · isect 316 · creep 0.353 · drift 0.451 · sink -92mm · gnd 99mm</td>
+</tr>
+<tr>
+<td>20</td>
+<td>COLL · 1.51ms · orth 0.263 · E× 1.00 · isect 64 · creep 0.000 · drift 0.700 · sink 399mm · gnd 7mm</td>
+<td>touch · 1.62ms · orth 0.024 · E× 1.00 · isect 22 · creep 0.001 · drift 0.022 · sink -3mm · gnd 2mm</td>
+<td>touch · 1.62ms · orth 0.005 · E× 1.00 · isect 39 · creep 0.005 · drift 0.031 · sink -3mm · gnd 4mm</td>
+<td>touch · 1.65ms · orth 0.003 · E× 1.00 · isect 406 · creep 0.039 · drift 0.026 · sink -1mm · gnd 11mm</td>
+<td>E+ · 1.86ms · orth 0.003 · E× 1.32 · isect 407 · creep 0.235 · drift 1.017 · sink -17mm · gnd 70mm</td>
+</tr>
+<tr>
+<td>30</td>
+<td>COLL · 2.10ms · orth 0.245 · E× 1.00 · isect 79 · creep 0.000 · drift 0.810 · sink 399mm · gnd 7mm</td>
+<td>touch · 2.21ms · orth 0.023 · E× 1.00 · isect 7 · creep 0.003 · drift 0.013 · sink -3mm · gnd 2mm</td>
+<td>touch · 2.26ms · orth 0.004 · E× 1.00 · isect 43 · creep 0.003 · drift 0.034 · sink -3mm · gnd 3mm</td>
+<td>touch · 2.29ms · orth 0.002 · E× 1.02 · isect 344 · creep 0.014 · drift 0.054 · sink -2mm · gnd 9mm</td>
+<td>COLL · 2.75ms · orth 0.004 · E× 1.00 · isect 409 · creep 0.914 · drift 3.955 · sink 10625mm · gnd 10255mm</td>
+</tr>
+</tbody>
+</table>
+<h4>stack20  (bodies=20, verts=1280, tris=2160)</h4>
+<table>
+<thead>
+<tr>
+<th>iters</th>
+<th>E=1e+05</th>
+<th>E=1e+06</th>
+<th>E=1e+07</th>
+<th>E=1e+08</th>
+<th>E=1e+09</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5</td>
+<td>COLL · 1.85ms · orth 0.826 · E× 1.00 · isect 1273 · creep 0.416 · drift 1.104 · sink 1899mm · gnd 27412mm</td>
+<td>COLL · 0.83ms · orth 0.326 · E× 1.00 · isect 1432 · creep 0.026 · drift 1.709 · sink 1892mm · gnd 14mm</td>
+<td>COLL · 1.11ms · orth 0.268 · E× 1.00 · isect 1800 · creep 0.280 · drift 2.577 · sink 8868mm · gnd 6996mm</td>
+<td>COLL · 0.75ms · orth 0.211 · E× 1.00 · isect 1829 · creep 0.007 · drift 0.005 · sink 91mm · gnd 56mm</td>
+<td>COLL · 0.63ms · orth 0.130 · E× 1.00 · isect 1950 · creep 0.004 · drift 0.014 · sink 85mm · gnd 76mm</td>
+</tr>
+<tr>
+<td>10</td>
+<td>COLL · 1.06ms · orth 0.617 · E× 1.00 · isect 287 · creep 0.000 · drift 0.688 · sink 1899mm · gnd 8mm</td>
+<td>COLL · 1.39ms · orth 0.185 · E× 1.00 · isect 1390 · creep 0.157 · drift 0.897 · sink 1899mm · gnd 18mm</td>
+<td>touch · 1.07ms · orth 0.054 · E× 1.00 · isect 1223 · creep 0.002 · drift 0.124 · sink 15mm · gnd 15mm</td>
+<td>def · 1.14ms · orth 0.195 · E× 1.00 · isect 1830 · creep 0.004 · drift 0.020 · sink 47mm · gnd 35mm</td>
+<td>touch · 1.74ms · orth 0.283 · E× 1.00 · isect 1745 · creep 1.399 · drift 2.677 · sink -472mm · gnd 14282mm</td>
+</tr>
+<tr>
+<td>20</td>
+<td>COLL · 4.40ms · orth 0.689 · E× 1.00 · isect 561 · creep 6.083 · drift 61.173 · sink 81896mm · gnd 84878mm</td>
+<td>COLL · 4.08ms · orth 0.420 · E× 1.00 · isect 1265 · creep 6.468 · drift 37.950 · sink 79884mm · gnd 78006mm</td>
+<td>COLL · 2.84ms · orth 0.662 · E× 1.00 · isect 1615 · creep 1.126 · drift 5.341 · sink 22833mm · gnd 20969mm</td>
+<td>def · 1.96ms · orth 0.163 · E× 1.00 · isect 1802 · creep 0.015 · drift 0.088 · sink -328mm · gnd 30mm</td>
+<td>COLL · 2.18ms · orth 0.198 · E× 1.00 · isect 1847 · creep 0.554 · drift 2.181 · sink 2660mm · gnd 785mm</td>
+</tr>
+<tr>
+<td>30</td>
+<td>COLL · 5.74ms · orth 0.822 · E× 1.00 · isect 741 · creep 1.202 · drift 1.608 · sink 1899mm · gnd 141514mm</td>
+<td>COLL · 4.99ms · orth 0.757 · E× 1.00 · isect 1364 · creep 7.768 · drift 24.528 · sink 92592mm · gnd 92488mm</td>
+<td>COLL · 3.53ms · orth 0.643 · E× 1.00 · isect 1556 · creep 1.020 · drift 2.325 · sink 34237mm · gnd 32358mm</td>
+<td>COLL · 2.90ms · orth 0.215 · E× 1.00 · isect 1781 · creep 0.019 · drift 0.146 · sink 260mm · gnd 30mm</td>
+<td>COLL · 3.09ms · orth 0.253 · E× 1.00 · isect 1803 · creep 0.608 · drift 0.837 · sink 640mm · gnd 184mm</td>
+</tr>
+</tbody>
+</table>
+<h4>stack5y  (bodies=5, verts=320, tris=540)</h4>
+<table>
+<thead>
+<tr>
+<th>iters</th>
+<th>E=1e+07</th>
+<th>E=1e+08</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10</td>
+<td>touch · 0.89ms · orth 0.008 · E× 0.99 · isect 170 · creep 0.025 · drift 0.035 · sink -4mm · gnd 5mm</td>
+<td>touch · 0.93ms · orth 0.003 · E× 1.00 · isect 473 · creep 0.010 · drift 0.059 · sink -3mm · gnd 10mm</td>
+</tr>
+<tr>
+<td>30</td>
+<td>touch · 2.25ms · orth 0.004 · E× 1.00 · isect 10 · creep 0.002 · drift 0.006 · sink -5mm · gnd 3mm</td>
+<td>touch · 2.35ms · orth 0.005 · E× 1.00 · isect 403 · creep 0.012 · drift 0.066 · sink -1mm · gnd 7mm</td>
+</tr>
+</tbody>
+</table>
+<h4>stack20y  (bodies=20, verts=1280, tris=2160)</h4>
+<table>
+<thead>
+<tr>
+<th>iters</th>
+<th>E=1e+07</th>
+<th>E=1e+08</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10</td>
+<td>COLL · 1.27ms · orth 0.150 · E× 1.00 · isect 1816 · creep 0.095 · drift 0.388 · sink 1886mm · gnd 30mm</td>
+<td>COLL · 1.30ms · orth 0.206 · E× 1.00 · isect 1878 · creep 0.135 · drift 0.187 · sink 884mm · gnd 69mm</td>
+</tr>
+<tr>
+<td>30</td>
+<td>COLL · 2.92ms · orth 0.266 · E× 1.00 · isect 1874 · creep 0.117 · drift 0.881 · sink 1899mm · gnd 23mm</td>
+<td>touch · 2.74ms · orth 0.113 · E× 1.00 · isect 2081 · creep 0.002 · drift 0.053 · sink -3mm · gnd 24mm</td>
+</tr>
+</tbody>
+</table>
+<h4>pile50  (bodies=50, verts=3817, tris=6646)</h4>
+<table>
+<thead>
+<tr>
+<th>iters</th>
+<th>E=1e+05</th>
+<th>E=1e+06</th>
+<th>E=1e+07</th>
+<th>E=1e+08</th>
+<th>E=1e+09</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5</td>
+<td>EXPL · 9.85ms · orth 60975.188 · E× 43.85 · isect 221 · creep 4.689 · gnd 32387mm</td>
+<td>touch · 0.85ms · orth 0.431 · E× 1.00 · isect 64 · creep 0.003 · gnd 89mm</td>
+<td>EXPL · 9.30ms · orth 53347.828 · E× 49.14 · isect 152 · creep 5.275 · gnd 31067mm</td>
+<td>EXPL · 10.77ms · orth 95791.106 · E× 12.39 · isect 387 · creep 4.215 · gnd 32066mm</td>
+<td>touch · 1.38ms · orth 0.133 · E× 1.00 · isect 52 · creep 0.590 · gnd 166mm</td>
+</tr>
+<tr>
+<td>10</td>
+<td>touch · 1.19ms · orth 0.456 · E× 1.00 · isect 241 · creep 0.002 · gnd 15mm</td>
+<td>touch · 1.17ms · orth 0.184 · E× 1.00 · isect 42 · creep 0.002 · gnd 22mm</td>
+<td>touch · 1.47ms · orth 0.107 · E× 1.00 · isect 47 · creep 0.061 · gnd 34mm</td>
+<td>touch · 1.75ms · orth 0.095 · E× 1.00 · isect 73 · creep 0.473 · gnd 79mm</td>
+<td>touch · 2.11ms · orth 0.086 · E× 1.00 · isect 60 · creep 0.632 · gnd 212mm</td>
+</tr>
+<tr>
+<td>20</td>
+<td>touch · 1.99ms · orth 0.454 · E× 1.00 · isect 241 · creep 0.001 · gnd 15mm</td>
+<td>touch · 1.96ms · orth 0.198 · E× 1.00 · isect 79 · creep 0.000 · gnd 20mm</td>
+<td>touch · 2.08ms · orth 0.089 · E× 1.00 · isect 106 · creep 0.004 · gnd 24mm</td>
+<td>touch · 2.65ms · orth 0.092 · E× 1.00 · isect 88 · creep 0.361 · gnd 55mm</td>
+<td>touch · 2.75ms · orth 0.068 · E× 1.00 · isect 63 · creep 0.541 · gnd 120mm</td>
+</tr>
+<tr>
+<td>30</td>
+<td>touch · 2.74ms · orth 0.454 · E× 1.00 · isect 238 · creep 0.001 · gnd 21mm</td>
+<td>touch · 2.85ms · orth 0.147 · E× 1.00 · isect 58 · creep 0.001 · gnd 20mm</td>
+<td>touch · 2.93ms · orth 0.067 · E× 1.00 · isect 60 · creep 0.003 · gnd 23mm</td>
+<td>touch · 3.48ms · orth 0.128 · E× 1.00 · isect 82 · creep 0.269 · gnd 60mm</td>
+<td>touch · 4.08ms · orth 0.047 · E× 1.00 · isect 60 · creep 0.624 · gnd 127mm</td>
+</tr>
+</tbody>
+</table></section><h2 class="group">cube_E1e9_it5</h2><div class="grid three"><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-10_phase0_tet_probe/cube_E1e9_it5/rollout.jpg" data-src="../media/2026-12-10_phase0_tet_probe/cube_E1e9_it5/rollout.mp4"></video><span class="play">▶</span><figcaption>rollout</figcaption></figure></div><h2 class="group">pile50_E1e7_it20</h2><div class="grid three"><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-10_phase0_tet_probe/pile50_E1e7_it20/rollout.jpg" data-src="../media/2026-12-10_phase0_tet_probe/pile50_E1e7_it20/rollout.mp4"></video><span class="play">▶</span><figcaption>rollout</figcaption></figure></div><h2 class="group">stack20_E1e6_it30</h2><div class="grid three"><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-10_phase0_tet_probe/stack20_E1e6_it30/rollout.jpg" data-src="../media/2026-12-10_phase0_tet_probe/stack20_E1e6_it30/rollout.mp4"></video><span class="play">▶</span><figcaption>rollout</figcaption></figure></div><h2 class="group">stack5_E1e7_it30_k1e4</h2><div class="grid three"><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-10_phase0_tet_probe/stack5_E1e7_it30_k1e4/rollout.jpg" data-src="../media/2026-12-10_phase0_tet_probe/stack5_E1e7_it30_k1e4/rollout.mp4"></video><span class="play">▶</span><figcaption>rollout</figcaption></figure></div><details class="stills"><summary>5 stills</summary><div class="grid four"><a href="../media/2026-12-10_phase0_tet_probe/frames/cube_E1e9_it5_t1.4.png" target="_blank"><img loading="lazy" src="../media/2026-12-10_phase0_tet_probe/frames/cube_E1e9_it5_t1.4.png" alt=""></a><a href="../media/2026-12-10_phase0_tet_probe/frames/pile50_E1e7_it20_t5.5.png" target="_blank"><img loading="lazy" src="../media/2026-12-10_phase0_tet_probe/frames/pile50_E1e7_it20_t5.5.png" alt=""></a><a href="../media/2026-12-10_phase0_tet_probe/frames/stack20_E1e6_it30_t1.4.png" target="_blank"><img loading="lazy" src="../media/2026-12-10_phase0_tet_probe/frames/stack20_E1e6_it30_t1.4.png" alt=""></a><a href="../media/2026-12-10_phase0_tet_probe/frames/stack20_E1e6_it30_t5.5.png" target="_blank"><img loading="lazy" src="../media/2026-12-10_phase0_tet_probe/frames/stack20_E1e6_it30_t5.5.png" alt=""></a><a href="../media/2026-12-10_phase0_tet_probe/frames/stack5_E1e7_it30_k1e4_t5.5.png" target="_blank"><img loading="lazy" src="../media/2026-12-10_phase0_tet_probe/frames/stack5_E1e7_it30_k1e4_t5.5.png" alt=""></a></div></details></main>
+<footer><p>RODEO is MIT-licensed. It builds on <a href="https://zhoujingyu.com/nedo/">NeDO</a> (Apache 2.0), whose contact
+model it carries over to affine bodies. Every number on this site comes from an entry in the <a href="../log.html">lab log</a>
+with its configuration and results folder.</p></footer>
+<div id="lightbox" hidden><video controls playsinline></video><button aria-label="Close">×</button></div>
+<script src="../assets/site.js"></script></body></html>

@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026-12-17_phase3_deterministic_compute · RODEO</title><link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>▲</text></svg>">
+</head><body>
+<header class="top"><a class="brand" href="../index.html"><span class="mark">▲</span> RODEO</a>
+<button class="menu" aria-label="Menu" onclick="document.body.classList.toggle('nav-open')">☰</button>
+<nav><a href="../index.html">Home</a><a href="../shots.html">Shots</a><a href="../benchmarks.html">Benchmarks</a><a href="../network.html">The network</a><a href="../log.html">Lab log</a><a href="../results/index.html" class=on>All results</a><a href="../reproduce.html">Reproduce</a><a href="https://github.com/byvfx/rodeo" class="gh">GitHub ↗</a></nav></header>
+<main class=""><p class="meta"><a href="index.html">All results</a> · 2026-12-17 · <a href="https://github.com/byvfx/rodeo/blob/main/results/2026-12-17_phase3_deterministic_compute">on GitHub</a></p><h1>Phase3 deterministic compute</h1><p class="meta mono">results/2026-12-17_phase3_deterministic_compute/</p><section class="prose"><h2>Seeds and run-to-run variation</h2>
+<p>mean ± standard deviation (smallest to largest). Seeds: [0, 1, 2, 3, 4]; 5 runs of seed 0. GPU: NVIDIA GeForce RTX 4070 Ti SUPER. --deterministic: ['True'].</p>
+<h4>wall_break</h4>
+<p>wall_break / newton (configs/phase3_glue.yaml): 61 bodies, 31050 triangles, 225 constraints. 9 of 9 runs complete.</p>
+<table>
+<thead>
+<tr>
+<th>metric</th>
+<th>5 runs of seed 0</th>
+<th>5 seeds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ms/step</td>
+<td>2276 ± 12 (2258 to 2291)</td>
+<td>2130 ± 163 (1903 to 2314)</td>
+</tr>
+<tr>
+<td>iterations</td>
+<td>41.9 ± 0.0 (41.9 to 41.9)</td>
+<td>40.4 ± 2.5 (37.2 to 44.2)</td>
+</tr>
+<tr>
+<td>residual (median)</td>
+<td>8.6e-07 ± 0.0e+00 (8.6e-07 to 8.6e-07)</td>
+<td>8.0e-07 ± 3.2e-07 (4.2e-07 to 1.4e-06)</td>
+</tr>
+<tr>
+<td>residual (max)</td>
+<td>3.3e+01 ± 0.0e+00 (3.3e+01 to 3.3e+01)</td>
+<td>5.1e+01 ± 5.3e+01 (5.3e-01 to 1.5e+02)</td>
+</tr>
+<tr>
+<td>penetration mm</td>
+<td>0.000 ± 0.000 (0.000 to 0.000)</td>
+<td>0.000 ± 0.000 (0.000 to 0.000)</td>
+</tr>
+<tr>
+<td>broken</td>
+<td>210 ± 0 (210 to 210)</td>
+<td>204 ± 10 (189 to 213)</td>
+</tr>
+<tr>
+<td>first break step</td>
+<td>5 ± 0 (5 to 5)</td>
+<td>5 ± 0 (5 to 5)</td>
+</tr>
+<tr>
+<td>creep mm/s</td>
+<td>1361.5 ± 0.0 (1361.5 to 1361.5)</td>
+<td>876.6 ± 330.3 (420.4 to 1361.5)</td>
+</tr>
+</tbody>
+</table>
+<p>Bodies of the repeated runs against the first, mm (median over bodies · largest; the worst repeat): 0.25 s: 0 · 0; 0.5 s: 0 · 0; 1.0 s: 0 · 0; 2.0 s: 0 · 0</p>
+<h4>glass_drop</h4>
+<p>glass_drop / newton (configs/phase3_handoff.yaml): 50 bodies, 3048 triangles, 90 constraints. 9 of 9 runs complete.</p>
+<table>
+<thead>
+<tr>
+<th>metric</th>
+<th>5 runs of seed 0</th>
+<th>5 seeds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ms/step</td>
+<td>303 ± 3 (299 to 308)</td>
+<td>302 ± 4 (299 to 308)</td>
+</tr>
+<tr>
+<td>iterations</td>
+<td>6.1 ± 0.0 (6.1 to 6.1)</td>
+<td>6.1 ± 0.0 (6.1 to 6.1)</td>
+</tr>
+<tr>
+<td>residual (median)</td>
+<td>2.2e-08 ± 0.0e+00 (2.2e-08 to 2.2e-08)</td>
+<td>2.2e-08 ± 0.0e+00 (2.2e-08 to 2.2e-08)</td>
+</tr>
+<tr>
+<td>residual (max)</td>
+<td>9.7e-05 ± 0.0e+00 (9.7e-05 to 9.7e-05)</td>
+<td>9.7e-05 ± 0.0e+00 (9.7e-05 to 9.7e-05)</td>
+</tr>
+<tr>
+<td>penetration mm</td>
+<td>0.000 ± 0.000 (0.000 to 0.000)</td>
+<td>0.000 ± 0.000 (0.000 to 0.000)</td>
+</tr>
+<tr>
+<td>broken</td>
+<td>22 ± 0 (22 to 22)</td>
+<td>22 ± 0 (22 to 22)</td>
+</tr>
+<tr>
+<td>first break step</td>
+<td>2 ± 0 (2 to 2)</td>
+<td>2 ± 0 (2 to 2)</td>
+</tr>
+<tr>
+<td>creep mm/s</td>
+<td>162.3 ± 0.0 (162.3 to 162.3)</td>
+<td>162.3 ± 0.0 (162.3 to 162.3)</td>
+</tr>
+</tbody>
+</table>
+<p>Bodies of the repeated runs against the first, mm (median over bodies · largest; the worst repeat): 0.25 s: 0 · 0; 0.5 s: 0 · 0; 1.0 s: 0 · 0; 2.0 s: 0 · 0</p>
+<h4>slab_break</h4>
+<p>slab_break / newton (configs/phase3_handoff.yaml): 43 bodies, 13440 triangles, 109 constraints. 9 of 9 runs complete.</p>
+<table>
+<thead>
+<tr>
+<th>metric</th>
+<th>5 runs of seed 0</th>
+<th>5 seeds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ms/step</td>
+<td>385 ± 2 (383 to 388)</td>
+<td>925 ± 290 (386 to 1189)</td>
+</tr>
+<tr>
+<td>iterations</td>
+<td>7.7 ± 0.0 (7.7 to 7.7)</td>
+<td>10.7 ± 2.4 (7.7 to 13.3)</td>
+</tr>
+<tr>
+<td>residual (median)</td>
+<td>2.4e-07 ± 0.0e+00 (2.4e-07 to 2.4e-07)</td>
+<td>1.9e-07 ± 1.0e-07 (8.9e-09 to 3.0e-07)</td>
+</tr>
+<tr>
+<td>residual (max)</td>
+<td>2.5e+01 ± 0.0e+00 (2.5e+01 to 2.5e+01)</td>
+<td>4.2e+01 ± 2.1e+01 (2.5e+01 to 8.2e+01)</td>
+</tr>
+<tr>
+<td>penetration mm</td>
+<td>0.000 ± 0.000 (0.000 to 0.000)</td>
+<td>0.000 ± 0.000 (0.000 to 0.000)</td>
+</tr>
+<tr>
+<td>broken</td>
+<td>35 ± 0 (35 to 35)</td>
+<td>44 ± 6 (35 to 54)</td>
+</tr>
+<tr>
+<td>first break step</td>
+<td>6 ± 0 (6 to 6)</td>
+<td>6 ± 0 (6 to 6)</td>
+</tr>
+<tr>
+<td>creep mm/s</td>
+<td>29.5 ± 0.0 (29.5 to 29.5)</td>
+<td>149.2 ± 238.6 (3.2 to 623.6)</td>
+</tr>
+</tbody>
+</table>
+<p>Bodies of the repeated runs against the first, mm (median over bodies · largest; the worst repeat): 0.25 s: 0 · 0; 0.5 s: 0 · 0; 1.0 s: 0 · 0; 2.0 s: 0 · 0</p>
+<h4>pile50_newton</h4>
+<p>pile50 / newton (configs/phase3_stacks.yaml): 50 bodies, 18874 triangles, 0 constraints. 9 of 9 runs complete.</p>
+<table>
+<thead>
+<tr>
+<th>metric</th>
+<th>5 runs of seed 0</th>
+<th>5 seeds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ms/step</td>
+<td>641 ± 3 (638 to 645)</td>
+<td>670 ± 79 (581 to 774)</td>
+</tr>
+<tr>
+<td>iterations</td>
+<td>18.7 ± 0.0 (18.7 to 18.7)</td>
+<td>19.7 ± 2.6 (16.7 to 23.7)</td>
+</tr>
+<tr>
+<td>residual (median)</td>
+<td>3.5e-08 ± 0.0e+00 (3.5e-08 to 3.5e-08)</td>
+<td>4.6e-08 ± 2.0e-08 (1.2e-08 to 7.0e-08)</td>
+</tr>
+<tr>
+<td>residual (max)</td>
+<td>1.5e+00 ± 0.0e+00 (1.5e+00 to 1.5e+00)</td>
+<td>2.0e+00 ± 2.2e+00 (5.1e-01 to 6.3e+00)</td>
+</tr>
+<tr>
+<td>penetration mm</td>
+<td>0.000 ± 0.000 (0.000 to 0.000)</td>
+<td>0.000 ± 0.000 (0.000 to 0.000)</td>
+</tr>
+<tr>
+<td>creep mm/s</td>
+<td>4.2 ± 0.0 (4.2 to 4.2)</td>
+<td>73.0 ± 92.6 (2.2 to 233.4)</td>
+</tr>
+</tbody>
+</table>
+<p>Bodies of the repeated runs against the first, mm (median over bodies · largest; the worst repeat): 0.25 s: 0 · 0; 0.5 s: 0 · 0; 1.0 s: 0 · 0; 2.0 s: 0 · 0</p>
+<h4>pile50_hybrid</h4>
+<p>pile50 / g5_h10 (configs/phase3_stacks.yaml): 50 bodies, 18874 triangles, 0 constraints. 9 of 9 runs complete.</p>
+<table>
+<thead>
+<tr>
+<th>metric</th>
+<th>5 runs of seed 0</th>
+<th>5 seeds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ms/step</td>
+<td>507 ± 5 (500 to 517)</td>
+<td>516 ± 31 (485 to 575)</td>
+</tr>
+<tr>
+<td>iterations</td>
+<td>23.6 ± 0.0 (23.6 to 23.6)</td>
+<td>23.6 ± 0.3 (23.3 to 24.2)</td>
+</tr>
+<tr>
+<td>residual (median)</td>
+<td>1.1e-07 ± 0.0e+00 (1.1e-07 to 1.1e-07)</td>
+<td>1.3e-07 ± 2.6e-08 (1.0e-07 to 1.8e-07)</td>
+</tr>
+<tr>
+<td>residual (max)</td>
+<td>5.4e+00 ± 0.0e+00 (5.4e+00 to 5.4e+00)</td>
+<td>7.9e+00 ± 3.4e+00 (3.4e+00 to 1.3e+01)</td>
+</tr>
+<tr>
+<td>penetration mm</td>
+<td>0.000 ± 0.000 (0.000 to 0.000)</td>
+<td>0.000 ± 0.000 (0.000 to 0.000)</td>
+</tr>
+<tr>
+<td>creep mm/s</td>
+<td>1.9 ± 0.0 (1.9 to 1.9)</td>
+<td>109.9 ± 213.1 (1.9 to 536.0)</td>
+</tr>
+</tbody>
+</table>
+<p>Bodies of the repeated runs against the first, mm (median over bodies · largest; the worst repeat): 0.25 s: 0 · 0; 0.5 s: 0 · 0; 1.0 s: 0 · 0; 2.0 s: 0 · 0</p>
+<h4>stack20_newton</h4>
+<p>stack20 / newton (configs/phase3_stacks.yaml): 20 bodies, 7680 triangles, 0 constraints. 5 of 5 runs complete.</p>
+<table>
+<thead>
+<tr>
+<th>metric</th>
+<th>5 runs of seed 0</th>
+<th>1 seeds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ms/step</td>
+<td>329 ± 8 (323 to 345)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>iterations</td>
+<td>3.9 ± 0.0 (3.9 to 3.9)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>residual (median)</td>
+<td>5.8e-07 ± 0.0e+00 (5.8e-07 to 5.8e-07)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>residual (max)</td>
+<td>3.2e-06 ± 0.0e+00 (3.2e-06 to 3.2e-06)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>penetration mm</td>
+<td>0.000 ± 0.000 (0.000 to 0.000)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>creep mm/s</td>
+<td>0.8 ± 0.0 (0.8 to 0.8)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>top drift mm</td>
+<td>0.58 ± 0.00 (0.58 to 0.58)</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>Bodies of the repeated runs against the first, mm (median over bodies · largest; the worst repeat): 0.25 s: 0 · 0; 0.5 s: 0 · 0; 1.0 s: 0 · 0; 2.0 s: 0 · 0</p>
+<h4>stack20_hybrid</h4>
+<p>stack20 / g5_h10 (configs/phase3_stacks.yaml): 20 bodies, 7680 triangles, 0 constraints. 5 of 5 runs complete.</p>
+<table>
+<thead>
+<tr>
+<th>metric</th>
+<th>5 runs of seed 0</th>
+<th>1 seeds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ms/step</td>
+<td>798 ± 4 (793 to 803)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>iterations</td>
+<td>23.6 ± 0.0 (23.6 to 23.6)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>residual (median)</td>
+<td>3.0e-07 ± 0.0e+00 (3.0e-07 to 3.0e-07)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>residual (max)</td>
+<td>8.2e+01 ± 0.0e+00 (8.2e+01 to 8.2e+01)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>penetration mm</td>
+<td>0.000 ± 0.000 (0.000 to 0.000)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>creep mm/s</td>
+<td>28.1 ± 0.0 (28.1 to 28.1)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>top drift mm</td>
+<td>12.09 ± 0.00 (12.09 to 12.09)</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>Bodies of the repeated runs against the first, mm (median over bodies · largest; the worst repeat): 0.25 s: 0 · 0; 0.5 s: 0 · 0; 1.0 s: 0 · 0; 2.0 s: 0 · 0</p></section><details class="stills"><summary>41 stills</summary><div class="grid four"><a href="../media/2026-12-17_phase3_deterministic_compute/glass_drop/s0_r0/glass_drop/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_deterministic_compute/glass_drop/s0_r0/glass_drop/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_deterministic_compute/glass_drop/s0_r1/glass_drop/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_deterministic_compute/glass_drop/s0_r1/glass_drop/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_deterministic_compute/glass_drop/s0_r2/glass_drop/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_deterministic_compute/glass_drop/s0_r2/glass_drop/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_deterministic_compute/glass_drop/s0_r3/glass_drop/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_deterministic_compute/glass_drop/s0_r3/glass_drop/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_deterministic_compute/glass_drop/s0_r4/glass_drop/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_deterministic_compute/glass_drop/s0_r4/glass_drop/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_deterministic_compute/glass_drop/s1_r0/glass_drop/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_deterministic_compute/glass_drop/s1_r0/glass_drop/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_deterministic_compute/glass_drop/s2_r0/glass_drop/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_deterministic_compute/glass_drop/s2_r0/glass_drop/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_deterministic_compute/glass_drop/s3_r0/glass_drop/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_deterministic_compute/glass_drop/s3_r0/glass_drop/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_deterministic_compute/glass_drop/s4_r0/glass_drop/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_deterministic_compute/glass_drop/s4_r0/glass_drop/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_deterministic_compute/pile50_newton/s0_r0/pile50/residual.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_deterministic_compute/pile50_newton/s0_r0/pile50/residual.png" alt=""></a><a href="../media/2026-12-17_phase3_deterministic_compute/pile50_newton/s0_r1/pile50/residual.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_deterministic_compute/pile50_newton/s0_r1/pile50/residual.png" alt=""></a><a href="../media/2026-12-17_phase3_deterministic_compute/pile50_newton/s0_r2/pile50/residual.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_deterministic_compute/pile50_newton/s0_r2/pile50/residual.png" alt=""></a><a href="../media/2026-12-17_phase3_deterministic_compute/pile50_newton/s0_r3/pile50/residual.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_deterministic_compute/pile50_newton/s0_r3/pile50/residual.png" alt=""></a><a href="../media/2026-12-17_phase3_deterministic_compute/pile50_newton/s0_r4/pile50/residual.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_deterministic_compute/pile50_newton/s0_r4/pile50/residual.png" alt=""></a><a href="../media/2026-12-17_phase3_deterministic_compute/pile50_newton/s1_r0/pile50/residual.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_deterministic_compute/pile50_newton/s1_r0/pile50/residual.png" alt=""></a><a href="../media/2026-12-17_phase3_deterministic_compute/pile50_newton/s2_r0/pile50/residual.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_deterministic_compute/pile50_newton/s2_r0/pile50/residual.png" alt=""></a><a href="../media/2026-12-17_phase3_deterministic_compute/pile50_newton/s3_r0/pile50/residual.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_deterministic_compute/pile50_newton/s3_r0/pile50/residual.png" alt=""></a><a href="../media/2026-12-17_phase3_deterministic_compute/pile50_newton/s4_r0/pile50/residual.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_deterministic_compute/pile50_newton/s4_r0/pile50/residual.png" alt=""></a><a href="../media/2026-12-17_phase3_deterministic_compute/slab_break/s0_r0/slab_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_deterministic_compute/slab_break/s0_r0/slab_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_deterministic_compute/slab_break/s0_r1/slab_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_deterministic_compute/slab_break/s0_r1/slab_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_deterministic_compute/slab_break/s0_r2/slab_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_deterministic_compute/slab_break/s0_r2/slab_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_deterministic_compute/slab_break/s0_r3/slab_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_deterministic_compute/slab_break/s0_r3/slab_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_deterministic_compute/slab_break/s0_r4/slab_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_deterministic_compute/slab_break/s0_r4/slab_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_deterministic_compute/slab_break/s1_r0/slab_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_deterministic_compute/slab_break/s1_r0/slab_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_deterministic_compute/slab_break/s2_r0/slab_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_deterministic_compute/slab_break/s2_r0/slab_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_deterministic_compute/slab_break/s3_r0/slab_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_deterministic_compute/slab_break/s3_r0/slab_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_deterministic_compute/slab_break/s4_r0/slab_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_deterministic_compute/slab_break/s4_r0/slab_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_deterministic_compute/stack20_newton/s0_r0/stack20/residual.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_deterministic_compute/stack20_newton/s0_r0/stack20/residual.png" alt=""></a><a href="../media/2026-12-17_phase3_deterministic_compute/stack20_newton/s0_r1/stack20/residual.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_deterministic_compute/stack20_newton/s0_r1/stack20/residual.png" alt=""></a><a href="../media/2026-12-17_phase3_deterministic_compute/stack20_newton/s0_r2/stack20/residual.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_deterministic_compute/stack20_newton/s0_r2/stack20/residual.png" alt=""></a><a href="../media/2026-12-17_phase3_deterministic_compute/stack20_newton/s0_r3/stack20/residual.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_deterministic_compute/stack20_newton/s0_r3/stack20/residual.png" alt=""></a><a href="../media/2026-12-17_phase3_deterministic_compute/stack20_newton/s0_r4/stack20/residual.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_deterministic_compute/stack20_newton/s0_r4/stack20/residual.png" alt=""></a><a href="../media/2026-12-17_phase3_deterministic_compute/wall_break/s0_r0/wall_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_deterministic_compute/wall_break/s0_r0/wall_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_deterministic_compute/wall_break/s0_r1/wall_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_deterministic_compute/wall_break/s0_r1/wall_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_deterministic_compute/wall_break/s0_r2/wall_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_deterministic_compute/wall_break/s0_r2/wall_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_deterministic_compute/wall_break/s0_r3/wall_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_deterministic_compute/wall_break/s0_r3/wall_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_deterministic_compute/wall_break/s0_r4/wall_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_deterministic_compute/wall_break/s0_r4/wall_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_deterministic_compute/wall_break/s1_r0/wall_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_deterministic_compute/wall_break/s1_r0/wall_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_deterministic_compute/wall_break/s2_r0/wall_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_deterministic_compute/wall_break/s2_r0/wall_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_deterministic_compute/wall_break/s3_r0/wall_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_deterministic_compute/wall_break/s3_r0/wall_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_deterministic_compute/wall_break/s4_r0/wall_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_deterministic_compute/wall_break/s4_r0/wall_break/constraints.png" alt=""></a></div></details></main>
+<footer><p>RODEO is MIT-licensed. It builds on <a href="https://zhoujingyu.com/nedo/">NeDO</a> (Apache 2.0), whose contact
+model it carries over to affine bodies. Every number on this site comes from an entry in the <a href="../log.html">lab log</a>
+with its configuration and results folder.</p></footer>
+<div id="lightbox" hidden><video controls playsinline></video><button aria-label="Close">×</button></div>
+<script src="../assets/site.js"></script></body></html>

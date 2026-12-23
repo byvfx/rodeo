@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026-12-13_phase3_hard_soft · RODEO</title><link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>▲</text></svg>">
+</head><body>
+<header class="top"><a class="brand" href="../index.html"><span class="mark">▲</span> RODEO</a>
+<button class="menu" aria-label="Menu" onclick="document.body.classList.toggle('nav-open')">☰</button>
+<nav><a href="../index.html">Home</a><a href="../shots.html">Shots</a><a href="../benchmarks.html">Benchmarks</a><a href="../network.html">The network</a><a href="../log.html">Lab log</a><a href="../results/index.html" class=on>All results</a><a href="../reproduce.html">Reproduce</a><a href="https://github.com/byvfx/rodeo" class="gh">GitHub ↗</a></nav></header>
+<main class=""><p class="meta"><a href="index.html">All results</a> · 2026-12-13 · <a href="https://github.com/byvfx/rodeo/blob/main/results/2026-12-13_phase3_hard_soft">on GitHub</a></p><h1>Phase3 hard soft</h1><p class="meta mono">results/2026-12-13_phase3_hard_soft/</p><div class="mentions"><b>In the lab log:</b><a href="../log.html#2026-12-13-phase-3-hard-and-soft-constraints-plasticity">2026-12-13 · Hard and soft constraints, plasticity</a></div><section class="prose"><table>
+<thead>
+<tr>
+<th>scene</th>
+<th style="text-align: right;">bodies</th>
+<th style="text-align: right;">tris</th>
+<th style="text-align: right;">constraints</th>
+<th>solver</th>
+<th>status</th>
+<th style="text-align: right;">ms/step</th>
+<th style="text-align: right;">iters</th>
+<th>residual (median)</th>
+<th style="text-align: right;">pen mm</th>
+<th style="text-align: right;">orth max</th>
+<th style="text-align: right;">broken</th>
+<th style="text-align: right;">first break step</th>
+<th style="text-align: right;">max anchor distance mm</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>chain_hard</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">72</td>
+<td style="text-align: right;">6</td>
+<td>newton</td>
+<td>complete</td>
+<td style="text-align: right;">1290.9</td>
+<td style="text-align: right;">13.8</td>
+<td>5.4e-08</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.7e-05</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">None</td>
+<td style="text-align: right;">0.020</td>
+</tr>
+<tr>
+<td>beam_hard</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">2064</td>
+<td style="text-align: right;">6</td>
+<td>newton</td>
+<td>complete</td>
+<td style="text-align: right;">116.2</td>
+<td style="text-align: right;">3.0</td>
+<td>9.0e-09</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">9.7e-05</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">None</td>
+<td style="text-align: right;">0.038</td>
+</tr>
+<tr>
+<td>beam_soft</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">2064</td>
+<td style="text-align: right;">6</td>
+<td>newton</td>
+<td>complete</td>
+<td style="text-align: right;">395.1</td>
+<td style="text-align: right;">10.3</td>
+<td>3.3e-08</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">6.0e-05</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">None</td>
+<td style="text-align: right;">2.136</td>
+</tr>
+<tr>
+<td>beam_plastic</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">2064</td>
+<td style="text-align: right;">6</td>
+<td>newton</td>
+<td>complete</td>
+<td style="text-align: right;">330.2</td>
+<td style="text-align: right;">8.7</td>
+<td>1.5e-07</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">1.0e-04</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">None</td>
+<td style="text-align: right;">6.792</td>
+</tr>
+</tbody>
+</table></section><h2 class="group">beam_hard</h2><div class="grid three"><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-13_phase3_hard_soft/beam_hard/newton.jpg" data-src="../media/2026-12-13_phase3_hard_soft/beam_hard/newton.mp4"></video><span class="play">▶</span><figcaption>newton</figcaption></figure></div><h2 class="group">beam_plastic</h2><div class="grid three"><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-13_phase3_hard_soft/beam_plastic/newton.jpg" data-src="../media/2026-12-13_phase3_hard_soft/beam_plastic/newton.mp4"></video><span class="play">▶</span><figcaption>newton</figcaption></figure></div><h2 class="group">beam_soft</h2><div class="grid three"><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-13_phase3_hard_soft/beam_soft/newton.jpg" data-src="../media/2026-12-13_phase3_hard_soft/beam_soft/newton.mp4"></video><span class="play">▶</span><figcaption>newton</figcaption></figure></div><h2 class="group">chain_hard</h2><div class="grid three"><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-13_phase3_hard_soft/chain_hard/newton.jpg" data-src="../media/2026-12-13_phase3_hard_soft/chain_hard/newton.mp4"></video><span class="play">▶</span><figcaption>newton</figcaption></figure></div><details class="stills"><summary>4 stills</summary><div class="grid four"><a href="../media/2026-12-13_phase3_hard_soft/beam_hard/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-13_phase3_hard_soft/beam_hard/constraints.png" alt=""></a><a href="../media/2026-12-13_phase3_hard_soft/beam_plastic/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-13_phase3_hard_soft/beam_plastic/constraints.png" alt=""></a><a href="../media/2026-12-13_phase3_hard_soft/beam_soft/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-13_phase3_hard_soft/beam_soft/constraints.png" alt=""></a><a href="../media/2026-12-13_phase3_hard_soft/chain_hard/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-13_phase3_hard_soft/chain_hard/constraints.png" alt=""></a></div></details></main>
+<footer><p>RODEO is MIT-licensed. It builds on <a href="https://zhoujingyu.com/nedo/">NeDO</a> (Apache 2.0), whose contact
+model it carries over to affine bodies. Every number on this site comes from an entry in the <a href="../log.html">lab log</a>
+with its configuration and results folder.</p></footer>
+<div id="lightbox" hidden><video controls playsinline></video><button aria-label="Close">×</button></div>
+<script src="../assets/site.js"></script></body></html>

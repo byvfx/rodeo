@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026-12-13_phase3_newton_start · RODEO</title><link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>▲</text></svg>">
+</head><body>
+<header class="top"><a class="brand" href="../index.html"><span class="mark">▲</span> RODEO</a>
+<button class="menu" aria-label="Menu" onclick="document.body.classList.toggle('nav-open')">☰</button>
+<nav><a href="../index.html">Home</a><a href="../shots.html">Shots</a><a href="../benchmarks.html">Benchmarks</a><a href="../network.html">The network</a><a href="../log.html">Lab log</a><a href="../results/index.html" class=on>All results</a><a href="../reproduce.html">Reproduce</a><a href="https://github.com/byvfx/rodeo" class="gh">GitHub ↗</a></nav></header>
+<main class=""><p class="meta"><a href="index.html">All results</a> · 2026-12-13 · <a href="https://github.com/byvfx/rodeo/blob/main/results/2026-12-13_phase3_newton_start">on GitHub</a></p><h1>Phase3 newton start</h1><p class="meta mono">results/2026-12-13_phase3_newton_start/</p><div class="mentions"><b>In the lab log:</b><a href="../log.html#2026-12-13-phase-3-why-small-fast-scenes-were-slow-the-trust-ball-not-the-newton">2026-12-13 · Why small fast scenes were slow: the trust ball, not the Newton start</a><a href="../log.html#2026-12-13-phase-3-cone-chain-profile-neighbour-collisions-and-the-cost-of-the-j">2026-12-13 · Cone chain profile: neighbour collisions and the cost of the joint derivatives</a></div><section class="prose"><table>
+<thead>
+<tr>
+<th>scene</th>
+<th style="text-align: right;">bodies</th>
+<th style="text-align: right;">tris</th>
+<th style="text-align: right;">constraints</th>
+<th>solver</th>
+<th>status</th>
+<th style="text-align: right;">ms/step</th>
+<th style="text-align: right;">iters</th>
+<th>residual (median)</th>
+<th style="text-align: right;">pen mm</th>
+<th style="text-align: right;">orth max</th>
+<th style="text-align: right;">broken</th>
+<th style="text-align: right;">first break step</th>
+<th style="text-align: right;">max anchor distance mm</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>cone_free</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">96</td>
+<td style="text-align: right;">0</td>
+<td>newton_ball</td>
+<td>complete</td>
+<td style="text-align: right;">462.6</td>
+<td style="text-align: right;">6.2</td>
+<td>1.7e-08</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">1.1e-03</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">None</td>
+<td style="text-align: right;">0.000</td>
+</tr>
+<tr>
+<td>cone_free</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">96</td>
+<td style="text-align: right;">0</td>
+<td>newton_both</td>
+<td>complete</td>
+<td style="text-align: right;">483.8</td>
+<td style="text-align: right;">6.5</td>
+<td>8.7e-09</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">1.1e-03</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">None</td>
+<td style="text-align: right;">0.000</td>
+</tr>
+<tr>
+<td>cone_free</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">96</td>
+<td style="text-align: right;">0</td>
+<td>newton</td>
+<td>complete</td>
+<td style="text-align: right;">2577.3</td>
+<td style="text-align: right;">13.3</td>
+<td>9.3e-09</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">1.1e-03</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">None</td>
+<td style="text-align: right;">0.000</td>
+</tr>
+<tr>
+<td>cone_hard</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">96</td>
+<td style="text-align: right;">0</td>
+<td>newton</td>
+<td>complete</td>
+<td style="text-align: right;">3688.8</td>
+<td style="text-align: right;">15.9</td>
+<td>2.5e-06</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">1.1e-03</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">None</td>
+<td style="text-align: right;">0.000</td>
+</tr>
+<tr>
+<td>cone_hard</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">96</td>
+<td style="text-align: right;">0</td>
+<td>newton_start</td>
+<td>complete</td>
+<td style="text-align: right;">3871.9</td>
+<td style="text-align: right;">13.9</td>
+<td>2.7e-06</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">1.1e-03</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">None</td>
+<td style="text-align: right;">0.000</td>
+</tr>
+<tr>
+<td>cone_hard</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">96</td>
+<td style="text-align: right;">0</td>
+<td>newton_ball</td>
+<td>complete</td>
+<td style="text-align: right;">2400.2</td>
+<td style="text-align: right;">12.4</td>
+<td>3.4e-06</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">1.1e-03</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">None</td>
+<td style="text-align: right;">0.000</td>
+</tr>
+<tr>
+<td>cone_hard</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">96</td>
+<td style="text-align: right;">0</td>
+<td>newton_both</td>
+<td>complete</td>
+<td style="text-align: right;">1581.6</td>
+<td style="text-align: right;">10.7</td>
+<td>4.5e-06</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">1.1e-03</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">None</td>
+<td style="text-align: right;">0.000</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>scene</th>
+<th style="text-align: right;">joints</th>
+<th>solver</th>
+<th style="text-align: right;">position error max mm</th>
+<th style="text-align: right;">angle past limit max deg</th>
+<th style="text-align: right;">at the end deg</th>
+<th style="text-align: right;">swing max deg</th>
+<th style="text-align: right;">twist max deg</th>
+<th style="text-align: right;">offset max m</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>cone_free</td>
+<td style="text-align: right;">8</td>
+<td>newton_ball</td>
+<td style="text-align: right;">0.051</td>
+<td style="text-align: right;">1.08</td>
+<td style="text-align: right;">0.05</td>
+<td style="text-align: right;">21.1</td>
+<td style="text-align: right;">0.0</td>
+<td style="text-align: right;">0.000</td>
+</tr>
+<tr>
+<td>cone_free</td>
+<td style="text-align: right;">8</td>
+<td>newton_both</td>
+<td style="text-align: right;">0.051</td>
+<td style="text-align: right;">1.08</td>
+<td style="text-align: right;">0.05</td>
+<td style="text-align: right;">21.1</td>
+<td style="text-align: right;">0.0</td>
+<td style="text-align: right;">0.000</td>
+</tr>
+<tr>
+<td>cone_free</td>
+<td style="text-align: right;">8</td>
+<td>newton</td>
+<td style="text-align: right;">0.051</td>
+<td style="text-align: right;">1.08</td>
+<td style="text-align: right;">0.05</td>
+<td style="text-align: right;">21.1</td>
+<td style="text-align: right;">0.0</td>
+<td style="text-align: right;">0.000</td>
+</tr>
+<tr>
+<td>cone_hard</td>
+<td style="text-align: right;">8</td>
+<td>newton</td>
+<td style="text-align: right;">0.412</td>
+<td style="text-align: right;">0.91</td>
+<td style="text-align: right;">0.05</td>
+<td style="text-align: right;">20.9</td>
+<td style="text-align: right;">5.0</td>
+<td style="text-align: right;">0.000</td>
+</tr>
+<tr>
+<td>cone_hard</td>
+<td style="text-align: right;">8</td>
+<td>newton_start</td>
+<td style="text-align: right;">0.411</td>
+<td style="text-align: right;">0.91</td>
+<td style="text-align: right;">0.05</td>
+<td style="text-align: right;">20.9</td>
+<td style="text-align: right;">5.0</td>
+<td style="text-align: right;">0.000</td>
+</tr>
+<tr>
+<td>cone_hard</td>
+<td style="text-align: right;">8</td>
+<td>newton_ball</td>
+<td style="text-align: right;">0.371</td>
+<td style="text-align: right;">0.90</td>
+<td style="text-align: right;">0.05</td>
+<td style="text-align: right;">20.9</td>
+<td style="text-align: right;">5.0</td>
+<td style="text-align: right;">0.000</td>
+</tr>
+<tr>
+<td>cone_hard</td>
+<td style="text-align: right;">8</td>
+<td>newton_both</td>
+<td style="text-align: right;">0.371</td>
+<td style="text-align: right;">0.90</td>
+<td style="text-align: right;">0.05</td>
+<td style="text-align: right;">20.9</td>
+<td style="text-align: right;">5.0</td>
+<td style="text-align: right;">0.000</td>
+</tr>
+</tbody>
+</table></section><h2 class="group">chain_hard</h2><div class="grid three"><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-13_phase3_newton_start/chain_hard/newton.jpg" data-src="../media/2026-12-13_phase3_newton_start/chain_hard/newton.mp4"></video><span class="play">▶</span><figcaption>newton</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-13_phase3_newton_start/chain_hard/newton_ball.jpg" data-src="../media/2026-12-13_phase3_newton_start/chain_hard/newton_ball.mp4"></video><span class="play">▶</span><figcaption>newton ball</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-13_phase3_newton_start/chain_hard/newton_both.jpg" data-src="../media/2026-12-13_phase3_newton_start/chain_hard/newton_both.mp4"></video><span class="play">▶</span><figcaption>newton both</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-13_phase3_newton_start/chain_hard/newton_start.jpg" data-src="../media/2026-12-13_phase3_newton_start/chain_hard/newton_start.mp4"></video><span class="play">▶</span><figcaption>newton start</figcaption></figure></div><h2 class="group">cone_free</h2><div class="grid three"><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-13_phase3_newton_start/cone_free/newton.jpg" data-src="../media/2026-12-13_phase3_newton_start/cone_free/newton.mp4"></video><span class="play">▶</span><figcaption>newton</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-13_phase3_newton_start/cone_free/newton_ball.jpg" data-src="../media/2026-12-13_phase3_newton_start/cone_free/newton_ball.mp4"></video><span class="play">▶</span><figcaption>newton ball</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-13_phase3_newton_start/cone_free/newton_both.jpg" data-src="../media/2026-12-13_phase3_newton_start/cone_free/newton_both.mp4"></video><span class="play">▶</span><figcaption>newton both</figcaption></figure></div><h2 class="group">cone_hard</h2><div class="grid three"><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-13_phase3_newton_start/cone_hard/newton.jpg" data-src="../media/2026-12-13_phase3_newton_start/cone_hard/newton.mp4"></video><span class="play">▶</span><figcaption>newton</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-13_phase3_newton_start/cone_hard/newton_ball.jpg" data-src="../media/2026-12-13_phase3_newton_start/cone_hard/newton_ball.mp4"></video><span class="play">▶</span><figcaption>newton ball</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-13_phase3_newton_start/cone_hard/newton_both.jpg" data-src="../media/2026-12-13_phase3_newton_start/cone_hard/newton_both.mp4"></video><span class="play">▶</span><figcaption>newton both</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-13_phase3_newton_start/cone_hard/newton_start.jpg" data-src="../media/2026-12-13_phase3_newton_start/cone_hard/newton_start.mp4"></video><span class="play">▶</span><figcaption>newton start</figcaption></figure></div><h2 class="group">springs</h2><div class="grid three"><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-13_phase3_newton_start/springs/newton.jpg" data-src="../media/2026-12-13_phase3_newton_start/springs/newton.mp4"></video><span class="play">▶</span><figcaption>newton</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-13_phase3_newton_start/springs/newton_ball.jpg" data-src="../media/2026-12-13_phase3_newton_start/springs/newton_ball.mp4"></video><span class="play">▶</span><figcaption>newton ball</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-13_phase3_newton_start/springs/newton_both.jpg" data-src="../media/2026-12-13_phase3_newton_start/springs/newton_both.mp4"></video><span class="play">▶</span><figcaption>newton both</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-13_phase3_newton_start/springs/newton_start.jpg" data-src="../media/2026-12-13_phase3_newton_start/springs/newton_start.mp4"></video><span class="play">▶</span><figcaption>newton start</figcaption></figure></div><details class="stills"><summary>4 stills</summary><div class="grid four"><a href="../media/2026-12-13_phase3_newton_start/chain_hard/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-13_phase3_newton_start/chain_hard/constraints.png" alt=""></a><a href="../media/2026-12-13_phase3_newton_start/cone_free/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-13_phase3_newton_start/cone_free/constraints.png" alt=""></a><a href="../media/2026-12-13_phase3_newton_start/cone_hard/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-13_phase3_newton_start/cone_hard/constraints.png" alt=""></a><a href="../media/2026-12-13_phase3_newton_start/springs/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-13_phase3_newton_start/springs/constraints.png" alt=""></a></div></details></main>
+<footer><p>RODEO is MIT-licensed. It builds on <a href="https://zhoujingyu.com/nedo/">NeDO</a> (Apache 2.0), whose contact
+model it carries over to affine bodies. Every number on this site comes from an entry in the <a href="../log.html">lab log</a>
+with its configuration and results folder.</p></footer>
+<div id="lightbox" hidden><video controls playsinline></video><button aria-label="Close">×</button></div>
+<script src="../assets/site.js"></script></body></html>

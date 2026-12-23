@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The network: a negative result · RODEO</title><link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>▲</text></svg>">
+</head><body>
+<header class="top"><a class="brand" href="index.html"><span class="mark">▲</span> RODEO</a>
+<button class="menu" aria-label="Menu" onclick="document.body.classList.toggle('nav-open')">☰</button>
+<nav><a href="index.html">Home</a><a href="shots.html">Shots</a><a href="benchmarks.html">Benchmarks</a><a href="network.html" class=on>The network</a><a href="log.html">Lab log</a><a href="results/index.html">All results</a><a href="reproduce.html">Reproduce</a><a href="https://github.com/byvfx/rodeo" class="gh">GitHub ↗</a></nav></header>
+<main class=""><h1>The network: a negative result</h1><section class="prose"><p>20 network iterations, then up to 10 iterations of the classical finisher (the <em>hybrid</em>). On a 50-piece pile it does not pay: over 20
+seeds of a 50-piece pile it takes 1.50 times as long as Newton, slower every time, and leaves 431 of 4800 steps not fully converged
+against none (RTX 4070 Ti SUPER, 2026-12-20). Until that day it looked like a gain (0.69 of Newton's time); Newton has since become 2.1
+times faster on that scene, and the hybrid has not. On the 20-box stack it takes twice as long as Newton. On piles of 200 to 1000 pieces, made to solve every step, it is 1.1 to 1.4
+times slower than the classical solver without the dense matrix (<code>EXPERIMENTS.md</code>, 2026-12-20). That solver is also what scales:
+500 pieces in 1.9 s per step against 7.8 s for Newton's dense factorisation, and 1000 pieces in 2.7 s, every step solved. Alone, 20 iterations leave the stack creeping and do not converge on a 500-piece pile.</p></section><div class="grid three"><figure class="vid"><video muted loop playsinline preload="none" poster="media/2026-12-12_phase2_gate/pile500_gate.jpg" data-src="media/2026-12-12_phase2_gate/pile500_gate.mp4"></video><span class="play">▶</span><figcaption>The Phase 2 gate on a 500-piece pile</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="media/2026-12-12_phase2_gate/pile50_gate.jpg" data-src="media/2026-12-12_phase2_gate/pile50_gate.mp4"></video><span class="play">▶</span><figcaption>The gate on a 50-piece pile</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="media/2026-12-10_phase0_tet_probe/stack20_E1e6_it30/rollout.jpg" data-src="media/2026-12-10_phase0_tet_probe/stack20_E1e6_it30/rollout.mp4"></video><span class="play">▶</span><figcaption>Phase 0: NeDO unchanged on stiff tetrahedra. The 20-stack never holds.</figcaption></figure></div><section class="prose"><h2>What "success" meant</h2><p>From the spec (<a href="https://github.com/byvfx/rodeo/blob/main/HANDOFF.md">HANDOFF.md</a>), the learned solver has to:</p>
+<ul>
+<li>settle a 20-box stack and a 500-piece rubble pile with no jitter or creep in 20 iterations or fewer;</li>
+<li>leave zero intersections per frame;</li>
+<li>reach a lower residual per millisecond than an AVBD-style block-descent baseline.</li>
+</ul>
+<p>These were written for the learned solver. The last two were met by the hybrid, the first was not (see Phase 2 below). The
+classical solver settles the stack and has no intersections, but needs more than 20 iterations a step.</p></section><section class="prose"><h2>Where each phase ended</h2><table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>Content</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>NeDO unchanged on stiff tetrahedral "rigid" bodies</td>
+<td>Done. Not viable: wobbly when soft, bouncy when stiff, and the 20-stack never holds.</td>
+</tr>
+<tr>
+<td>1</td>
+<td>Affine-body core, contact, reference solvers, scenes, export, benchmark</td>
+<td>Done. Rollouts are checked inside Houdini, Blender and Godot.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Trained body network with contact and glue edges</td>
+<td>Done. Gate: the network alone is a no-go, the hybrid (network, then a classical finisher) is accepted.</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Breakable glue and the Bullet constraint set</td>
+<td>Done with the Newton solver: glue, hard, soft, spring, cone twist, slider, the six-axis joint and its presets, gear. The network knows glue and springs; training it on joints did not help.</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Houdini solver node, comparison with Bullet, a production shot</td>
+<td>In progress. The node and the comparison exist; the node reads glue, Soft constraints and glue that turns soft (bending metal). First shot (a concrete tube into a post) solved. It stopped dead at the post; the cause (a contact pressed flat, and glued neighbours checked against each other) is fixed by two node settings, and it now rolls on as in Bullet. Bending metal (a steel tube dropped over a beam) and three scaffolding collapses (165 glued parts: base jacks kicked out, a heavy block on the top deck, a snapped standard) run against Bullet, with strong joints and with weaker ones that come apart. A force field (keyed pulls with drag) drives the magneto shot: the scaffold torn apart, lifted, pulled into a ball and dropped, in RODEO and in Bullet. Bending (tubes cut into segments with glue that turns into plastic Soft joints) and the crunch shot (crushed where it stands in beats, wrapped in bands, welded on contact so it keeps its shape) run in Bullet; the crunch also in RODEO (2.1 h on the laptop, against about 2 min for Bullet; Bullet runs before 2026-12-22 had Soft joints with no bending stiffness, and the rerun with them fixed packs a tighter bundle). Timed releases let the bands curl into belts (RODEO and Bullet), and two "villain" shots in Bullet wring and crumple the scaffold with planks that fracture; see EXPERIMENTS.md.</td>
+</tr>
+</tbody>
+</table>
+<h3>Choosing a solver</h3>
+<p>The same Newton steps can be solved two ways, and the node offers both. <em>Newton</em> factors one dense matrix for the whole scene.
+<em>Newton, conjugate gradients</em> (<code>kind: block, inner: cg</code>) solves the same system iteratively, without that matrix. On every scene
+Newton was checked on, both give the same result (<a href="results/2026-12-20_phase4_classical_default.html"><code>results/2026-12-20_phase4_classical_default/</code></a>, RTX 4070 Ti SUPER, one run each):</p>
+<table>
+<thead>
+<tr>
+<th>Scene</th>
+<th>Newton, ms/step</th>
+<th>Conjugate gradients, ms/step</th>
+<th>Same result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stack of 20 boxes</td>
+<td>225</td>
+<td>297</td>
+<td>yes, at rest, no overlap</td>
+</tr>
+<tr>
+<td>Pile of 50 pieces / 50 convex hulls</td>
+<td>288 / 434</td>
+<td>297 / 458</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Breaking wall, 3 seeds</td>
+<td>588 to 676</td>
+<td>947 to 962</td>
+<td>yes, 192 to 209 bonds broken, within 2</td>
+</tr>
+<tr>
+<td>Tall stack / block on rubble / chain</td>
+<td>186 / 238 / 242</td>
+<td>247 / 301 / 336</td>
+<td>yes, the same steps not converged (0 / 2 / 0)</td>
+</tr>
+<tr>
+<td>Concrete tube, 40 pieces (42 bodies with the slope and post), 300 kPa glue</td>
+<td>3539</td>
+<td>4229</td>
+<td>yes, 109 and 108 of 114 bonds broken, both at the post (frame 9)</td>
+</tr>
+</tbody>
+</table>
+<p>Before 2026-12-20 the conjugate-gradient solver accepted a step it could not finish, and on the tube that snapped 82 bonds five
+frames early, on the slope; such a step is now solved again from its start with a 100 times tighter inner solve.</p>
+<p>On the scenes in the table Newton is faster, so it stays the default. On a pile of 200 convex hulls conjugate
+gradients was already faster (695 against 830 ms a step, <a href="results/2026-12-21_phase4_large_piles.html"><code>results/2026-12-21_phase4_large_piles/</code></a>), and beyond that the dense matrix
+is what fails: 7.8 s a step at 500 pieces against 1.9 s, and no finished run at 1000 pieces in 2 h (2026-12-20, before the friction
+switch and the restart). With both, a 1000-piece pile took 1.27 s a step, every step solved.</p>
+<h3>The network: a negative result</h3>
+<p>20 network iterations, then up to 10 iterations of the classical finisher (the <em>hybrid</em>). On a 50-piece pile it does not pay: over 20
+seeds of a 50-piece pile it takes 1.50 times as long as Newton, slower every time, and leaves 431 of 4800 steps not fully converged
+against none (RTX 4070 Ti SUPER, 2026-12-20). Until that day it looked like a gain (0.69 of Newton's time); Newton has since become 2.1
+times faster on that scene, and the hybrid has not. On the 20-box stack it takes twice as long as Newton. On piles of 200 to 1000 pieces, made to solve every step, it is 1.1 to 1.4
+times slower than the classical solver without the dense matrix (<code>EXPERIMENTS.md</code>, 2026-12-20). That solver is also what scales:
+500 pieces in 1.9 s per step against 7.8 s for Newton's dense factorisation, and 1000 pieces in 2.7 s, every step solved. Alone, 20 iterations leave the stack creeping and do not converge on a 500-piece pile.</p>
+<h3>Against Houdini's Bullet</h3>
+<p>Same scene files in both solvers, RTX 4070 Ti SUPER and i9-14900K, one run each, RODEO with the Newton
+solver of 2026-12-20 (<a href="results/2026-12-20_phase4_newton_friction.html"><code>results/2026-12-20_phase4_newton_friction/hard/</code></a>; Bullet from <a href="results/2026-12-19_phase4_hard_contacts.html"><code>results/2026-12-19_phase4_hard_contacts/</code></a>):</p>
+<table>
+<thead>
+<tr>
+<th>Scene</th>
+<th>RODEO</th>
+<th>Bullet, set up for the scene</th>
+<th>Solve time, RODEO / Bullet</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stack of 20 boxes</td>
+<td>stands, no overlap</td>
+<td>stands, under 0.1 mm overlap</td>
+<td>88 s / 11 s</td>
+</tr>
+<tr>
+<td>585 kg block on 40 rubble pieces</td>
+<td>no overlap, nothing thrown</td>
+<td>up to 1.1 mm overlap, 1 piece thrown over 1 m (40 substeps)</td>
+<td>80 s / 27 s</td>
+</tr>
+<tr>
+<td>Chain, end ring 100 times as dense</td>
+<td>holds, no overlap</td>
+<td>holds, up to 0.5 mm overlap (rings cut into convex segments)</td>
+<td>83 s / 33 s</td>
+</tr>
+</tbody>
+</table>
+<p>RODEO left 0, 1 and 0 steps not fully converged. Before the changes of that day the chain took 2227 s (other jobs
+ran beside it). What each change does on the other scenes: <code>EXPERIMENTS.md</code>, 2026-12-20.</p>
+<p>With its default settings Bullet fails all three. On a glued wall, RODEO's broken-bond count falls steadily with glue strength
+and Bullet's does not; a finely set Bullet overlaps as little as RODEO on the pieces shown.</p>
+<p>The concrete tube (40 glued pieces, 8 m/s into a post; <a href="results/2026-12-21_phase4_tube_post.html"><code>results/2026-12-21_phase4_tube_post/</code></a>, 30 frames; RODEO on the
+RTX 4070 Ti SUPER with 3 MPa glue before, 30 MPa after (3 and 0 of 114 bonds broken); Bullet with glue that never breaks):</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Speed after the hit, m/s</th>
+<th>Travel</th>
+<th>Solve time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RODEO before 2026-12-21</td>
+<td>4.5, then 0: stops dead</td>
+<td>2.97 m</td>
+<td>370 s (2467 ms/step)</td>
+</tr>
+<tr>
+<td>RODEO, glued pairs skipped, Contact Strength 100</td>
+<td>4.7 → 2.3 → 3.4</td>
+<td>4.90 m</td>
+<td>89 s (591 ms/step)</td>
+</tr>
+<tr>
+<td>Bullet, default / best</td>
+<td>3.7 → 1.1 → 4.4 / 3.9 → 3.4 → 5.5</td>
+<td>3.85 / 5.78 m</td>
+<td>0.7 s / 4.7 s (laptop CPU)</td>
+</tr>
+</tbody>
+</table>
+<p>The dead stop was a solver failure, not physics: under the impact the contact with the post was pressed flat, and the
+truncation that keeps pieces apart then allows no move towards it. RODEO's tube spins 6 to 7 rad/s after the hit, Bullet's 10 to 11.</p>
+<p>Large piles of random convex hulls, 2 s (<a href="results/2026-12-21_phase4_large_piles.html"><code>results/2026-12-21_phase4_large_piles/</code></a>; RODEO with conjugate gradients on the RTX 4070
+Ti SUPER, Bullet on the laptop's CPU):</p>
+<table>
+<thead>
+<tr>
+<th>Pieces</th>
+<th>RODEO</th>
+<th>Bullet default</th>
+<th>Bullet best (20 substeps, 200 iterations)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>200</td>
+<td>167 s, no overlap</td>
+<td>2.0 s, up to 17 mm overlap, 24 mm into the ground</td>
+<td>44 s, up to 1.4 mm overlap</td>
+</tr>
+<tr>
+<td>1000</td>
+<td>305 s, no overlap, nothing thrown</td>
+<td>5.4 s, up to 21 mm overlap, 31 mm into the ground</td>
+<td>190 s, up to 2.5 mm overlap, 3 pieces thrown over 1 m</td>
+</tr>
+</tbody>
+</table>
+<h3>The 20-box stack, solver by solver</h3>
+<p>The scene every candidate was first judged on, in Phase 1. All runs: 10 cm boxes of 1 kg, friction 0.6,
+2 s of simulation, RTX 4000 Ada Laptop GPU (12 GB).</p>
+<table>
+<thead>
+<tr>
+<th>Solver</th>
+<th>Iterations per step</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Projected Newton (this repo, reference)</td>
+<td>4.2 on average</td>
+<td>At rest. Relative residual 4e-8, top box drifts 0.6 mm, no penetration.</td>
+</tr>
+<tr>
+<td>Block descent, VBD-style (this repo)</td>
+<td>50 (the cap)</td>
+<td>At rest but not converged: residual 8.5e-3. Load travels one body per sweep.</td>
+</tr>
+<tr>
+<td>NeDO's cloth network, zero-shot through a 4-node mapping</td>
+<td>30</td>
+<td>Never converges: residual 4e-2 to 1. Kept apart only by truncation.</td>
+</tr>
+<tr>
+<td>NeDORigid, the NeDO authors' experimental rigid checkpoint (in Newton)</td>
+<td>20 to 60</td>
+<td>Never rests: the top box slides 44 to 185 mm in 2 s, differently on each run. Thrown apart at 10 iterations.</td>
+</tr>
+<tr>
+<td>Newton's <code>SolverVBD</code> (AVBD), tuned, Newton 1.8</td>
+<td>10 to 100</td>
+<td>Collapses at steps of 1/120 and 1/300 s. At 1/600 to 1/2400 s it creeps at 0.1 to 0.3 m/s.</td>
+</tr>
+<tr>
+<td>The same on Newton 1.9 (rerun 2026-12-22)</td>
+<td>10 to 30</td>
+<td>Stands in 15 of 16 runs, the top box drifting 0.3 to 34 mm, but never rests: the fastest box still moves at 2 to 68 cm/s.</td>
+</tr>
+</tbody>
+</table>
+<p>These rows are <strong>not</strong> a speed comparison, and the residuals are comparable in trend only. The first three
+solvers minimize this repository's energy (NeDO's vertex contact projected onto bodies, in float64, with Python
+overhead: 0.25 to 3 s per step). The last two run inside Newton on Newton's own contact model at about 0.2 to 6 ms
+per step. What the table does show is that no existing fast solver tried in Phase 1 brings a deep stack to rest (Newton 1.9's AVBD keeps it standing). (Houdini's
+Bullet, tried later, does hold 20 boxes once its substeps and padding are set for it.)</p>
+<p>Other findings, each with numbers in the lab log (<a href="log.html">EXPERIMENTS.md</a>):</p>
+<ul>
+<li>NeDO's truncation (DAT) does keep bodies apart. Early "intersections" were surfaces pressed to exactly zero gap.</li>
+<li>NeDO's contact energy needed two changes before a second-order solver would converge on it: lagged friction
+  and an edge-edge mollifier. With both, Newton's method reaches 1e-9 to 1e-10 on the stacks.</li>
+<li>NeDORigid handles a 5-box stack and a 6-row wall well, and lets rubble pieces overlap by up to 21 mm. Its graph
+  has no edges between free bodies in contact.</li>
+<li>Newton 1.8's AVBD rests a 5-box stack, and the wall at steps of 1/300 s. No setting tried holds 20 boxes, on a
+  stack written directly against Newton as well as on this repository's scenes. Newton 1.9, same settings and laptop:
+  20 boxes stand in nearly every run, on both, but keep bouncing at centimetres a second; 10 boxes rest.</li>
+</ul></section></main>
+<footer><p>RODEO is MIT-licensed. It builds on <a href="https://zhoujingyu.com/nedo/">NeDO</a> (Apache 2.0), whose contact
+model it carries over to affine bodies. Every number on this site comes from an entry in the <a href="log.html">lab log</a>
+with its configuration and results folder.</p></footer>
+<div id="lightbox" hidden><video controls playsinline></video><button aria-label="Close">×</button></div>
+<script src="assets/site.js"></script></body></html>

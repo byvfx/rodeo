@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026-12-21_phase4_large_piles · RODEO</title><link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>▲</text></svg>">
+</head><body>
+<header class="top"><a class="brand" href="../index.html"><span class="mark">▲</span> RODEO</a>
+<button class="menu" aria-label="Menu" onclick="document.body.classList.toggle('nav-open')">☰</button>
+<nav><a href="../index.html">Home</a><a href="../shots.html">Shots</a><a href="../benchmarks.html">Benchmarks</a><a href="../network.html">The network</a><a href="../log.html">Lab log</a><a href="../results/index.html" class=on>All results</a><a href="../reproduce.html">Reproduce</a><a href="https://github.com/byvfx/rodeo" class="gh">GitHub ↗</a></nav></header>
+<main class=""><p class="meta"><a href="index.html">All results</a> · 2026-12-21 · <a href="https://github.com/byvfx/rodeo/blob/main/results/2026-12-21_phase4_large_piles">on GitHub</a></p><h1>Phase4 large piles</h1><p class="meta mono">results/2026-12-21_phase4_large_piles/</p><div class="mentions"><b>In the lab log:</b><a href="../log.html#2026-12-21-phase-4-piles-of-200-and-1000-convex-hulls-in-rodeo-and-in-houdini-s-">2026-12-21 · Piles of 200 and 1000 convex hulls in RODEO and in Houdini&#x27;s Bullet solver</a></div><section class="prose"><h2>Large piles of convex hulls in RODEO and in Houdini's Bullet solver</h2>
+<h3>pile200</h3>
+<p>200 pieces, 48 frames.</p>
+<table>
+<thead>
+<tr>
+<th>solver</th>
+<th>status</th>
+<th>solve s</th>
+<th>iterations a step</th>
+<th>steps not converged</th>
+<th>overlap max / median / end mm</th>
+<th>below ground mm</th>
+<th>fastest piece, last 0.5 s, m/s</th>
+<th>scene</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>rodeo</td>
+<td>complete</td>
+<td>199.1</td>
+<td>23.6</td>
+<td>0</td>
+<td>0.00 / 0.00 / 0.00</td>
+<td>0.00</td>
+<td>0.0791</td>
+<td>fastest piece 2.3 m/s; 0 pieces end over 1 m from where they started</td>
+</tr>
+<tr>
+<td>rodeo cg</td>
+<td>complete</td>
+<td>166.8</td>
+<td>22.8</td>
+<td>0</td>
+<td>0.00 / 0.00 / 0.00</td>
+<td>0.00</td>
+<td>0.0789</td>
+<td>fastest piece 2.3 m/s; 0 pieces end over 1 m from where they started</td>
+</tr>
+<tr>
+<td>bullet default</td>
+<td>complete</td>
+<td>2.0</td>
+<td>0.0</td>
+<td></td>
+<td>17.17 / 15.57 / 15.32</td>
+<td>23.95</td>
+<td>0.3507</td>
+<td>fastest piece 2.3 m/s; 0 pieces end over 1 m from where they started</td>
+</tr>
+<tr>
+<td>bullet fine</td>
+<td>complete</td>
+<td>7.0</td>
+<td>0.0</td>
+<td></td>
+<td>3.56 / 2.23 / 2.24</td>
+<td>4.23</td>
+<td>0.2303</td>
+<td>fastest piece 2.3 m/s; 0 pieces end over 1 m from where they started</td>
+</tr>
+<tr>
+<td>bullet best</td>
+<td>complete</td>
+<td>44.1</td>
+<td>0.0</td>
+<td></td>
+<td>1.36 / 0.65 / 0.49</td>
+<td>1.94</td>
+<td>0.8722</td>
+<td>fastest piece 2.2 m/s; 0 pieces end over 1 m from where they started</td>
+</tr>
+</tbody>
+</table>
+<h3>pile1000</h3>
+<p>1000 pieces, 48 frames.</p>
+<table>
+<thead>
+<tr>
+<th>solver</th>
+<th>status</th>
+<th>solve s</th>
+<th>iterations a step</th>
+<th>steps not converged</th>
+<th>overlap max / median / end mm</th>
+<th>below ground mm</th>
+<th>fastest piece, last 0.5 s, m/s</th>
+<th>scene</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>rodeo cg</td>
+<td>complete</td>
+<td>305.4</td>
+<td>36.3</td>
+<td>0</td>
+<td>0.00 / 0.00 / 0.00</td>
+<td>0.00</td>
+<td>0.2699</td>
+<td>fastest piece 3.5 m/s; 0 pieces end over 1 m from where they started</td>
+</tr>
+<tr>
+<td>bullet default</td>
+<td>complete</td>
+<td>5.4</td>
+<td>0.0</td>
+<td></td>
+<td>21.33 / 19.56 / 19.27</td>
+<td>31.41</td>
+<td>0.4609</td>
+<td>fastest piece 3.5 m/s; 0 pieces end over 1 m from where they started</td>
+</tr>
+<tr>
+<td>bullet fine</td>
+<td>complete</td>
+<td>34.6</td>
+<td>0.0</td>
+<td></td>
+<td>5.31 / 5.11 / 5.06</td>
+<td>5.27</td>
+<td>0.3059</td>
+<td>fastest piece 3.5 m/s; 0 pieces end over 1 m from where they started</td>
+</tr>
+<tr>
+<td>bullet best</td>
+<td>complete</td>
+<td>190.2</td>
+<td>0.0</td>
+<td></td>
+<td>2.46 / 1.66 / 1.90</td>
+<td>2.05</td>
+<td>3.7239</td>
+<td>fastest piece 3.8 m/s; 3 pieces end over 1 m from where they started</td>
+</tr>
+</tbody>
+</table></section><h2 class="group">Videos</h2><div class="grid three"><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-21_phase4_large_piles/pile1000.jpg" data-src="../media/2026-12-21_phase4_large_piles/pile1000.mp4"></video><span class="play">▶</span><figcaption>pile1000</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-21_phase4_large_piles/pile200.jpg" data-src="../media/2026-12-21_phase4_large_piles/pile200.mp4"></video><span class="play">▶</span><figcaption>pile200</figcaption></figure></div><details class="stills"><summary>4 stills</summary><div class="grid four"><a href="../media/2026-12-21_phase4_large_piles/pile1000_frame12.png" target="_blank"><img loading="lazy" src="../media/2026-12-21_phase4_large_piles/pile1000_frame12.png" alt=""></a><a href="../media/2026-12-21_phase4_large_piles/pile1000_frame48.png" target="_blank"><img loading="lazy" src="../media/2026-12-21_phase4_large_piles/pile1000_frame48.png" alt=""></a><a href="../media/2026-12-21_phase4_large_piles/pile200_frame12.png" target="_blank"><img loading="lazy" src="../media/2026-12-21_phase4_large_piles/pile200_frame12.png" alt=""></a><a href="../media/2026-12-21_phase4_large_piles/pile200_frame48.png" target="_blank"><img loading="lazy" src="../media/2026-12-21_phase4_large_piles/pile200_frame48.png" alt=""></a></div></details></main>
+<footer><p>RODEO is MIT-licensed. It builds on <a href="https://zhoujingyu.com/nedo/">NeDO</a> (Apache 2.0), whose contact
+model it carries over to affine bodies. Every number on this site comes from an entry in the <a href="../log.html">lab log</a>
+with its configuration and results folder.</p></footer>
+<div id="lightbox" hidden><video controls playsinline></video><button aria-label="Close">×</button></div>
+<script src="../assets/site.js"></script></body></html>

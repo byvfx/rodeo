@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rigid-body destruction on affine bodies · RODEO</title><link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>▲</text></svg>">
+</head><body>
+<header class="top"><a class="brand" href="index.html"><span class="mark">▲</span> RODEO</a>
+<button class="menu" aria-label="Menu" onclick="document.body.classList.toggle('nav-open')">☰</button>
+<nav><a href="index.html" class=on>Home</a><a href="shots.html">Shots</a><a href="benchmarks.html">Benchmarks</a><a href="network.html">The network</a><a href="log.html">Lab log</a><a href="results/index.html">All results</a><a href="reproduce.html">Reproduce</a><a href="https://github.com/byvfx/rodeo" class="gh">GitHub ↗</a></nav></header>
+<main class="wide">
+<section class="hero">
+  <div class="hero-text"><p class="eyebrow">Rigid-body Optimizer for Destruction, Extending NeDO</p>
+  <h1>Destruction that never overlaps.<br><span>And an honest account of what it costs.</span></h1>
+  <p class="lede">RODEO is an energy-based, penetration-free rigid-body solver for destruction scenes: affine bodies, NeDO's
+  contact model, breakable glue and Houdini's constraint set, with a Houdini node. It began as a learned optimizer; that
+  part did not pay, and is written up as a negative result.</p>
+  <p class="cta"><a class="btn" href="shots.html">Watch the shots</a><a class="btn ghost" href="https://github.com/byvfx/rodeo">Code on GitHub</a></p></div>
+  <figure class="vid hero-vid autoplay"><video muted loop playsinline preload="none" poster="media/2026-12-22_phase4_scaffolding_crunch_bullet_fixed/crunch/crunch.jpg" data-src="media/2026-12-22_phase4_scaffolding_crunch_bullet_fixed/crunch/crunch.mp4"></video><span class="play">▶</span><figcaption>The crunch shot: a 423-part scaffold crushed into a ball in beats, then welded where it touches. Bullet on the left, RODEO on the right.</figcaption></figure>
+</section>
+<section class="stats"><div class="stat"><b>0 mm</b><span>overlap between solved shapes, on every scene measured</span></div><div class="stat"><b>1,000</b><span>convex hulls in one pile, every step converged</span></div><div class="stat"><b>2–300×</b><span>slower than Houdini's Bullet, depending on the scene. Not a speed play.</span></div></section>
+<section class="honest"><h2>Should you use it instead of Bullet?</h2>
+<p>Probably not for a shot. Bullet overlaps by about a millimetre once it is set up for a scene, which nobody sees, and it
+is far faster. RODEO is for when overlap must be exactly zero, and as a documented experiment: fair comparisons with a
+production solver, a recipe for running NeDO's contact under Newton's method, and a learned optimizer that did not beat a
+tuned classical one.</p></section>
+<section><div class="section-head"><h2>Shots</h2><a href="shots.html">All shots →</a></div><div class="grid"><article class="card"><figure class="vid"><video muted loop playsinline preload="none" poster="media/2026-12-22_phase4_scaffolding_crunch_bullet_fixed/crunch/crunch.jpg" data-src="media/2026-12-22_phase4_scaffolding_crunch_bullet_fixed/crunch/crunch.mp4"></video><span class="play">▶</span></figure><h3>The crunch</h3><p>A force field crushes the scaffold where it stands, beat by beat, with anticipation before each squeeze. At 4.7 s everything touching is welded, so the bundle keeps its shape when the field lets go.</p><a class="reslink" href="results/2026-12-22_phase4_scaffolding_crunch_bullet_fixed.html">Results and lab notes →</a></article><article class="card"><figure class="vid"><video muted loop playsinline preload="none" poster="media/2026-12-22_phase4_scaffolding_crunch_bands/crunch/crunch.jpg" data-src="media/2026-12-22_phase4_scaffolding_crunch_bands/crunch/crunch.mp4"></video><span class="play">▶</span></figure><h3>Belts</h3><p>Twelve ledgers released into plastic joints at 3 s and wound round the heap as belts. RODEO's curl into rings and over-bend; Bullet's wind less. Eight tuning runs are kept as variants.</p><a class="reslink" href="results/2026-12-22_phase4_scaffolding_crunch_bands.html">Results and lab notes →</a></article><article class="card"><figure class="vid"><video muted loop playsinline preload="none" poster="media/2026-12-21_phase4_scaffolding_breaking/kick/kick.jpg" data-src="media/2026-12-21_phase4_scaffolding_breaking/kick/kick.mp4"></video><span class="play">▶</span></figure><h3>Scaffolding collapses</h3><p>A 165-part glued scaffold: base jacks kicked out, a heavy block dropped on the top deck, the front row of standards snapped. Both solvers use the same simplified contact shapes.</p><a class="reslink" href="results/2026-12-21_phase4_scaffolding_breaking.html">Results and lab notes →</a></article><article class="card"><figure class="vid"><video muted loop playsinline preload="none" poster="media/2026-12-21_phase4_scaffolding_magneto/magneto/magneto.jpg" data-src="media/2026-12-21_phase4_scaffolding_magneto/magneto/magneto.mp4"></video><span class="play">▶</span></figure><h3>Magneto</h3><p>A keyed force field tears the scaffold apart, lifts the parts, pulls them into a mass and drops it.</p><a class="reslink" href="results/2026-12-21_phase4_scaffolding_magneto.html">Results and lab notes →</a></article><article class="card"><figure class="vid"><video muted loop playsinline preload="none" poster="media/2026-12-21_phase4_large_piles/pile1000.jpg" data-src="media/2026-12-21_phase4_large_piles/pile1000.mp4"></video><span class="play">▶</span></figure><h3>Large piles</h3><p>1,000 convex hulls dropped into a pile. RODEO's conjugate-gradient solver keeps every piece apart; Bullet trades speed against overlap.</p><a class="reslink" href="results/2026-12-21_phase4_large_piles.html">Results and lab notes →</a></article><article class="card"><figure class="vid"><video muted loop playsinline preload="none" poster="media/2026-12-19_phase4_hard_contacts/stack.jpg" data-src="media/2026-12-19_phase4_hard_contacts/stack.mp4"></video><span class="play">▶</span></figure><h3>Hard contacts</h3><p>A 20-box stack, a 585 kg block on rubble and a chain: the scenes that break fast solvers. Bullet at its defaults fails all three; set up for each scene it holds them, faster than RODEO.</p><a class="reslink" href="results/2026-12-19_phase4_hard_contacts.html">Results and lab notes →</a></article></div></section>
+<section class="prose"><h2>About the project</h2><p><em>Extending</em> here means NeDO's contact model: its collision detection, friction and intersection-free truncation, carried
+over from cloth vertices to rigid bodies. NeDO's learned optimizer was tried on rigid bodies as well and did not carry over.</p>
+<p><a href="https://ko-fi.com/byvfx"><img alt="Ko-fi" src="https://img.shields.io/badge/Ko--fi-Support%20RODEO-ff5e5b?logo=ko-fi&amp;logoColor=white" /></a></p>
+<p>A research solver for rigid bodies and fracture, with a Houdini solver node for destruction shots. It started as an attempt to
+put a <em>learned</em> optimizer in front of a classical one: take <a href="https://zhoujingyu.com/nedo/">NeDO</a>, a learned optimizer for cloth
+and soft bodies, and move it from one node per vertex to one node per rigid body, using Affine Body Dynamics (12 degrees of
+freedom per body). The learned part did not pay (see <a href="#the-network-a-negative-result">The network: a negative result</a>).
+What remains is a classical solver: affine bodies, NeDO's contact, a truncation that keeps every iterate free of
+intersections, and breakable glue and joints, solved by Newton's method.</p>
+<blockquote>
+<p><strong>Status: work in progress, Phase 4 of 4.</strong> The classical solver, the breakable constraints, the trained network and the
+Houdini node exist and are tested. Once the classical solver was tuned, the network no longer made it faster, so RODEO is
+now presented as a classical solver. Against a carefully set up Bullet, RODEO never lets pieces overlap
+and Bullet does, by up to 1.1 mm; RODEO is 2 to 8 times slower on the three scenes below.</p>
+</blockquote>
+<p><img alt="Final frames of four benchmark scenes" src="assets/reference_scenes.png" /></p>
+<p><em>Four of the benchmark scenes after 2 s, solved by this repository's projected Newton reference solver: a 20-box
+stack, a 39-brick wall, 50 Voronoi chunks and 50 random convex hulls.</em></p></section></main>
+<footer><p>RODEO is MIT-licensed. It builds on <a href="https://zhoujingyu.com/nedo/">NeDO</a> (Apache 2.0), whose contact
+model it carries over to affine bodies. Every number on this site comes from an entry in the <a href="log.html">lab log</a>
+with its configuration and results folder.</p></footer>
+<div id="lightbox" hidden><video controls playsinline></video><button aria-label="Close">×</button></div>
+<script src="assets/site.js"></script></body></html>

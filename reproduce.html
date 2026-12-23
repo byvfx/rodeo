@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reproduce · RODEO</title><link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>▲</text></svg>">
+</head><body>
+<header class="top"><a class="brand" href="index.html"><span class="mark">▲</span> RODEO</a>
+<button class="menu" aria-label="Menu" onclick="document.body.classList.toggle('nav-open')">☰</button>
+<nav><a href="index.html">Home</a><a href="shots.html">Shots</a><a href="benchmarks.html">Benchmarks</a><a href="network.html">The network</a><a href="log.html">Lab log</a><a href="results/index.html">All results</a><a href="reproduce.html" class=on>Reproduce</a><a href="https://github.com/byvfx/rodeo" class="gh">GitHub ↗</a></nav></header>
+<main class=""><h1>Reproduce</h1><section class="prose"><h2>Running it</h2><p>Everything runs in WSL2 Ubuntu 24.04 on an NVIDIA GPU.</p>
+<pre><code class="language-bash">git clone --recurse-submodules &lt;this repository&gt;
+</code></pre>
+<p><strong>Main environment.</strong> A conda environment at <code>~/envs/nedo</code>, created from <code>third_party/nedo/environment.yml</code>,
+plus <code>gcc</code> and <code>gxx</code> from conda-forge, <code>pyvista</code>, <code>imageio-ffmpeg</code>, <code>tetgen</code> and <code>pytest</code>. NeDO's example meshes
+go in <code>third_party/nedo-examples/</code> (link in NeDO's README) and its checkpoint comes with the submodule.</p>
+<pre><code class="language-bash">tools/wsl/py.sh -m pytest                        # unit tests and gradient checks
+tools/wsl/phase1_reference.sh                    # reference benchmark: 7 scenes x 5 solvers
+tools/wsl/phase1_reference.sh --scenes stack20 --solvers newton,block
+tools/wsl/py.sh experiments/phase3_glue.py       # breaking wall and springs
+tools/wsl/py.sh experiments/phase4_hard_contacts.py --only rodeo    # stack, loaded rubble, chain (--hython &lt;path&gt; adds Bullet)
+</code></pre>
+<p><code>--deterministic</code> (glue, reference and Houdini scripts) makes repeated runs bit-identical on one machine. Without it, chaotic
+scenes such as the breaking wall differ between runs of the same seed.</p>
+<p><strong>Houdini.</strong> Build the node once and install it; it solves in WSL on this computer or on another one over SSH. See
+<a href="https://github.com/byvfx/rodeo/blob/main/tools/houdini/README.md">tools/houdini/README.md</a>.</p>
+<pre><code class="language-bash">hython tools/houdini/build_hda.py
+</code></pre>
+<p><strong>Newton environment.</strong> A second, separate environment holds the NeDO authors' rigid branch of Newton
+(newton-neural pull request 8, pinned to one commit). It is only needed for the NeDORigid and AVBD comparisons.</p>
+<pre><code class="language-bash">tools/wsl/setup_newton_neural.sh
+tools/wsl/nn_py.sh experiments/phase1_nedo_rigid.py          # NeDORigid on the benchmark scenes
+tools/wsl/nn_py.sh experiments/phase1_avbd_tune.py --stage final --timing
+tools/wsl/nn_py.sh experiments/phase1_avbd_minimal_stack.py  # AVBD on a stack written against Newton only
+</code></pre>
+<p>The AVBD rerun on Newton 1.9 has its own environment (no torch, no NeDORigid). Its runs are saved as npz, but the
+renderer needs torch: make the videos afterwards in the main environment with <code>rodeo.io.render.render_npz</code>.</p>
+<pre><code class="language-bash">tools/wsl/setup_newton19.sh
+tools/wsl/n19_py.sh experiments/phase1_avbd_tune.py --config configs/phase1_avbd_newton19.yaml --stage final --timing --videos
+tools/wsl/n19_py.sh experiments/phase1_avbd_minimal_stack.py --config configs/phase1_avbd_newton19.yaml
+</code></pre>
+<p>From Windows, prefix with <code>wsl -d Ubuntu -- bash /mnt/c/&lt;checkout&gt;/</code>.</p></section><section class="prose"><h2>Layout</h2><pre><code>rodeo/
+  abd/          rest moments, mass matrix, inertia / gravity / orthogonality energies
+  contact/      NeDO vertex contact projected onto bodies, pair geometry, body-level truncation
+  constraints/  glue, springs, hard and soft constraints, joints, gears, breaking and switching, animated bodies
+  solvers/      projected Newton, block descent (with a conjugate-gradient inner solve), the body network as a solver,
+                NeDO tet wrapper, time stepping
+  nn/           the body network, and the 4-node mapping that feeds bodies to NeDO's pretrained network
+  train/        unsupervised training of the body network
+  scenes/       boxes, stacks, walls, Voronoi and convex-hull piles, fractured scenes, random training worlds, tet meshes
+  io/           npz export, scene files from Houdini, glTF, mp4 rendering
+  metrics.py    residual, penetration depth, rigidity drift, creep, stack drift
+configs/        one YAML per experiment
+experiments/    one thin script per experiment
+results/        &lt;date&gt;_&lt;name&gt;/ with metrics.json, summary tables and plots (videos, npz and weights are not tracked)
+tests/          unit tests and finite-difference gradient checks
+tools/wsl/      wrappers that run scripts in the right environment
+tools/houdini/  the solver node, its bridge to the solver, the Bullet comparison, rollout loader
+tools/blender/  importer: one object per piece, video, animated glTF
+tools/godot/    viewer project for the glTF
+tools/dcc/      batch scripts and notes for the three applications
+third_party/nedo   NeDO, as a git submodule (never edited)
+</code></pre></section><section class="prose"><h2>Documents</h2><ul>
+<li><a href="https://github.com/byvfx/rodeo/blob/main/HANDOFF.md">HANDOFF.md</a>: the spec. Goal, design, phases and acceptance criteria.</li>
+<li><a href="log.html">EXPERIMENTS.md</a>: the append-only lab log. Every number above comes from an entry there.</li>
+<li><a href="https://github.com/byvfx/rodeo/blob/main/IDEAS.md">IDEAS.md</a>: parked ideas.</li>
+<li><a href="https://github.com/byvfx/rodeo/blob/main/tools/houdini/README.md">tools/houdini/README.md</a>: the Houdini node, its inputs and parameters, and loading a rollout.</li>
+<li><a href="https://github.com/byvfx/rodeo/blob/main/tools/dcc/README.md">tools/dcc/README.md</a>: rollouts in Houdini, Blender and Godot, and what to watch for.</li>
+<li><a href="https://github.com/byvfx/rodeo/blob/main/tools/site/README.md">tools/site/README.md</a>: the docs site with every shot, result and lab entry.</li>
+</ul></section><section class="prose"><h2>References</h2><ul>
+<li>NeDO, the Neural Deformable Optimizer: <a href="https://zhoujingyu.com/nedo/">project page</a>,
+  <a href="https://github.com/zhojyu/nedo">code</a>.</li>
+<li>Lan et al. 2022, <em>Affine Body Dynamics: Fast, Stable &amp; Intersection-free Simulation of Stiff Materials</em>.</li>
+<li>Chen et al. 2024, <em>Vertex Block Descent</em>.</li>
+<li>Giles et al. 2025, <em>Augmented Vertex Block Descent</em>.</li>
+<li><a href="https://github.com/NVIDIA/warp">NVIDIA Warp</a> and <a href="https://github.com/newton-physics/newton">Newton</a>.</li>
+</ul></section></main>
+<footer><p>RODEO is MIT-licensed. It builds on <a href="https://zhoujingyu.com/nedo/">NeDO</a> (Apache 2.0), whose contact
+model it carries over to affine bodies. Every number on this site comes from an entry in the <a href="log.html">lab log</a>
+with its configuration and results folder.</p></footer>
+<div id="lightbox" hidden><video controls playsinline></video><button aria-label="Close">×</button></div>
+<script src="assets/site.js"></script></body></html>

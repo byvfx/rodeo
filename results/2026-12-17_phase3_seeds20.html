@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026-12-17_phase3_seeds20 · RODEO</title><link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>▲</text></svg>">
+</head><body>
+<header class="top"><a class="brand" href="../index.html"><span class="mark">▲</span> RODEO</a>
+<button class="menu" aria-label="Menu" onclick="document.body.classList.toggle('nav-open')">☰</button>
+<nav><a href="../index.html">Home</a><a href="../shots.html">Shots</a><a href="../benchmarks.html">Benchmarks</a><a href="../network.html">The network</a><a href="../log.html">Lab log</a><a href="../results/index.html" class=on>All results</a><a href="../reproduce.html">Reproduce</a><a href="https://github.com/byvfx/rodeo" class="gh">GitHub ↗</a></nav></header>
+<main class=""><p class="meta"><a href="index.html">All results</a> · 2026-12-17 · <a href="https://github.com/byvfx/rodeo/blob/main/results/2026-12-17_phase3_seeds20">on GitHub</a></p><h1>Phase3 seeds20</h1><p class="meta mono">results/2026-12-17_phase3_seeds20/</p><div class="mentions"><b>In the lab log:</b><a href="../log.html#2026-12-18-overnight-on-both-machines-inset-cost-deterministic-runs-across-gpus-">2026-12-18 · Overnight on both machines: inset cost, deterministic runs across GPUs, 20 seeds</a></div><section class="prose"><h2>Seeds and run-to-run variation</h2>
+<p>mean ± standard deviation (smallest to largest). Seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]; 1 runs of seed 0. GPU: NVIDIA GeForce RTX 4070 Ti SUPER. --deterministic: ['False'].</p>
+<h4>wall_break</h4>
+<p>wall_break / newton (configs/phase3_glue.yaml): 61 bodies, 31050 triangles, 225 constraints. 20 of 20 runs complete.</p>
+<table>
+<thead>
+<tr>
+<th>metric</th>
+<th>1 runs of seed 0</th>
+<th>20 seeds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ms/step</td>
+<td>1557 ± 0 (1557 to 1557)</td>
+<td>1490 ± 222 (1102 to 1974)</td>
+</tr>
+<tr>
+<td>iterations</td>
+<td>35.6 ± 0.0 (35.6 to 35.6)</td>
+<td>34.6 ± 4.3 (27.3 to 43.7)</td>
+</tr>
+<tr>
+<td>residual (median)</td>
+<td>1.1e-06 ± 0.0e+00 (1.1e-06 to 1.1e-06)</td>
+<td>8.2e-07 ± 2.6e-07 (3.6e-07 to 1.4e-06)</td>
+</tr>
+<tr>
+<td>residual (max)</td>
+<td>3.3e+01 ± 0.0e+00 (3.3e+01 to 3.3e+01)</td>
+<td>1.3e+01 ± 1.8e+01 (4.3e-01 to 6.2e+01)</td>
+</tr>
+<tr>
+<td>penetration mm</td>
+<td>0.000 ± 0.000 (0.000 to 0.000)</td>
+<td>0.000 ± 0.000 (0.000 to 0.000)</td>
+</tr>
+<tr>
+<td>broken</td>
+<td>211 ± 0 (211 to 211)</td>
+<td>202 ± 10 (187 to 219)</td>
+</tr>
+<tr>
+<td>first break step</td>
+<td>5 ± 0 (5 to 5)</td>
+<td>5 ± 0 (4 to 5)</td>
+</tr>
+<tr>
+<td>creep mm/s</td>
+<td>710.2 ± 0.0 (710.2 to 710.2)</td>
+<td>674.2 ± 270.3 (376.0 to 1531.9)</td>
+</tr>
+<tr>
+<td>### slab_break</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>slab_break / newton (configs/phase3_handoff.yaml): 43 bodies, 13440 triangles, 109 constraints. 20 of 20 runs complete.</p>
+<table>
+<thead>
+<tr>
+<th>metric</th>
+<th>1 runs of seed 0</th>
+<th>20 seeds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ms/step</td>
+<td>315 ± 0 (315 to 315)</td>
+<td>807 ± 240 (315 to 1133)</td>
+</tr>
+<tr>
+<td>iterations</td>
+<td>7.6 ± 0.0 (7.6 to 7.6)</td>
+<td>11.0 ± 2.4 (6.6 to 15.8)</td>
+</tr>
+<tr>
+<td>residual (median)</td>
+<td>2.4e-07 ± 0.0e+00 (2.4e-07 to 2.4e-07)</td>
+<td>2.1e-07 ± 9.1e-08 (8.9e-09 to 3.7e-07)</td>
+</tr>
+<tr>
+<td>residual (max)</td>
+<td>2.5e+01 ± 0.0e+00 (2.5e+01 to 2.5e+01)</td>
+<td>3.9e+01 ± 2.2e+01 (9.9e+00 to 9.4e+01)</td>
+</tr>
+<tr>
+<td>penetration mm</td>
+<td>0.000 ± 0.000 (0.000 to 0.000)</td>
+<td>0.000 ± 0.000 (0.000 to 0.000)</td>
+</tr>
+<tr>
+<td>broken</td>
+<td>35 ± 0 (35 to 35)</td>
+<td>44 ± 13 (25 to 77)</td>
+</tr>
+<tr>
+<td>first break step</td>
+<td>6 ± 0 (6 to 6)</td>
+<td>6 ± 0 (6 to 6)</td>
+</tr>
+<tr>
+<td>creep mm/s</td>
+<td>29.5 ± 0.0 (29.5 to 29.5)</td>
+<td>60.8 ± 139.8 (2.8 to 635.4)</td>
+</tr>
+<tr>
+<td>### pile50_newton</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>pile50 / newton (configs/phase3_stacks.yaml): 50 bodies, 18874 triangles, 0 constraints. 20 of 20 runs complete.</p>
+<table>
+<thead>
+<tr>
+<th>metric</th>
+<th>1 runs of seed 0</th>
+<th>20 seeds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ms/step</td>
+<td>549 ± 0 (549 to 549)</td>
+<td>625 ± 85 (463 to 777)</td>
+</tr>
+<tr>
+<td>iterations</td>
+<td>18.8 ± 0.0 (18.8 to 18.8)</td>
+<td>21.1 ± 2.7 (16.3 to 25.8)</td>
+</tr>
+<tr>
+<td>residual (median)</td>
+<td>3.6e-08 ± 0.0e+00 (3.6e-08 to 3.6e-08)</td>
+<td>7.3e-08 ± 5.9e-08 (1.2e-08 to 2.5e-07)</td>
+</tr>
+<tr>
+<td>residual (max)</td>
+<td>1.5e+00 ± 0.0e+00 (1.5e+00 to 1.5e+00)</td>
+<td>1.2e+00 ± 1.1e+00 (3.6e-01 to 5.4e+00)</td>
+</tr>
+<tr>
+<td>penetration mm</td>
+<td>0.000 ± 0.000 (0.000 to 0.000)</td>
+<td>0.000 ± 0.000 (0.000 to 0.000)</td>
+</tr>
+<tr>
+<td>creep mm/s</td>
+<td>4.2 ± 0.0 (4.2 to 4.2)</td>
+<td>57.4 ± 99.9 (2.1 to 345.0)</td>
+</tr>
+<tr>
+<td>### pile50_hybrid</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>pile50 / g5_h10 (configs/phase3_stacks.yaml): 50 bodies, 18874 triangles, 0 constraints. 20 of 20 runs complete.</p>
+<table>
+<thead>
+<tr>
+<th>metric</th>
+<th>1 runs of seed 0</th>
+<th>20 seeds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ms/step</td>
+<td>415 ± 0 (415 to 415)</td>
+<td>423 ± 30 (381 to 502)</td>
+</tr>
+<tr>
+<td>iterations</td>
+<td>23.6 ± 0.0 (23.6 to 23.6)</td>
+<td>23.7 ± 0.4 (23.2 to 24.9)</td>
+</tr>
+<tr>
+<td>residual (median)</td>
+<td>1.1e-07 ± 0.0e+00 (1.1e-07 to 1.1e-07)</td>
+<td>1.2e-07 ± 3.2e-08 (7.6e-08 to 2.1e-07)</td>
+</tr>
+<tr>
+<td>residual (max)</td>
+<td>2.9e+00 ± 0.0e+00 (2.9e+00 to 2.9e+00)</td>
+<td>1.3e+01 ± 1.2e+01 (2.9e+00 to 5.9e+01)</td>
+</tr>
+<tr>
+<td>penetration mm</td>
+<td>0.000 ± 0.000 (0.000 to 0.000)</td>
+<td>0.000 ± 0.000 (0.000 to 0.000)</td>
+</tr>
+<tr>
+<td>creep mm/s</td>
+<td>4.6 ± 0.0 (4.6 to 4.6)</td>
+<td>76.3 ± 199.3 (2.3 to 888.5)</td>
+</tr>
+</tbody>
+</table></section><details class="stills"><summary>60 stills</summary><div class="grid four"><a href="../media/2026-12-17_phase3_seeds20/pile50_newton/s0_r0/pile50/residual.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/pile50_newton/s0_r0/pile50/residual.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/pile50_newton/s10_r0/pile50/residual.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/pile50_newton/s10_r0/pile50/residual.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/pile50_newton/s11_r0/pile50/residual.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/pile50_newton/s11_r0/pile50/residual.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/pile50_newton/s12_r0/pile50/residual.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/pile50_newton/s12_r0/pile50/residual.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/pile50_newton/s13_r0/pile50/residual.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/pile50_newton/s13_r0/pile50/residual.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/pile50_newton/s14_r0/pile50/residual.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/pile50_newton/s14_r0/pile50/residual.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/pile50_newton/s15_r0/pile50/residual.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/pile50_newton/s15_r0/pile50/residual.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/pile50_newton/s16_r0/pile50/residual.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/pile50_newton/s16_r0/pile50/residual.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/pile50_newton/s17_r0/pile50/residual.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/pile50_newton/s17_r0/pile50/residual.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/pile50_newton/s18_r0/pile50/residual.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/pile50_newton/s18_r0/pile50/residual.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/pile50_newton/s19_r0/pile50/residual.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/pile50_newton/s19_r0/pile50/residual.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/pile50_newton/s1_r0/pile50/residual.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/pile50_newton/s1_r0/pile50/residual.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/pile50_newton/s2_r0/pile50/residual.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/pile50_newton/s2_r0/pile50/residual.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/pile50_newton/s3_r0/pile50/residual.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/pile50_newton/s3_r0/pile50/residual.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/pile50_newton/s4_r0/pile50/residual.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/pile50_newton/s4_r0/pile50/residual.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/pile50_newton/s5_r0/pile50/residual.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/pile50_newton/s5_r0/pile50/residual.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/pile50_newton/s6_r0/pile50/residual.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/pile50_newton/s6_r0/pile50/residual.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/pile50_newton/s7_r0/pile50/residual.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/pile50_newton/s7_r0/pile50/residual.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/pile50_newton/s8_r0/pile50/residual.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/pile50_newton/s8_r0/pile50/residual.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/pile50_newton/s9_r0/pile50/residual.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/pile50_newton/s9_r0/pile50/residual.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/slab_break/s0_r0/slab_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/slab_break/s0_r0/slab_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/slab_break/s10_r0/slab_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/slab_break/s10_r0/slab_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/slab_break/s11_r0/slab_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/slab_break/s11_r0/slab_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/slab_break/s12_r0/slab_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/slab_break/s12_r0/slab_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/slab_break/s13_r0/slab_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/slab_break/s13_r0/slab_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/slab_break/s14_r0/slab_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/slab_break/s14_r0/slab_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/slab_break/s15_r0/slab_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/slab_break/s15_r0/slab_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/slab_break/s16_r0/slab_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/slab_break/s16_r0/slab_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/slab_break/s17_r0/slab_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/slab_break/s17_r0/slab_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/slab_break/s18_r0/slab_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/slab_break/s18_r0/slab_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/slab_break/s19_r0/slab_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/slab_break/s19_r0/slab_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/slab_break/s1_r0/slab_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/slab_break/s1_r0/slab_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/slab_break/s2_r0/slab_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/slab_break/s2_r0/slab_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/slab_break/s3_r0/slab_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/slab_break/s3_r0/slab_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/slab_break/s4_r0/slab_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/slab_break/s4_r0/slab_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/slab_break/s5_r0/slab_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/slab_break/s5_r0/slab_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/slab_break/s6_r0/slab_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/slab_break/s6_r0/slab_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/slab_break/s7_r0/slab_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/slab_break/s7_r0/slab_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/slab_break/s8_r0/slab_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/slab_break/s8_r0/slab_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/slab_break/s9_r0/slab_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/slab_break/s9_r0/slab_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/wall_break/s0_r0/wall_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/wall_break/s0_r0/wall_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/wall_break/s10_r0/wall_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/wall_break/s10_r0/wall_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/wall_break/s11_r0/wall_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/wall_break/s11_r0/wall_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/wall_break/s12_r0/wall_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/wall_break/s12_r0/wall_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/wall_break/s13_r0/wall_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/wall_break/s13_r0/wall_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/wall_break/s14_r0/wall_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/wall_break/s14_r0/wall_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/wall_break/s15_r0/wall_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/wall_break/s15_r0/wall_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/wall_break/s16_r0/wall_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/wall_break/s16_r0/wall_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/wall_break/s17_r0/wall_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/wall_break/s17_r0/wall_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/wall_break/s18_r0/wall_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/wall_break/s18_r0/wall_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/wall_break/s19_r0/wall_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/wall_break/s19_r0/wall_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/wall_break/s1_r0/wall_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/wall_break/s1_r0/wall_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/wall_break/s2_r0/wall_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/wall_break/s2_r0/wall_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/wall_break/s3_r0/wall_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/wall_break/s3_r0/wall_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/wall_break/s4_r0/wall_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/wall_break/s4_r0/wall_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/wall_break/s5_r0/wall_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/wall_break/s5_r0/wall_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/wall_break/s6_r0/wall_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/wall_break/s6_r0/wall_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/wall_break/s7_r0/wall_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/wall_break/s7_r0/wall_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/wall_break/s8_r0/wall_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/wall_break/s8_r0/wall_break/constraints.png" alt=""></a><a href="../media/2026-12-17_phase3_seeds20/wall_break/s9_r0/wall_break/constraints.png" target="_blank"><img loading="lazy" src="../media/2026-12-17_phase3_seeds20/wall_break/s9_r0/wall_break/constraints.png" alt=""></a></div></details></main>
+<footer><p>RODEO is MIT-licensed. It builds on <a href="https://zhoujingyu.com/nedo/">NeDO</a> (Apache 2.0), whose contact
+model it carries over to affine bodies. Every number on this site comes from an entry in the <a href="../log.html">lab log</a>
+with its configuration and results folder.</p></footer>
+<div id="lightbox" hidden><video controls playsinline></video><button aria-label="Close">×</button></div>
+<script src="../assets/site.js"></script></body></html>

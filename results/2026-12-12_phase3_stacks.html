@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026-12-12_phase3_stacks · RODEO</title><link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>▲</text></svg>">
+</head><body>
+<header class="top"><a class="brand" href="../index.html"><span class="mark">▲</span> RODEO</a>
+<button class="menu" aria-label="Menu" onclick="document.body.classList.toggle('nav-open')">☰</button>
+<nav><a href="../index.html">Home</a><a href="../shots.html">Shots</a><a href="../benchmarks.html">Benchmarks</a><a href="../network.html">The network</a><a href="../log.html">Lab log</a><a href="../results/index.html" class=on>All results</a><a href="../reproduce.html">Reproduce</a><a href="https://github.com/byvfx/rodeo" class="gh">GitHub ↗</a></nav></header>
+<main class=""><p class="meta"><a href="index.html">All results</a> · 2026-12-12 · <a href="https://github.com/byvfx/rodeo/blob/main/results/2026-12-12_phase3_stacks">on GitHub</a></p><h1>Phase3 stacks</h1><p class="meta mono">results/2026-12-12_phase3_stacks/</p><div class="mentions"><b>In the lab log:</b><a href="../log.html#2026-12-13-phase-3-body-network-retrained-with-constraints-as-input-run-glue4">2026-12-13 · Body network retrained with constraints as input (run `glue4`)</a><a href="../log.html#2026-12-13-phase-3-the-stack-instability-the-stretch-step-ignored-contact-stiffn">2026-12-13 · The stack instability: the stretch step ignored contact stiffness</a><a href="../log.html#2026-12-13-phase-3-body-network-retrained-with-the-coupled-stretch-step-run-glue">2026-12-13 · Body network retrained with the coupled stretch step (run `glue5`)</a></div><section class="prose"><table>
+<thead>
+<tr>
+<th>scene</th>
+<th style="text-align: right;">bodies</th>
+<th style="text-align: right;">tris</th>
+<th>solver</th>
+<th>status</th>
+<th style="text-align: right;">ms/step</th>
+<th style="text-align: right;">iters</th>
+<th>residual (median, max)</th>
+<th style="text-align: right;">pen mm</th>
+<th style="text-align: right;">orth max</th>
+<th style="text-align: right;">creep m/s</th>
+<th style="text-align: right;">top drift mm</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>pile50</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">18874</td>
+<td>newton</td>
+<td>complete</td>
+<td style="text-align: right;">803.6</td>
+<td style="text-align: right;">19.1</td>
+<td>3.6e-08, 1.5e+00</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">1.8e-04</td>
+<td style="text-align: right;">0.0042</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>pile50</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">18874</td>
+<td>gnn20_p2</td>
+<td>complete</td>
+<td style="text-align: right;">252.0</td>
+<td style="text-align: right;">20.0</td>
+<td>2.1e-03, 1.2e+02</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">2.9e-03</td>
+<td style="text-align: right;">0.0314</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>pile50</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">18874</td>
+<td>gnn20</td>
+<td>complete</td>
+<td style="text-align: right;">267.9</td>
+<td style="text-align: right;">20.0</td>
+<td>5.0e-03, 3.8e+01</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">2.7e-03</td>
+<td style="text-align: right;">0.0252</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>pile50</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">18874</td>
+<td>h20_10</td>
+<td>complete</td>
+<td style="text-align: right;">551.7</td>
+<td style="text-align: right;">27.2</td>
+<td>9.6e-07, 3.8e+00</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">2.5e-04</td>
+<td style="text-align: right;">0.0672</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>pile50</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">18874</td>
+<td>h20_cg10</td>
+<td>complete</td>
+<td style="text-align: right;">371.2</td>
+<td style="text-align: right;">23.3</td>
+<td>5.9e-08, 5.3e+00</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">6.1e-04</td>
+<td style="text-align: right;">0.0030</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>pile50</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">18874</td>
+<td>gnn20_p2c</td>
+<td>complete</td>
+<td style="text-align: right;">403.9</td>
+<td style="text-align: right;">20.0</td>
+<td>7.3e-03, 7.0e+01</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">8.0e-04</td>
+<td style="text-align: right;">0.4299</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>pile50</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">18874</td>
+<td>gnn20c</td>
+<td>complete</td>
+<td style="text-align: right;">392.4</td>
+<td style="text-align: right;">20.0</td>
+<td>2.1e-03, 1.4e+01</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">1.0e-03</td>
+<td style="text-align: right;">0.0385</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>pile50</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">18874</td>
+<td>h20_cg10c</td>
+<td>complete</td>
+<td style="text-align: right;">503.8</td>
+<td style="text-align: right;">23.8</td>
+<td>1.4e-07, 1.0e+01</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">4.3e-04</td>
+<td style="text-align: right;">0.0020</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>pile50</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">18874</td>
+<td>g5</td>
+<td>complete</td>
+<td style="text-align: right;">383.9</td>
+<td style="text-align: right;">20.0</td>
+<td>7.3e-03, 2.1e+01</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.9e-04</td>
+<td style="text-align: right;">0.2467</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>pile50</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">18874</td>
+<td>g5_h10</td>
+<td>complete</td>
+<td style="text-align: right;">463.6</td>
+<td style="text-align: right;">23.7</td>
+<td>1.7e-07, 7.4e+00</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.0e-04</td>
+<td style="text-align: right;">0.0086</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>pile50</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">18874</td>
+<td>g5_h10x</td>
+<td>complete</td>
+<td style="text-align: right;">446.6</td>
+<td style="text-align: right;">23.6</td>
+<td>1.1e-07, 3.8e+00</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">4.0e-04</td>
+<td style="text-align: right;">0.0038</td>
+<td style="text-align: right;">–</td>
+</tr>
+<tr>
+<td>stack20</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td>newton</td>
+<td>complete</td>
+<td style="text-align: right;">458.5</td>
+<td style="text-align: right;">3.8</td>
+<td>5.8e-07, 3.3e-06</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">1.0e-04</td>
+<td style="text-align: right;">0.0008</td>
+<td style="text-align: right;">0.58</td>
+</tr>
+<tr>
+<td>stack20</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td>gnn20_p2</td>
+<td>complete</td>
+<td style="text-align: right;">388.7</td>
+<td style="text-align: right;">20.0</td>
+<td>8.1e+03, 5.3e+04</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">2.0e-01</td>
+<td style="text-align: right;">6.1405</td>
+<td style="text-align: right;">415.39</td>
+</tr>
+<tr>
+<td>stack20</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td>gnn20</td>
+<td>complete</td>
+<td style="text-align: right;">337.3</td>
+<td style="text-align: right;">20.0</td>
+<td>1.9e-03, 2.8e+03</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">6.8e-02</td>
+<td style="text-align: right;">0.0217</td>
+<td style="text-align: right;">3.54</td>
+</tr>
+<tr>
+<td>stack20</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td>h20_10</td>
+<td>complete</td>
+<td style="text-align: right;">721.8</td>
+<td style="text-align: right;">30.0</td>
+<td>1.0e-03, 3.4e+02</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">5.9e-03</td>
+<td style="text-align: right;">0.0549</td>
+<td style="text-align: right;">17.76</td>
+</tr>
+<tr>
+<td>stack20</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td>h20_cg10</td>
+<td>complete</td>
+<td style="text-align: right;">519.4</td>
+<td style="text-align: right;">23.6</td>
+<td>3.2e-07, 2.1e+02</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">7.7e-04</td>
+<td style="text-align: right;">0.0120</td>
+<td style="text-align: right;">2.52</td>
+</tr>
+<tr>
+<td>stack20</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td>gnn20_p2c</td>
+<td>complete</td>
+<td style="text-align: right;">304.6</td>
+<td style="text-align: right;">20.0</td>
+<td>1.6e-03, 2.2e+01</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.9e-04</td>
+<td style="text-align: right;">0.0087</td>
+<td style="text-align: right;">4.67</td>
+</tr>
+<tr>
+<td>stack20</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td>gnn20c</td>
+<td>complete</td>
+<td style="text-align: right;">366.0</td>
+<td style="text-align: right;">20.0</td>
+<td>1.9e-03, 2.3e+01</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">1.3e-03</td>
+<td style="text-align: right;">0.0215</td>
+<td style="text-align: right;">7.89</td>
+</tr>
+<tr>
+<td>stack20</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td>h20_cg10c</td>
+<td>complete</td>
+<td style="text-align: right;">524.8</td>
+<td style="text-align: right;">23.5</td>
+<td>3.6e-07, 9.2e+01</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">4.0e-04</td>
+<td style="text-align: right;">0.0155</td>
+<td style="text-align: right;">5.46</td>
+</tr>
+<tr>
+<td>stack20</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td>g5</td>
+<td>complete</td>
+<td style="text-align: right;">289.7</td>
+<td style="text-align: right;">20.0</td>
+<td>1.0e-03, 2.1e+01</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.4e-04</td>
+<td style="text-align: right;">0.0115</td>
+<td style="text-align: right;">5.91</td>
+</tr>
+<tr>
+<td>stack20</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td>g5_h10</td>
+<td>complete</td>
+<td style="text-align: right;">461.9</td>
+<td style="text-align: right;">23.2</td>
+<td>2.7e-07, 2.3e+02</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">1.1e-04</td>
+<td style="text-align: right;">0.0074</td>
+<td style="text-align: right;">1.59</td>
+</tr>
+<tr>
+<td>stack20</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td>g5_h10x</td>
+<td>complete</td>
+<td style="text-align: right;">532.4</td>
+<td style="text-align: right;">23.3</td>
+<td>2.9e-07, 4.6e+01</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">1.3e-04</td>
+<td style="text-align: right;">0.0093</td>
+<td style="text-align: right;">5.17</td>
+</tr>
+</tbody>
+</table></section><h2 class="group">pile50</h2><div class="grid three"><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-12_phase3_stacks/pile50/g5.jpg" data-src="../media/2026-12-12_phase3_stacks/pile50/g5.mp4"></video><span class="play">▶</span><figcaption>g5</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-12_phase3_stacks/pile50/g5_h10.jpg" data-src="../media/2026-12-12_phase3_stacks/pile50/g5_h10.mp4"></video><span class="play">▶</span><figcaption>g5 h10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-12_phase3_stacks/pile50/g5_h10x.jpg" data-src="../media/2026-12-12_phase3_stacks/pile50/g5_h10x.mp4"></video><span class="play">▶</span><figcaption>g5 h10x</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-12_phase3_stacks/pile50/gnn20.jpg" data-src="../media/2026-12-12_phase3_stacks/pile50/gnn20.mp4"></video><span class="play">▶</span><figcaption>gnn20</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-12_phase3_stacks/pile50/gnn20_p2.jpg" data-src="../media/2026-12-12_phase3_stacks/pile50/gnn20_p2.mp4"></video><span class="play">▶</span><figcaption>gnn20 p2</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-12_phase3_stacks/pile50/gnn20_p2c.jpg" data-src="../media/2026-12-12_phase3_stacks/pile50/gnn20_p2c.mp4"></video><span class="play">▶</span><figcaption>gnn20 p2c</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-12_phase3_stacks/pile50/gnn20c.jpg" data-src="../media/2026-12-12_phase3_stacks/pile50/gnn20c.mp4"></video><span class="play">▶</span><figcaption>gnn20c</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-12_phase3_stacks/pile50/h20_10.jpg" data-src="../media/2026-12-12_phase3_stacks/pile50/h20_10.mp4"></video><span class="play">▶</span><figcaption>h20 10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-12_phase3_stacks/pile50/h20_cg10.jpg" data-src="../media/2026-12-12_phase3_stacks/pile50/h20_cg10.mp4"></video><span class="play">▶</span><figcaption>h20 cg10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-12_phase3_stacks/pile50/h20_cg10c.jpg" data-src="../media/2026-12-12_phase3_stacks/pile50/h20_cg10c.mp4"></video><span class="play">▶</span><figcaption>h20 cg10c</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-12_phase3_stacks/pile50/newton.jpg" data-src="../media/2026-12-12_phase3_stacks/pile50/newton.mp4"></video><span class="play">▶</span><figcaption>newton</figcaption></figure></div><h2 class="group">stack20</h2><div class="grid three"><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-12_phase3_stacks/stack20/g5.jpg" data-src="../media/2026-12-12_phase3_stacks/stack20/g5.mp4"></video><span class="play">▶</span><figcaption>g5</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-12_phase3_stacks/stack20/g5_h10.jpg" data-src="../media/2026-12-12_phase3_stacks/stack20/g5_h10.mp4"></video><span class="play">▶</span><figcaption>g5 h10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-12_phase3_stacks/stack20/g5_h10x.jpg" data-src="../media/2026-12-12_phase3_stacks/stack20/g5_h10x.mp4"></video><span class="play">▶</span><figcaption>g5 h10x</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-12_phase3_stacks/stack20/gnn20.jpg" data-src="../media/2026-12-12_phase3_stacks/stack20/gnn20.mp4"></video><span class="play">▶</span><figcaption>gnn20</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-12_phase3_stacks/stack20/gnn20_p2.jpg" data-src="../media/2026-12-12_phase3_stacks/stack20/gnn20_p2.mp4"></video><span class="play">▶</span><figcaption>gnn20 p2</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-12_phase3_stacks/stack20/gnn20_p2c.jpg" data-src="../media/2026-12-12_phase3_stacks/stack20/gnn20_p2c.mp4"></video><span class="play">▶</span><figcaption>gnn20 p2c</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-12_phase3_stacks/stack20/gnn20c.jpg" data-src="../media/2026-12-12_phase3_stacks/stack20/gnn20c.mp4"></video><span class="play">▶</span><figcaption>gnn20c</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-12_phase3_stacks/stack20/h20_10.jpg" data-src="../media/2026-12-12_phase3_stacks/stack20/h20_10.mp4"></video><span class="play">▶</span><figcaption>h20 10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-12_phase3_stacks/stack20/h20_cg10.jpg" data-src="../media/2026-12-12_phase3_stacks/stack20/h20_cg10.mp4"></video><span class="play">▶</span><figcaption>h20 cg10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-12_phase3_stacks/stack20/h20_cg10c.jpg" data-src="../media/2026-12-12_phase3_stacks/stack20/h20_cg10c.mp4"></video><span class="play">▶</span><figcaption>h20 cg10c</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-12_phase3_stacks/stack20/newton.jpg" data-src="../media/2026-12-12_phase3_stacks/stack20/newton.mp4"></video><span class="play">▶</span><figcaption>newton</figcaption></figure></div><details class="stills"><summary>2 stills</summary><div class="grid four"><a href="../media/2026-12-12_phase3_stacks/pile50/residual.png" target="_blank"><img loading="lazy" src="../media/2026-12-12_phase3_stacks/pile50/residual.png" alt=""></a><a href="../media/2026-12-12_phase3_stacks/stack20/residual.png" target="_blank"><img loading="lazy" src="../media/2026-12-12_phase3_stacks/stack20/residual.png" alt=""></a></div></details></main>
+<footer><p>RODEO is MIT-licensed. It builds on <a href="https://zhoujingyu.com/nedo/">NeDO</a> (Apache 2.0), whose contact
+model it carries over to affine bodies. Every number on this site comes from an entry in the <a href="../log.html">lab log</a>
+with its configuration and results folder.</p></footer>
+<div id="lightbox" hidden><video controls playsinline></video><button aria-label="Close">×</button></div>
+<script src="../assets/site.js"></script></body></html>

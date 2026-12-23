@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026-12-11_phase1_dcc · RODEO</title><link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>▲</text></svg>">
+</head><body>
+<header class="top"><a class="brand" href="../index.html"><span class="mark">▲</span> RODEO</a>
+<button class="menu" aria-label="Menu" onclick="document.body.classList.toggle('nav-open')">☰</button>
+<nav><a href="../index.html">Home</a><a href="../shots.html">Shots</a><a href="../benchmarks.html">Benchmarks</a><a href="../network.html">The network</a><a href="../log.html">Lab log</a><a href="../results/index.html" class=on>All results</a><a href="../reproduce.html">Reproduce</a><a href="https://github.com/byvfx/rodeo" class="gh">GitHub ↗</a></nav></header>
+<main class=""><p class="meta"><a href="index.html">All results</a> · 2026-12-11 · <a href="https://github.com/byvfx/rodeo/blob/main/results/2026-12-11_phase1_dcc">on GitHub</a></p><h1>Phase1 dcc</h1><p class="meta mono">results/2026-12-11_phase1_dcc/</p><div class="mentions"><b>In the lab log:</b><a href="../log.html#2026-12-11-phase-1-exit-rollouts-checked-inside-houdini-blender-and-godot">2026-12-11 · Rollouts checked inside Houdini, Blender and Godot</a></div><section class="prose"><h2>Phase 1 rollouts in Houdini, Blender and Godot</h2>
+<p>Largest difference between what each application shows and the simulation file, in micrometres,
+over five frames per rollout (Godot: up to ten). stretch dropped is how far a vertex moves when the affine
+matrix is replaced by its nearest rotation (Blender and Godot only hold rotations). Godot rotation is the
+largest difference in a rotation-matrix entry. – means not run.</p>
+<h3>reference</h3>
+<table>
+<thead>
+<tr>
+<th>rollout</th>
+<th style="text-align: right;">pieces</th>
+<th style="text-align: right;">tris</th>
+<th style="text-align: right;">frames</th>
+<th style="text-align: right;">Houdini µm</th>
+<th style="text-align: right;">Blender µm</th>
+<th style="text-align: right;">stretch dropped µm</th>
+<th style="text-align: right;">Godot µm</th>
+<th style="text-align: right;">Godot rotation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>drop_block</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">384</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">0.056</td>
+<td style="text-align: right;">0.014</td>
+<td style="text-align: right;">0.057</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">8.0e-008</td>
+</tr>
+<tr>
+<td>drop_nedo_balanced</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">384</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">0.065</td>
+<td style="text-align: right;">0.014</td>
+<td style="text-align: right;">0.112</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">2.5e-008</td>
+</tr>
+<tr>
+<td>drop_nedo_points</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">384</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">0.063</td>
+<td style="text-align: right;">0.017</td>
+<td style="text-align: right;">0.448</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.0e-008</td>
+</tr>
+<tr>
+<td>drop_nedo_raw</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">384</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">0.069</td>
+<td style="text-align: right;">0.014</td>
+<td style="text-align: right;">0.112</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">2.9e-008</td>
+</tr>
+<tr>
+<td>drop_newton</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">384</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">0.053</td>
+<td style="text-align: right;">0.014</td>
+<td style="text-align: right;">0.057</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">5.8e-008</td>
+</tr>
+<tr>
+<td>hulls50_block</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">2490</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">0.063</td>
+<td style="text-align: right;">0.025</td>
+<td style="text-align: right;">0.019</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">2.4e-007</td>
+</tr>
+<tr>
+<td>hulls50_nedo_balanced</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">2490</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">0.067</td>
+<td style="text-align: right;">0.018</td>
+<td style="text-align: right;">0.117</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.0e-008</td>
+</tr>
+<tr>
+<td>hulls50_nedo_points</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">2490</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">0.077</td>
+<td style="text-align: right;">0.019</td>
+<td style="text-align: right;">0.116</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.0e-008</td>
+</tr>
+<tr>
+<td>hulls50_nedo_raw</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">2490</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">0.071</td>
+<td style="text-align: right;">0.018</td>
+<td style="text-align: right;">0.202</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.0e-008</td>
+</tr>
+<tr>
+<td>hulls50_newton</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">2490</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">0.068</td>
+<td style="text-align: right;">0.028</td>
+<td style="text-align: right;">0.048</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">2.6e-007</td>
+</tr>
+<tr>
+<td>pile50_block</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">18874</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">0.287</td>
+<td style="text-align: right;">0.060</td>
+<td style="text-align: right;">1.588</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">2.5e-007</td>
+</tr>
+<tr>
+<td>pile50_nedo_balanced</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">18874</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">0.171</td>
+<td style="text-align: right;">0.045</td>
+<td style="text-align: right;">2.161</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.0e-008</td>
+</tr>
+<tr>
+<td>pile50_nedo_points</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">18874</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">0.188</td>
+<td style="text-align: right;">0.049</td>
+<td style="text-align: right;">0.577</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.0e-008</td>
+</tr>
+<tr>
+<td>pile50_nedo_raw</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">18874</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">0.165</td>
+<td style="text-align: right;">0.047</td>
+<td style="text-align: right;">1.050</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.0e-008</td>
+</tr>
+<tr>
+<td>pile50_newton</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">18874</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">0.222</td>
+<td style="text-align: right;">0.066</td>
+<td style="text-align: right;">2.039</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">2.3e-007</td>
+</tr>
+<tr>
+<td>stack20_block</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">0.496</td>
+<td style="text-align: right;">0.061</td>
+<td style="text-align: right;">1.200</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.0e-008</td>
+</tr>
+<tr>
+<td>stack20_nedo_balanced</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">0.486</td>
+<td style="text-align: right;">0.059</td>
+<td style="text-align: right;">1.210</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">2.8e-008</td>
+</tr>
+<tr>
+<td>stack20_nedo_points</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">0.591</td>
+<td style="text-align: right;">0.061</td>
+<td style="text-align: right;">0.547</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.0e-008</td>
+</tr>
+<tr>
+<td>stack20_nedo_raw</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">0.345</td>
+<td style="text-align: right;">0.061</td>
+<td style="text-align: right;">1.197</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.0e-008</td>
+</tr>
+<tr>
+<td>stack20_newton</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">0.526</td>
+<td style="text-align: right;">0.060</td>
+<td style="text-align: right;">1.196</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.0e-008</td>
+</tr>
+<tr>
+<td>stack20y_block</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">0.414</td>
+<td style="text-align: right;">0.061</td>
+<td style="text-align: right;">1.195</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.0e-008</td>
+</tr>
+<tr>
+<td>stack20y_nedo_balanced</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">0.407</td>
+<td style="text-align: right;">0.061</td>
+<td style="text-align: right;">1.200</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.0e-008</td>
+</tr>
+<tr>
+<td>stack20y_nedo_points</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">0.410</td>
+<td style="text-align: right;">0.060</td>
+<td style="text-align: right;">0.137</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.0e-008</td>
+</tr>
+<tr>
+<td>stack20y_nedo_raw</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">0.556</td>
+<td style="text-align: right;">0.061</td>
+<td style="text-align: right;">1.199</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.0e-008</td>
+</tr>
+<tr>
+<td>stack20y_newton</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">0.275</td>
+<td style="text-align: right;">0.059</td>
+<td style="text-align: right;">1.196</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">2.9e-008</td>
+</tr>
+<tr>
+<td>stack5_block</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">1920</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">0.035</td>
+<td style="text-align: right;">0.016</td>
+<td style="text-align: right;">0.276</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">8.9e-016</td>
+</tr>
+<tr>
+<td>stack5_nedo_balanced</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">1920</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">0.128</td>
+<td style="text-align: right;">0.017</td>
+<td style="text-align: right;">0.277</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">1.3e-008</td>
+</tr>
+<tr>
+<td>stack5_nedo_points</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">1920</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">0.120</td>
+<td style="text-align: right;">0.016</td>
+<td style="text-align: right;">0.176</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.0e-008</td>
+</tr>
+<tr>
+<td>stack5_nedo_raw</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">1920</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">0.076</td>
+<td style="text-align: right;">0.016</td>
+<td style="text-align: right;">0.276</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">8.6e-009</td>
+</tr>
+<tr>
+<td>stack5_newton</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">1920</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">0.035</td>
+<td style="text-align: right;">0.016</td>
+<td style="text-align: right;">0.276</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">8.9e-016</td>
+</tr>
+<tr>
+<td>wall_block</td>
+<td style="text-align: right;">39</td>
+<td style="text-align: right;">15936</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">0.155</td>
+<td style="text-align: right;">0.036</td>
+<td style="text-align: right;">0.342</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.0e-008</td>
+</tr>
+<tr>
+<td>wall_nedo_balanced</td>
+<td style="text-align: right;">39</td>
+<td style="text-align: right;">15936</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">0.168</td>
+<td style="text-align: right;">0.034</td>
+<td style="text-align: right;">0.347</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">2.9e-008</td>
+</tr>
+<tr>
+<td>wall_nedo_points</td>
+<td style="text-align: right;">39</td>
+<td style="text-align: right;">15936</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">0.151</td>
+<td style="text-align: right;">0.036</td>
+<td style="text-align: right;">0.249</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.0e-008</td>
+</tr>
+<tr>
+<td>wall_nedo_raw</td>
+<td style="text-align: right;">39</td>
+<td style="text-align: right;">15936</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">0.191</td>
+<td style="text-align: right;">0.036</td>
+<td style="text-align: right;">0.347</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.0e-008</td>
+</tr>
+<tr>
+<td>wall_newton</td>
+<td style="text-align: right;">39</td>
+<td style="text-align: right;">15936</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">0.158</td>
+<td style="text-align: right;">0.036</td>
+<td style="text-align: right;">0.345</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.0e-008</td>
+</tr>
+</tbody>
+</table>
+<h3>avbd</h3>
+<table>
+<thead>
+<tr>
+<th>rollout</th>
+<th style="text-align: right;">pieces</th>
+<th style="text-align: right;">tris</th>
+<th style="text-align: right;">frames</th>
+<th style="text-align: right;">Houdini µm</th>
+<th style="text-align: right;">Blender µm</th>
+<th style="text-align: right;">stretch dropped µm</th>
+<th style="text-align: right;">Godot µm</th>
+<th style="text-align: right;">Godot rotation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>drop_avbd_tuned_fps120_it10</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">384</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.009</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">1.6e-007</td>
+</tr>
+<tr>
+<td>drop_avbd_tuned_fps120_it30</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">384</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.030</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">2.2e-007</td>
+</tr>
+<tr>
+<td>drop_avbd_tuned_fps300_it10</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">384</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.034</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">2.5e-007</td>
+</tr>
+<tr>
+<td>drop_avbd_tuned_fps300_it30</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">384</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.009</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.1e-007</td>
+</tr>
+<tr>
+<td>drop_nedo_world_gap5_fps120_it10</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">384</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.019</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">7.4e-008</td>
+</tr>
+<tr>
+<td>drop_nedo_world_gap5_fps120_it30</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">384</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.008</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">5.3e-008</td>
+</tr>
+<tr>
+<td>hulls50_avbd_tuned_fps120_it10</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">2490</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.024</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">2.8e-007</td>
+</tr>
+<tr>
+<td>hulls50_avbd_tuned_fps120_it30</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">2490</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.019</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.4e-007</td>
+</tr>
+<tr>
+<td>hulls50_avbd_tuned_fps300_it10</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">2490</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.022</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.0e-007</td>
+</tr>
+<tr>
+<td>hulls50_avbd_tuned_fps300_it30</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">2490</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.026</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.3e-007</td>
+</tr>
+<tr>
+<td>hulls50_nedo_world_gap5_fps120_it10</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">2490</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.026</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">2.8e-007</td>
+</tr>
+<tr>
+<td>hulls50_nedo_world_gap5_fps120_it30</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">2490</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.024</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.3e-007</td>
+</tr>
+<tr>
+<td>nn_stack5_avbd_tuned_fps120_it10</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">60</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.026</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">9.5e-008</td>
+</tr>
+<tr>
+<td>nn_stack5_avbd_tuned_fps120_it30</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">60</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.027</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">1.1e-007</td>
+</tr>
+<tr>
+<td>nn_stack5_avbd_tuned_fps300_it10</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">60</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.005</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.0e-008</td>
+</tr>
+<tr>
+<td>nn_stack5_avbd_tuned_fps300_it30</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">60</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.005</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.0e-008</td>
+</tr>
+<tr>
+<td>nn_stack5_nedo_world_gap5_fps120_it10</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">60</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.006</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">2.9e-008</td>
+</tr>
+<tr>
+<td>nn_stack5_nedo_world_gap5_fps120_it30</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">60</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.005</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.0e-008</td>
+</tr>
+<tr>
+<td>pile50_avbd_tuned_fps120_it10</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">18874</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.060</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.5e-007</td>
+</tr>
+<tr>
+<td>pile50_avbd_tuned_fps120_it30</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">18874</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.059</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.1e-007</td>
+</tr>
+<tr>
+<td>pile50_avbd_tuned_fps300_it10</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">18874</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.058</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">2.8e-007</td>
+</tr>
+<tr>
+<td>pile50_avbd_tuned_fps300_it30</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">18874</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.054</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">2.2e-007</td>
+</tr>
+<tr>
+<td>pile50_nedo_world_gap5_fps120_it10</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">18874</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.073</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.7e-007</td>
+</tr>
+<tr>
+<td>pile50_nedo_world_gap5_fps120_it30</td>
+<td style="text-align: right;">50</td>
+<td style="text-align: right;">18874</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.058</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">2.7e-007</td>
+</tr>
+<tr>
+<td>stack20_avbd_tuned_fps120_it10</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.045</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">2.4e-007</td>
+</tr>
+<tr>
+<td>stack20_avbd_tuned_fps120_it30</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.038</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.2e-007</td>
+</tr>
+<tr>
+<td>stack20_avbd_tuned_fps300_it10</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.040</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">2.0e-007</td>
+</tr>
+<tr>
+<td>stack20_avbd_tuned_fps300_it30</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.037</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">2.6e-007</td>
+</tr>
+<tr>
+<td>stack20_nedo_world_gap5_fps120_it10</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.043</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">2.4e-007</td>
+</tr>
+<tr>
+<td>stack20_nedo_world_gap5_fps120_it30</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.004</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.0e-008</td>
+</tr>
+<tr>
+<td>stack20y_avbd_tuned_fps120_it10</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.041</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">2.8e-007</td>
+</tr>
+<tr>
+<td>stack20y_avbd_tuned_fps120_it30</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.048</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">2.9e-007</td>
+</tr>
+<tr>
+<td>stack20y_avbd_tuned_fps300_it10</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.026</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">2.0e-007</td>
+</tr>
+<tr>
+<td>stack20y_avbd_tuned_fps300_it30</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.036</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">1.5e-007</td>
+</tr>
+<tr>
+<td>stack20y_nedo_world_gap5_fps120_it10</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.032</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">2.5e-007</td>
+</tr>
+<tr>
+<td>stack20y_nedo_world_gap5_fps120_it30</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">7680</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.004</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.0e-008</td>
+</tr>
+<tr>
+<td>stack5_avbd_tuned_fps120_it10</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">1920</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.004</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.0e-008</td>
+</tr>
+<tr>
+<td>stack5_avbd_tuned_fps120_it30</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">1920</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.004</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.0e-008</td>
+</tr>
+<tr>
+<td>stack5_avbd_tuned_fps300_it10</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">1920</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.004</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.0e-008</td>
+</tr>
+<tr>
+<td>stack5_avbd_tuned_fps300_it30</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">1920</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.003</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.0e-008</td>
+</tr>
+<tr>
+<td>stack5_nedo_world_gap5_fps120_it10</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">1920</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.004</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">2.9e-008</td>
+</tr>
+<tr>
+<td>stack5_nedo_world_gap5_fps120_it30</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">1920</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.004</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">2.9e-008</td>
+</tr>
+<tr>
+<td>wall_avbd_tuned_fps120_it10</td>
+<td style="text-align: right;">39</td>
+<td style="text-align: right;">15936</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.072</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">2.9e-007</td>
+</tr>
+<tr>
+<td>wall_avbd_tuned_fps120_it30</td>
+<td style="text-align: right;">39</td>
+<td style="text-align: right;">15936</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.058</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">2.7e-007</td>
+</tr>
+<tr>
+<td>wall_avbd_tuned_fps300_it10</td>
+<td style="text-align: right;">39</td>
+<td style="text-align: right;">15936</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.006</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.0e-008</td>
+</tr>
+<tr>
+<td>wall_avbd_tuned_fps300_it30</td>
+<td style="text-align: right;">39</td>
+<td style="text-align: right;">15936</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.006</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.0e-008</td>
+</tr>
+<tr>
+<td>wall_nedo_world_gap5_fps120_it10</td>
+<td style="text-align: right;">39</td>
+<td style="text-align: right;">15936</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.005</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">3.0e-008</td>
+</tr>
+<tr>
+<td>wall_nedo_world_gap5_fps120_it30</td>
+<td style="text-align: right;">39</td>
+<td style="text-align: right;">15936</td>
+<td style="text-align: right;">121</td>
+<td style="text-align: right;">–</td>
+<td style="text-align: right;">0.004</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">0.000</td>
+<td style="text-align: right;">2.8e-008</td>
+</tr>
+</tbody>
+</table></section><h2 class="group">blender / avbd</h2><div class="grid three"><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/drop_avbd_tuned_fps120_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/drop_avbd_tuned_fps120_it10.mp4"></video><span class="play">▶</span><figcaption>drop avbd tuned fps120 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/drop_avbd_tuned_fps120_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/drop_avbd_tuned_fps120_it30.mp4"></video><span class="play">▶</span><figcaption>drop avbd tuned fps120 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/drop_avbd_tuned_fps300_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/drop_avbd_tuned_fps300_it10.mp4"></video><span class="play">▶</span><figcaption>drop avbd tuned fps300 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/drop_avbd_tuned_fps300_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/drop_avbd_tuned_fps300_it30.mp4"></video><span class="play">▶</span><figcaption>drop avbd tuned fps300 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/drop_nedo_world_gap5_fps120_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/drop_nedo_world_gap5_fps120_it10.mp4"></video><span class="play">▶</span><figcaption>drop nedo world gap5 fps120 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/drop_nedo_world_gap5_fps120_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/drop_nedo_world_gap5_fps120_it30.mp4"></video><span class="play">▶</span><figcaption>drop nedo world gap5 fps120 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/hulls50_avbd_tuned_fps120_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/hulls50_avbd_tuned_fps120_it10.mp4"></video><span class="play">▶</span><figcaption>hulls50 avbd tuned fps120 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/hulls50_avbd_tuned_fps120_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/hulls50_avbd_tuned_fps120_it30.mp4"></video><span class="play">▶</span><figcaption>hulls50 avbd tuned fps120 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/hulls50_avbd_tuned_fps300_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/hulls50_avbd_tuned_fps300_it10.mp4"></video><span class="play">▶</span><figcaption>hulls50 avbd tuned fps300 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/hulls50_avbd_tuned_fps300_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/hulls50_avbd_tuned_fps300_it30.mp4"></video><span class="play">▶</span><figcaption>hulls50 avbd tuned fps300 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/hulls50_nedo_world_gap5_fps120_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/hulls50_nedo_world_gap5_fps120_it10.mp4"></video><span class="play">▶</span><figcaption>hulls50 nedo world gap5 fps120 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/hulls50_nedo_world_gap5_fps120_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/hulls50_nedo_world_gap5_fps120_it30.mp4"></video><span class="play">▶</span><figcaption>hulls50 nedo world gap5 fps120 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/nn_stack5_avbd_tuned_fps120_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/nn_stack5_avbd_tuned_fps120_it10.mp4"></video><span class="play">▶</span><figcaption>nn stack5 avbd tuned fps120 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/nn_stack5_avbd_tuned_fps120_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/nn_stack5_avbd_tuned_fps120_it30.mp4"></video><span class="play">▶</span><figcaption>nn stack5 avbd tuned fps120 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/nn_stack5_avbd_tuned_fps300_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/nn_stack5_avbd_tuned_fps300_it10.mp4"></video><span class="play">▶</span><figcaption>nn stack5 avbd tuned fps300 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/nn_stack5_avbd_tuned_fps300_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/nn_stack5_avbd_tuned_fps300_it30.mp4"></video><span class="play">▶</span><figcaption>nn stack5 avbd tuned fps300 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/nn_stack5_nedo_world_gap5_fps120_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/nn_stack5_nedo_world_gap5_fps120_it10.mp4"></video><span class="play">▶</span><figcaption>nn stack5 nedo world gap5 fps120 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/nn_stack5_nedo_world_gap5_fps120_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/nn_stack5_nedo_world_gap5_fps120_it30.mp4"></video><span class="play">▶</span><figcaption>nn stack5 nedo world gap5 fps120 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/pile50_avbd_tuned_fps120_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/pile50_avbd_tuned_fps120_it10.mp4"></video><span class="play">▶</span><figcaption>pile50 avbd tuned fps120 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/pile50_avbd_tuned_fps120_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/pile50_avbd_tuned_fps120_it30.mp4"></video><span class="play">▶</span><figcaption>pile50 avbd tuned fps120 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/pile50_avbd_tuned_fps300_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/pile50_avbd_tuned_fps300_it10.mp4"></video><span class="play">▶</span><figcaption>pile50 avbd tuned fps300 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/pile50_avbd_tuned_fps300_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/pile50_avbd_tuned_fps300_it30.mp4"></video><span class="play">▶</span><figcaption>pile50 avbd tuned fps300 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/pile50_nedo_world_gap5_fps120_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/pile50_nedo_world_gap5_fps120_it10.mp4"></video><span class="play">▶</span><figcaption>pile50 nedo world gap5 fps120 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/pile50_nedo_world_gap5_fps120_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/pile50_nedo_world_gap5_fps120_it30.mp4"></video><span class="play">▶</span><figcaption>pile50 nedo world gap5 fps120 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/stack20_avbd_tuned_fps120_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/stack20_avbd_tuned_fps120_it10.mp4"></video><span class="play">▶</span><figcaption>stack20 avbd tuned fps120 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/stack20_avbd_tuned_fps120_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/stack20_avbd_tuned_fps120_it30.mp4"></video><span class="play">▶</span><figcaption>stack20 avbd tuned fps120 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/stack20_avbd_tuned_fps300_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/stack20_avbd_tuned_fps300_it10.mp4"></video><span class="play">▶</span><figcaption>stack20 avbd tuned fps300 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/stack20_avbd_tuned_fps300_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/stack20_avbd_tuned_fps300_it30.mp4"></video><span class="play">▶</span><figcaption>stack20 avbd tuned fps300 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/stack20_nedo_world_gap5_fps120_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/stack20_nedo_world_gap5_fps120_it10.mp4"></video><span class="play">▶</span><figcaption>stack20 nedo world gap5 fps120 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/stack20_nedo_world_gap5_fps120_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/stack20_nedo_world_gap5_fps120_it30.mp4"></video><span class="play">▶</span><figcaption>stack20 nedo world gap5 fps120 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/stack20y_avbd_tuned_fps120_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/stack20y_avbd_tuned_fps120_it10.mp4"></video><span class="play">▶</span><figcaption>stack20y avbd tuned fps120 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/stack20y_avbd_tuned_fps120_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/stack20y_avbd_tuned_fps120_it30.mp4"></video><span class="play">▶</span><figcaption>stack20y avbd tuned fps120 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/stack20y_avbd_tuned_fps300_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/stack20y_avbd_tuned_fps300_it10.mp4"></video><span class="play">▶</span><figcaption>stack20y avbd tuned fps300 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/stack20y_avbd_tuned_fps300_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/stack20y_avbd_tuned_fps300_it30.mp4"></video><span class="play">▶</span><figcaption>stack20y avbd tuned fps300 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/stack20y_nedo_world_gap5_fps120_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/stack20y_nedo_world_gap5_fps120_it10.mp4"></video><span class="play">▶</span><figcaption>stack20y nedo world gap5 fps120 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/stack20y_nedo_world_gap5_fps120_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/stack20y_nedo_world_gap5_fps120_it30.mp4"></video><span class="play">▶</span><figcaption>stack20y nedo world gap5 fps120 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/stack5_avbd_tuned_fps120_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/stack5_avbd_tuned_fps120_it10.mp4"></video><span class="play">▶</span><figcaption>stack5 avbd tuned fps120 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/stack5_avbd_tuned_fps120_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/stack5_avbd_tuned_fps120_it30.mp4"></video><span class="play">▶</span><figcaption>stack5 avbd tuned fps120 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/stack5_avbd_tuned_fps300_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/stack5_avbd_tuned_fps300_it10.mp4"></video><span class="play">▶</span><figcaption>stack5 avbd tuned fps300 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/stack5_avbd_tuned_fps300_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/stack5_avbd_tuned_fps300_it30.mp4"></video><span class="play">▶</span><figcaption>stack5 avbd tuned fps300 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/stack5_nedo_world_gap5_fps120_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/stack5_nedo_world_gap5_fps120_it10.mp4"></video><span class="play">▶</span><figcaption>stack5 nedo world gap5 fps120 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/stack5_nedo_world_gap5_fps120_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/stack5_nedo_world_gap5_fps120_it30.mp4"></video><span class="play">▶</span><figcaption>stack5 nedo world gap5 fps120 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/wall_avbd_tuned_fps120_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/wall_avbd_tuned_fps120_it10.mp4"></video><span class="play">▶</span><figcaption>wall avbd tuned fps120 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/wall_avbd_tuned_fps120_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/wall_avbd_tuned_fps120_it30.mp4"></video><span class="play">▶</span><figcaption>wall avbd tuned fps120 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/wall_avbd_tuned_fps300_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/wall_avbd_tuned_fps300_it10.mp4"></video><span class="play">▶</span><figcaption>wall avbd tuned fps300 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/wall_avbd_tuned_fps300_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/wall_avbd_tuned_fps300_it30.mp4"></video><span class="play">▶</span><figcaption>wall avbd tuned fps300 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/wall_nedo_world_gap5_fps120_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/wall_nedo_world_gap5_fps120_it10.mp4"></video><span class="play">▶</span><figcaption>wall nedo world gap5 fps120 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/avbd/wall_nedo_world_gap5_fps120_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/avbd/wall_nedo_world_gap5_fps120_it30.mp4"></video><span class="play">▶</span><figcaption>wall nedo world gap5 fps120 it30</figcaption></figure></div><h2 class="group">blender / reference</h2><div class="grid three"><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/reference/drop_block.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/reference/drop_block.mp4"></video><span class="play">▶</span><figcaption>drop block</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/reference/drop_nedo_balanced.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/reference/drop_nedo_balanced.mp4"></video><span class="play">▶</span><figcaption>drop nedo balanced</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/reference/drop_nedo_points.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/reference/drop_nedo_points.mp4"></video><span class="play">▶</span><figcaption>drop nedo points</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/reference/drop_nedo_raw.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/reference/drop_nedo_raw.mp4"></video><span class="play">▶</span><figcaption>drop nedo raw</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/reference/drop_newton.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/reference/drop_newton.mp4"></video><span class="play">▶</span><figcaption>drop newton</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/reference/hulls50_block.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/reference/hulls50_block.mp4"></video><span class="play">▶</span><figcaption>hulls50 block</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/reference/hulls50_nedo_balanced.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/reference/hulls50_nedo_balanced.mp4"></video><span class="play">▶</span><figcaption>hulls50 nedo balanced</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/reference/hulls50_nedo_points.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/reference/hulls50_nedo_points.mp4"></video><span class="play">▶</span><figcaption>hulls50 nedo points</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/reference/hulls50_nedo_raw.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/reference/hulls50_nedo_raw.mp4"></video><span class="play">▶</span><figcaption>hulls50 nedo raw</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/reference/hulls50_newton.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/reference/hulls50_newton.mp4"></video><span class="play">▶</span><figcaption>hulls50 newton</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/reference/pile50_block.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/reference/pile50_block.mp4"></video><span class="play">▶</span><figcaption>pile50 block</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/reference/pile50_nedo_balanced.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/reference/pile50_nedo_balanced.mp4"></video><span class="play">▶</span><figcaption>pile50 nedo balanced</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/reference/pile50_nedo_points.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/reference/pile50_nedo_points.mp4"></video><span class="play">▶</span><figcaption>pile50 nedo points</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/reference/pile50_nedo_raw.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/reference/pile50_nedo_raw.mp4"></video><span class="play">▶</span><figcaption>pile50 nedo raw</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/reference/pile50_newton.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/reference/pile50_newton.mp4"></video><span class="play">▶</span><figcaption>pile50 newton</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/reference/stack20_block.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/reference/stack20_block.mp4"></video><span class="play">▶</span><figcaption>stack20 block</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/reference/stack20_nedo_balanced.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/reference/stack20_nedo_balanced.mp4"></video><span class="play">▶</span><figcaption>stack20 nedo balanced</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/reference/stack20_nedo_points.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/reference/stack20_nedo_points.mp4"></video><span class="play">▶</span><figcaption>stack20 nedo points</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/reference/stack20_nedo_raw.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/reference/stack20_nedo_raw.mp4"></video><span class="play">▶</span><figcaption>stack20 nedo raw</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/reference/stack20_newton.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/reference/stack20_newton.mp4"></video><span class="play">▶</span><figcaption>stack20 newton</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/reference/stack20y_block.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/reference/stack20y_block.mp4"></video><span class="play">▶</span><figcaption>stack20y block</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/reference/stack20y_nedo_balanced.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/reference/stack20y_nedo_balanced.mp4"></video><span class="play">▶</span><figcaption>stack20y nedo balanced</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/reference/stack20y_nedo_points.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/reference/stack20y_nedo_points.mp4"></video><span class="play">▶</span><figcaption>stack20y nedo points</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/reference/stack20y_nedo_raw.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/reference/stack20y_nedo_raw.mp4"></video><span class="play">▶</span><figcaption>stack20y nedo raw</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/reference/stack20y_newton.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/reference/stack20y_newton.mp4"></video><span class="play">▶</span><figcaption>stack20y newton</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/reference/stack5_block.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/reference/stack5_block.mp4"></video><span class="play">▶</span><figcaption>stack5 block</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/reference/stack5_nedo_balanced.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/reference/stack5_nedo_balanced.mp4"></video><span class="play">▶</span><figcaption>stack5 nedo balanced</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/reference/stack5_nedo_points.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/reference/stack5_nedo_points.mp4"></video><span class="play">▶</span><figcaption>stack5 nedo points</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/reference/stack5_nedo_raw.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/reference/stack5_nedo_raw.mp4"></video><span class="play">▶</span><figcaption>stack5 nedo raw</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/reference/stack5_newton.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/reference/stack5_newton.mp4"></video><span class="play">▶</span><figcaption>stack5 newton</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/reference/wall_block.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/reference/wall_block.mp4"></video><span class="play">▶</span><figcaption>wall block</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/reference/wall_nedo_balanced.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/reference/wall_nedo_balanced.mp4"></video><span class="play">▶</span><figcaption>wall nedo balanced</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/reference/wall_nedo_points.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/reference/wall_nedo_points.mp4"></video><span class="play">▶</span><figcaption>wall nedo points</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/reference/wall_nedo_raw.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/reference/wall_nedo_raw.mp4"></video><span class="play">▶</span><figcaption>wall nedo raw</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/blender/reference/wall_newton.jpg" data-src="../media/2026-12-11_phase1_dcc/blender/reference/wall_newton.mp4"></video><span class="play">▶</span><figcaption>wall newton</figcaption></figure></div><h2 class="group">compare</h2><div class="grid three"><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/compare/all_scenes_newton.jpg" data-src="../media/2026-12-11_phase1_dcc/compare/all_scenes_newton.mp4"></video><span class="play">▶</span><figcaption>all scenes newton</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/compare/drop_baselines.jpg" data-src="../media/2026-12-11_phase1_dcc/compare/drop_baselines.mp4"></video><span class="play">▶</span><figcaption>drop baselines</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/compare/drop_solvers.jpg" data-src="../media/2026-12-11_phase1_dcc/compare/drop_solvers.mp4"></video><span class="play">▶</span><figcaption>drop solvers</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/compare/drop_three_apps.jpg" data-src="../media/2026-12-11_phase1_dcc/compare/drop_three_apps.mp4"></video><span class="play">▶</span><figcaption>drop three apps</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/compare/hulls50_baselines.jpg" data-src="../media/2026-12-11_phase1_dcc/compare/hulls50_baselines.mp4"></video><span class="play">▶</span><figcaption>hulls50 baselines</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/compare/hulls50_solvers.jpg" data-src="../media/2026-12-11_phase1_dcc/compare/hulls50_solvers.mp4"></video><span class="play">▶</span><figcaption>hulls50 solvers</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/compare/hulls50_three_apps.jpg" data-src="../media/2026-12-11_phase1_dcc/compare/hulls50_three_apps.mp4"></video><span class="play">▶</span><figcaption>hulls50 three apps</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/compare/pile50_baselines.jpg" data-src="../media/2026-12-11_phase1_dcc/compare/pile50_baselines.mp4"></video><span class="play">▶</span><figcaption>pile50 baselines</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/compare/pile50_solvers.jpg" data-src="../media/2026-12-11_phase1_dcc/compare/pile50_solvers.mp4"></video><span class="play">▶</span><figcaption>pile50 solvers</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/compare/pile50_three_apps.jpg" data-src="../media/2026-12-11_phase1_dcc/compare/pile50_three_apps.mp4"></video><span class="play">▶</span><figcaption>pile50 three apps</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/compare/stack20_baselines.jpg" data-src="../media/2026-12-11_phase1_dcc/compare/stack20_baselines.mp4"></video><span class="play">▶</span><figcaption>stack20 baselines</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/compare/stack20_solvers.jpg" data-src="../media/2026-12-11_phase1_dcc/compare/stack20_solvers.mp4"></video><span class="play">▶</span><figcaption>stack20 solvers</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/compare/stack20_three_apps.jpg" data-src="../media/2026-12-11_phase1_dcc/compare/stack20_three_apps.mp4"></video><span class="play">▶</span><figcaption>stack20 three apps</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/compare/stack20y_baselines.jpg" data-src="../media/2026-12-11_phase1_dcc/compare/stack20y_baselines.mp4"></video><span class="play">▶</span><figcaption>stack20y baselines</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/compare/stack20y_solvers.jpg" data-src="../media/2026-12-11_phase1_dcc/compare/stack20y_solvers.mp4"></video><span class="play">▶</span><figcaption>stack20y solvers</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/compare/stack20y_three_apps.jpg" data-src="../media/2026-12-11_phase1_dcc/compare/stack20y_three_apps.mp4"></video><span class="play">▶</span><figcaption>stack20y three apps</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/compare/stack5_baselines.jpg" data-src="../media/2026-12-11_phase1_dcc/compare/stack5_baselines.mp4"></video><span class="play">▶</span><figcaption>stack5 baselines</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/compare/stack5_solvers.jpg" data-src="../media/2026-12-11_phase1_dcc/compare/stack5_solvers.mp4"></video><span class="play">▶</span><figcaption>stack5 solvers</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/compare/stack5_three_apps.jpg" data-src="../media/2026-12-11_phase1_dcc/compare/stack5_three_apps.mp4"></video><span class="play">▶</span><figcaption>stack5 three apps</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/compare/wall_baselines.jpg" data-src="../media/2026-12-11_phase1_dcc/compare/wall_baselines.mp4"></video><span class="play">▶</span><figcaption>wall baselines</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/compare/wall_solvers.jpg" data-src="../media/2026-12-11_phase1_dcc/compare/wall_solvers.mp4"></video><span class="play">▶</span><figcaption>wall solvers</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/compare/wall_three_apps.jpg" data-src="../media/2026-12-11_phase1_dcc/compare/wall_three_apps.mp4"></video><span class="play">▶</span><figcaption>wall three apps</figcaption></figure></div><h2 class="group">godot / avbd</h2><div class="grid three"><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/drop_avbd_tuned_fps120_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/drop_avbd_tuned_fps120_it10.mp4"></video><span class="play">▶</span><figcaption>drop avbd tuned fps120 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/drop_avbd_tuned_fps120_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/drop_avbd_tuned_fps120_it30.mp4"></video><span class="play">▶</span><figcaption>drop avbd tuned fps120 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/drop_avbd_tuned_fps300_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/drop_avbd_tuned_fps300_it10.mp4"></video><span class="play">▶</span><figcaption>drop avbd tuned fps300 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/drop_avbd_tuned_fps300_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/drop_avbd_tuned_fps300_it30.mp4"></video><span class="play">▶</span><figcaption>drop avbd tuned fps300 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/drop_nedo_world_gap5_fps120_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/drop_nedo_world_gap5_fps120_it10.mp4"></video><span class="play">▶</span><figcaption>drop nedo world gap5 fps120 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/drop_nedo_world_gap5_fps120_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/drop_nedo_world_gap5_fps120_it30.mp4"></video><span class="play">▶</span><figcaption>drop nedo world gap5 fps120 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/hulls50_avbd_tuned_fps120_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/hulls50_avbd_tuned_fps120_it10.mp4"></video><span class="play">▶</span><figcaption>hulls50 avbd tuned fps120 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/hulls50_avbd_tuned_fps120_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/hulls50_avbd_tuned_fps120_it30.mp4"></video><span class="play">▶</span><figcaption>hulls50 avbd tuned fps120 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/hulls50_avbd_tuned_fps300_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/hulls50_avbd_tuned_fps300_it10.mp4"></video><span class="play">▶</span><figcaption>hulls50 avbd tuned fps300 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/hulls50_avbd_tuned_fps300_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/hulls50_avbd_tuned_fps300_it30.mp4"></video><span class="play">▶</span><figcaption>hulls50 avbd tuned fps300 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/hulls50_nedo_world_gap5_fps120_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/hulls50_nedo_world_gap5_fps120_it10.mp4"></video><span class="play">▶</span><figcaption>hulls50 nedo world gap5 fps120 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/hulls50_nedo_world_gap5_fps120_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/hulls50_nedo_world_gap5_fps120_it30.mp4"></video><span class="play">▶</span><figcaption>hulls50 nedo world gap5 fps120 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/nn_stack5_avbd_tuned_fps120_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/nn_stack5_avbd_tuned_fps120_it10.mp4"></video><span class="play">▶</span><figcaption>nn stack5 avbd tuned fps120 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/nn_stack5_avbd_tuned_fps120_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/nn_stack5_avbd_tuned_fps120_it30.mp4"></video><span class="play">▶</span><figcaption>nn stack5 avbd tuned fps120 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/nn_stack5_avbd_tuned_fps300_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/nn_stack5_avbd_tuned_fps300_it10.mp4"></video><span class="play">▶</span><figcaption>nn stack5 avbd tuned fps300 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/nn_stack5_avbd_tuned_fps300_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/nn_stack5_avbd_tuned_fps300_it30.mp4"></video><span class="play">▶</span><figcaption>nn stack5 avbd tuned fps300 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/nn_stack5_nedo_world_gap5_fps120_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/nn_stack5_nedo_world_gap5_fps120_it10.mp4"></video><span class="play">▶</span><figcaption>nn stack5 nedo world gap5 fps120 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/nn_stack5_nedo_world_gap5_fps120_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/nn_stack5_nedo_world_gap5_fps120_it30.mp4"></video><span class="play">▶</span><figcaption>nn stack5 nedo world gap5 fps120 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/pile50_avbd_tuned_fps120_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/pile50_avbd_tuned_fps120_it10.mp4"></video><span class="play">▶</span><figcaption>pile50 avbd tuned fps120 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/pile50_avbd_tuned_fps120_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/pile50_avbd_tuned_fps120_it30.mp4"></video><span class="play">▶</span><figcaption>pile50 avbd tuned fps120 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/pile50_avbd_tuned_fps300_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/pile50_avbd_tuned_fps300_it10.mp4"></video><span class="play">▶</span><figcaption>pile50 avbd tuned fps300 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/pile50_avbd_tuned_fps300_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/pile50_avbd_tuned_fps300_it30.mp4"></video><span class="play">▶</span><figcaption>pile50 avbd tuned fps300 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/pile50_nedo_world_gap5_fps120_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/pile50_nedo_world_gap5_fps120_it10.mp4"></video><span class="play">▶</span><figcaption>pile50 nedo world gap5 fps120 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/pile50_nedo_world_gap5_fps120_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/pile50_nedo_world_gap5_fps120_it30.mp4"></video><span class="play">▶</span><figcaption>pile50 nedo world gap5 fps120 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/stack20_avbd_tuned_fps120_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/stack20_avbd_tuned_fps120_it10.mp4"></video><span class="play">▶</span><figcaption>stack20 avbd tuned fps120 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/stack20_avbd_tuned_fps120_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/stack20_avbd_tuned_fps120_it30.mp4"></video><span class="play">▶</span><figcaption>stack20 avbd tuned fps120 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/stack20_avbd_tuned_fps300_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/stack20_avbd_tuned_fps300_it10.mp4"></video><span class="play">▶</span><figcaption>stack20 avbd tuned fps300 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/stack20_avbd_tuned_fps300_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/stack20_avbd_tuned_fps300_it30.mp4"></video><span class="play">▶</span><figcaption>stack20 avbd tuned fps300 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/stack20_nedo_world_gap5_fps120_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/stack20_nedo_world_gap5_fps120_it10.mp4"></video><span class="play">▶</span><figcaption>stack20 nedo world gap5 fps120 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/stack20_nedo_world_gap5_fps120_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/stack20_nedo_world_gap5_fps120_it30.mp4"></video><span class="play">▶</span><figcaption>stack20 nedo world gap5 fps120 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/stack20y_avbd_tuned_fps120_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/stack20y_avbd_tuned_fps120_it10.mp4"></video><span class="play">▶</span><figcaption>stack20y avbd tuned fps120 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/stack20y_avbd_tuned_fps120_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/stack20y_avbd_tuned_fps120_it30.mp4"></video><span class="play">▶</span><figcaption>stack20y avbd tuned fps120 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/stack20y_avbd_tuned_fps300_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/stack20y_avbd_tuned_fps300_it10.mp4"></video><span class="play">▶</span><figcaption>stack20y avbd tuned fps300 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/stack20y_avbd_tuned_fps300_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/stack20y_avbd_tuned_fps300_it30.mp4"></video><span class="play">▶</span><figcaption>stack20y avbd tuned fps300 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/stack20y_nedo_world_gap5_fps120_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/stack20y_nedo_world_gap5_fps120_it10.mp4"></video><span class="play">▶</span><figcaption>stack20y nedo world gap5 fps120 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/stack20y_nedo_world_gap5_fps120_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/stack20y_nedo_world_gap5_fps120_it30.mp4"></video><span class="play">▶</span><figcaption>stack20y nedo world gap5 fps120 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/stack5_avbd_tuned_fps120_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/stack5_avbd_tuned_fps120_it10.mp4"></video><span class="play">▶</span><figcaption>stack5 avbd tuned fps120 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/stack5_avbd_tuned_fps120_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/stack5_avbd_tuned_fps120_it30.mp4"></video><span class="play">▶</span><figcaption>stack5 avbd tuned fps120 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/stack5_avbd_tuned_fps300_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/stack5_avbd_tuned_fps300_it10.mp4"></video><span class="play">▶</span><figcaption>stack5 avbd tuned fps300 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/stack5_avbd_tuned_fps300_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/stack5_avbd_tuned_fps300_it30.mp4"></video><span class="play">▶</span><figcaption>stack5 avbd tuned fps300 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/stack5_nedo_world_gap5_fps120_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/stack5_nedo_world_gap5_fps120_it10.mp4"></video><span class="play">▶</span><figcaption>stack5 nedo world gap5 fps120 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/stack5_nedo_world_gap5_fps120_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/stack5_nedo_world_gap5_fps120_it30.mp4"></video><span class="play">▶</span><figcaption>stack5 nedo world gap5 fps120 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/wall_avbd_tuned_fps120_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/wall_avbd_tuned_fps120_it10.mp4"></video><span class="play">▶</span><figcaption>wall avbd tuned fps120 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/wall_avbd_tuned_fps120_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/wall_avbd_tuned_fps120_it30.mp4"></video><span class="play">▶</span><figcaption>wall avbd tuned fps120 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/wall_avbd_tuned_fps300_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/wall_avbd_tuned_fps300_it10.mp4"></video><span class="play">▶</span><figcaption>wall avbd tuned fps300 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/wall_avbd_tuned_fps300_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/wall_avbd_tuned_fps300_it30.mp4"></video><span class="play">▶</span><figcaption>wall avbd tuned fps300 it30</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/wall_nedo_world_gap5_fps120_it10.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/wall_nedo_world_gap5_fps120_it10.mp4"></video><span class="play">▶</span><figcaption>wall nedo world gap5 fps120 it10</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/avbd/wall_nedo_world_gap5_fps120_it30.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/avbd/wall_nedo_world_gap5_fps120_it30.mp4"></video><span class="play">▶</span><figcaption>wall nedo world gap5 fps120 it30</figcaption></figure></div><h2 class="group">godot / reference</h2><div class="grid three"><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/reference/drop_block.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/reference/drop_block.mp4"></video><span class="play">▶</span><figcaption>drop block</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/reference/drop_nedo_balanced.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/reference/drop_nedo_balanced.mp4"></video><span class="play">▶</span><figcaption>drop nedo balanced</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/reference/drop_nedo_points.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/reference/drop_nedo_points.mp4"></video><span class="play">▶</span><figcaption>drop nedo points</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/reference/drop_nedo_raw.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/reference/drop_nedo_raw.mp4"></video><span class="play">▶</span><figcaption>drop nedo raw</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/reference/drop_newton.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/reference/drop_newton.mp4"></video><span class="play">▶</span><figcaption>drop newton</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/reference/hulls50_block.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/reference/hulls50_block.mp4"></video><span class="play">▶</span><figcaption>hulls50 block</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/reference/hulls50_nedo_balanced.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/reference/hulls50_nedo_balanced.mp4"></video><span class="play">▶</span><figcaption>hulls50 nedo balanced</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/reference/hulls50_nedo_points.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/reference/hulls50_nedo_points.mp4"></video><span class="play">▶</span><figcaption>hulls50 nedo points</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/reference/hulls50_nedo_raw.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/reference/hulls50_nedo_raw.mp4"></video><span class="play">▶</span><figcaption>hulls50 nedo raw</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/reference/hulls50_newton.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/reference/hulls50_newton.mp4"></video><span class="play">▶</span><figcaption>hulls50 newton</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/reference/pile50_block.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/reference/pile50_block.mp4"></video><span class="play">▶</span><figcaption>pile50 block</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/reference/pile50_nedo_balanced.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/reference/pile50_nedo_balanced.mp4"></video><span class="play">▶</span><figcaption>pile50 nedo balanced</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/reference/pile50_nedo_points.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/reference/pile50_nedo_points.mp4"></video><span class="play">▶</span><figcaption>pile50 nedo points</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/reference/pile50_nedo_raw.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/reference/pile50_nedo_raw.mp4"></video><span class="play">▶</span><figcaption>pile50 nedo raw</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/reference/pile50_newton.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/reference/pile50_newton.mp4"></video><span class="play">▶</span><figcaption>pile50 newton</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/reference/stack20_block.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/reference/stack20_block.mp4"></video><span class="play">▶</span><figcaption>stack20 block</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/reference/stack20_nedo_balanced.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/reference/stack20_nedo_balanced.mp4"></video><span class="play">▶</span><figcaption>stack20 nedo balanced</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/reference/stack20_nedo_points.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/reference/stack20_nedo_points.mp4"></video><span class="play">▶</span><figcaption>stack20 nedo points</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/reference/stack20_nedo_raw.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/reference/stack20_nedo_raw.mp4"></video><span class="play">▶</span><figcaption>stack20 nedo raw</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/reference/stack20_newton.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/reference/stack20_newton.mp4"></video><span class="play">▶</span><figcaption>stack20 newton</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/reference/stack20y_block.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/reference/stack20y_block.mp4"></video><span class="play">▶</span><figcaption>stack20y block</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/reference/stack20y_nedo_balanced.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/reference/stack20y_nedo_balanced.mp4"></video><span class="play">▶</span><figcaption>stack20y nedo balanced</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/reference/stack20y_nedo_points.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/reference/stack20y_nedo_points.mp4"></video><span class="play">▶</span><figcaption>stack20y nedo points</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/reference/stack20y_nedo_raw.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/reference/stack20y_nedo_raw.mp4"></video><span class="play">▶</span><figcaption>stack20y nedo raw</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/reference/stack20y_newton.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/reference/stack20y_newton.mp4"></video><span class="play">▶</span><figcaption>stack20y newton</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/reference/stack5_block.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/reference/stack5_block.mp4"></video><span class="play">▶</span><figcaption>stack5 block</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/reference/stack5_nedo_balanced.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/reference/stack5_nedo_balanced.mp4"></video><span class="play">▶</span><figcaption>stack5 nedo balanced</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/reference/stack5_nedo_points.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/reference/stack5_nedo_points.mp4"></video><span class="play">▶</span><figcaption>stack5 nedo points</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/reference/stack5_nedo_raw.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/reference/stack5_nedo_raw.mp4"></video><span class="play">▶</span><figcaption>stack5 nedo raw</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/reference/stack5_newton.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/reference/stack5_newton.mp4"></video><span class="play">▶</span><figcaption>stack5 newton</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/reference/wall_block.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/reference/wall_block.mp4"></video><span class="play">▶</span><figcaption>wall block</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/reference/wall_nedo_balanced.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/reference/wall_nedo_balanced.mp4"></video><span class="play">▶</span><figcaption>wall nedo balanced</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/reference/wall_nedo_points.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/reference/wall_nedo_points.mp4"></video><span class="play">▶</span><figcaption>wall nedo points</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/reference/wall_nedo_raw.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/reference/wall_nedo_raw.mp4"></video><span class="play">▶</span><figcaption>wall nedo raw</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/godot/reference/wall_newton.jpg" data-src="../media/2026-12-11_phase1_dcc/godot/reference/wall_newton.mp4"></video><span class="play">▶</span><figcaption>wall newton</figcaption></figure></div><h2 class="group">houdini</h2><div class="grid three"><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/houdini/drop_block.jpg" data-src="../media/2026-12-11_phase1_dcc/houdini/drop_block.mp4"></video><span class="play">▶</span><figcaption>drop block</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/houdini/drop_nedo_balanced.jpg" data-src="../media/2026-12-11_phase1_dcc/houdini/drop_nedo_balanced.mp4"></video><span class="play">▶</span><figcaption>drop nedo balanced</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/houdini/drop_nedo_points.jpg" data-src="../media/2026-12-11_phase1_dcc/houdini/drop_nedo_points.mp4"></video><span class="play">▶</span><figcaption>drop nedo points</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/houdini/drop_nedo_raw.jpg" data-src="../media/2026-12-11_phase1_dcc/houdini/drop_nedo_raw.mp4"></video><span class="play">▶</span><figcaption>drop nedo raw</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/houdini/drop_newton.jpg" data-src="../media/2026-12-11_phase1_dcc/houdini/drop_newton.mp4"></video><span class="play">▶</span><figcaption>drop newton</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/houdini/hulls50_block.jpg" data-src="../media/2026-12-11_phase1_dcc/houdini/hulls50_block.mp4"></video><span class="play">▶</span><figcaption>hulls50 block</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/houdini/hulls50_nedo_balanced.jpg" data-src="../media/2026-12-11_phase1_dcc/houdini/hulls50_nedo_balanced.mp4"></video><span class="play">▶</span><figcaption>hulls50 nedo balanced</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/houdini/hulls50_nedo_points.jpg" data-src="../media/2026-12-11_phase1_dcc/houdini/hulls50_nedo_points.mp4"></video><span class="play">▶</span><figcaption>hulls50 nedo points</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/houdini/hulls50_nedo_raw.jpg" data-src="../media/2026-12-11_phase1_dcc/houdini/hulls50_nedo_raw.mp4"></video><span class="play">▶</span><figcaption>hulls50 nedo raw</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/houdini/hulls50_newton.jpg" data-src="../media/2026-12-11_phase1_dcc/houdini/hulls50_newton.mp4"></video><span class="play">▶</span><figcaption>hulls50 newton</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/houdini/pile50_block.jpg" data-src="../media/2026-12-11_phase1_dcc/houdini/pile50_block.mp4"></video><span class="play">▶</span><figcaption>pile50 block</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/houdini/pile50_nedo_balanced.jpg" data-src="../media/2026-12-11_phase1_dcc/houdini/pile50_nedo_balanced.mp4"></video><span class="play">▶</span><figcaption>pile50 nedo balanced</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/houdini/pile50_nedo_points.jpg" data-src="../media/2026-12-11_phase1_dcc/houdini/pile50_nedo_points.mp4"></video><span class="play">▶</span><figcaption>pile50 nedo points</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/houdini/pile50_nedo_raw.jpg" data-src="../media/2026-12-11_phase1_dcc/houdini/pile50_nedo_raw.mp4"></video><span class="play">▶</span><figcaption>pile50 nedo raw</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/houdini/pile50_newton.jpg" data-src="../media/2026-12-11_phase1_dcc/houdini/pile50_newton.mp4"></video><span class="play">▶</span><figcaption>pile50 newton</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/houdini/stack20_block.jpg" data-src="../media/2026-12-11_phase1_dcc/houdini/stack20_block.mp4"></video><span class="play">▶</span><figcaption>stack20 block</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/houdini/stack20_nedo_balanced.jpg" data-src="../media/2026-12-11_phase1_dcc/houdini/stack20_nedo_balanced.mp4"></video><span class="play">▶</span><figcaption>stack20 nedo balanced</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/houdini/stack20_nedo_points.jpg" data-src="../media/2026-12-11_phase1_dcc/houdini/stack20_nedo_points.mp4"></video><span class="play">▶</span><figcaption>stack20 nedo points</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/houdini/stack20_nedo_raw.jpg" data-src="../media/2026-12-11_phase1_dcc/houdini/stack20_nedo_raw.mp4"></video><span class="play">▶</span><figcaption>stack20 nedo raw</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/houdini/stack20_newton.jpg" data-src="../media/2026-12-11_phase1_dcc/houdini/stack20_newton.mp4"></video><span class="play">▶</span><figcaption>stack20 newton</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/houdini/stack20y_block.jpg" data-src="../media/2026-12-11_phase1_dcc/houdini/stack20y_block.mp4"></video><span class="play">▶</span><figcaption>stack20y block</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/houdini/stack20y_nedo_balanced.jpg" data-src="../media/2026-12-11_phase1_dcc/houdini/stack20y_nedo_balanced.mp4"></video><span class="play">▶</span><figcaption>stack20y nedo balanced</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/houdini/stack20y_nedo_points.jpg" data-src="../media/2026-12-11_phase1_dcc/houdini/stack20y_nedo_points.mp4"></video><span class="play">▶</span><figcaption>stack20y nedo points</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/houdini/stack20y_nedo_raw.jpg" data-src="../media/2026-12-11_phase1_dcc/houdini/stack20y_nedo_raw.mp4"></video><span class="play">▶</span><figcaption>stack20y nedo raw</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/houdini/stack20y_newton.jpg" data-src="../media/2026-12-11_phase1_dcc/houdini/stack20y_newton.mp4"></video><span class="play">▶</span><figcaption>stack20y newton</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/houdini/stack5_block.jpg" data-src="../media/2026-12-11_phase1_dcc/houdini/stack5_block.mp4"></video><span class="play">▶</span><figcaption>stack5 block</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/houdini/stack5_nedo_balanced.jpg" data-src="../media/2026-12-11_phase1_dcc/houdini/stack5_nedo_balanced.mp4"></video><span class="play">▶</span><figcaption>stack5 nedo balanced</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/houdini/stack5_nedo_points.jpg" data-src="../media/2026-12-11_phase1_dcc/houdini/stack5_nedo_points.mp4"></video><span class="play">▶</span><figcaption>stack5 nedo points</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/houdini/stack5_nedo_raw.jpg" data-src="../media/2026-12-11_phase1_dcc/houdini/stack5_nedo_raw.mp4"></video><span class="play">▶</span><figcaption>stack5 nedo raw</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/houdini/stack5_newton.jpg" data-src="../media/2026-12-11_phase1_dcc/houdini/stack5_newton.mp4"></video><span class="play">▶</span><figcaption>stack5 newton</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/houdini/wall_block.jpg" data-src="../media/2026-12-11_phase1_dcc/houdini/wall_block.mp4"></video><span class="play">▶</span><figcaption>wall block</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/houdini/wall_nedo_balanced.jpg" data-src="../media/2026-12-11_phase1_dcc/houdini/wall_nedo_balanced.mp4"></video><span class="play">▶</span><figcaption>wall nedo balanced</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/houdini/wall_nedo_points.jpg" data-src="../media/2026-12-11_phase1_dcc/houdini/wall_nedo_points.mp4"></video><span class="play">▶</span><figcaption>wall nedo points</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/houdini/wall_nedo_raw.jpg" data-src="../media/2026-12-11_phase1_dcc/houdini/wall_nedo_raw.mp4"></video><span class="play">▶</span><figcaption>wall nedo raw</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/houdini/wall_newton.jpg" data-src="../media/2026-12-11_phase1_dcc/houdini/wall_newton.mp4"></video><span class="play">▶</span><figcaption>wall newton</figcaption></figure></div><h2 class="group">visual_record</h2><div class="grid three"><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/visual_record/godot_reference.jpg" data-src="../media/2026-12-11_phase1_dcc/visual_record/godot_reference.mp4"></video><span class="play">▶</span><figcaption>godot reference</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-11_phase1_dcc/visual_record/houdini_reference.jpg" data-src="../media/2026-12-11_phase1_dcc/visual_record/houdini_reference.mp4"></video><span class="play">▶</span><figcaption>houdini reference</figcaption></figure></div><details class="stills"><summary>2 stills</summary><div class="grid four"><a href="../media/2026-12-11_phase1_dcc/visual_record/godot_reference.png" target="_blank"><img loading="lazy" src="../media/2026-12-11_phase1_dcc/visual_record/godot_reference.png" alt=""></a><a href="../media/2026-12-11_phase1_dcc/visual_record/houdini_reference.png" target="_blank"><img loading="lazy" src="../media/2026-12-11_phase1_dcc/visual_record/houdini_reference.png" alt=""></a></div></details></main>
+<footer><p>RODEO is MIT-licensed. It builds on <a href="https://zhoujingyu.com/nedo/">NeDO</a> (Apache 2.0), whose contact
+model it carries over to affine bodies. Every number on this site comes from an entry in the <a href="../log.html">lab log</a>
+with its configuration and results folder.</p></footer>
+<div id="lightbox" hidden><video controls playsinline></video><button aria-label="Close">×</button></div>
+<script src="../assets/site.js"></script></body></html>

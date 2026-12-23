@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026-12-14_phase3_boundary · RODEO</title><link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>▲</text></svg>">
+</head><body>
+<header class="top"><a class="brand" href="../index.html"><span class="mark">▲</span> RODEO</a>
+<button class="menu" aria-label="Menu" onclick="document.body.classList.toggle('nav-open')">☰</button>
+<nav><a href="../index.html">Home</a><a href="../shots.html">Shots</a><a href="../benchmarks.html">Benchmarks</a><a href="../network.html">The network</a><a href="../log.html">Lab log</a><a href="../results/index.html" class=on>All results</a><a href="../reproduce.html">Reproduce</a><a href="https://github.com/byvfx/rodeo" class="gh">GitHub ↗</a></nav></header>
+<main class=""><p class="meta"><a href="index.html">All results</a> · 2026-12-14 · <a href="https://github.com/byvfx/rodeo/blob/main/results/2026-12-14_phase3_boundary">on GitHub</a></p><h1>Phase3 boundary</h1><p class="meta mono">results/2026-12-14_phase3_boundary/</p><div class="mentions"><b>In the lab log:</b><a href="../log.html#2026-12-14-phase-3-boundary-report">2026-12-14 · Report</a></div><section class="prose"><h2>Phase 3 boundary report — fracture and the Bullet constraint set</h2>
+<p>2026-12-14 · branch <code>phase3-constraints</code> at <code>b19185d</code> · PR 4 open, not merged · full test suite 145 passed.
+All numbers are from <code>EXPERIMENTS.md</code> (entries 2026-12-12 to 2026-12-14); nothing was rerun for this report.
+GPU RTX 4000 Ada Laptop 12 GB, dt 1/120, contact stiffness 1e6, seed 0, one run per row.</p>
+<h3>Verdict</h3>
+<p>The handoff's exit for Phase 3, "plausible breaks with zero intersections", is met with the reference solver
+(Newton) on the three named tests. Every constraint type of both tiers has an energy with derivative checks
+and tests. The publication standard set on 2026-12-11 is <strong>not</strong> met yet: no Houdini comparison, one seed,
+run-to-run variation not quantified. The network helps on resting piles and stacks, not on breaking or on
+small jointed mechanisms.</p>
+<h3>1. The handoff's three tests (Newton, 240 steps, zero penetration in every run)</h3>
+<table>
+<thead>
+<tr>
+<th>test</th>
+<th>bodies · triangles · bonds</th>
+<th>breakable: ms/step · iterations · residual</th>
+<th>bonds broken</th>
+<th>unbreakable control</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Wall hit by a ball</td>
+<td>61 · 31,050 · 225</td>
+<td>2214 · 31.3 · 9.0e-7</td>
+<td>212, first at step 5</td>
+<td>331 · 7.3 · 2.0e-8, 0 broken</td>
+</tr>
+<tr>
+<td>Glass dropped on the floor</td>
+<td>50 pieces · 90</td>
+<td>427 · 6.1 · 2.2e-8</td>
+<td>22, from the impact step</td>
+<td>133 · 1.6 · 8.1e-7, 0 broken</td>
+</tr>
+<tr>
+<td>Slab under a heavy weight (125 kg)</td>
+<td>40 pieces + 2 supports + box · 109</td>
+<td>510 · 7.6 · 2.4e-7</td>
+<td>35, first at step 6</td>
+<td>123 · 2.1 · 4.0e-8, 0 broken (12.5 kg)</td>
+</tr>
+</tbody>
+</table>
+<p>"Plausible" is judged by eye. Strengths were tuned by hand on short scans, not taken from a material. The
+glass is 50 large convex pieces, not a Voronoi shatter.</p>
+<h3>2. Constraint coverage against the handoff list</h3>
+<table>
+<thead>
+<tr>
+<th>item</th>
+<th>state</th>
+<th>where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Glue: strength (force and torque)</td>
+<td>done</td>
+<td><code>constraints/anchor.py</code>, wall/glass/slab</td>
+</tr>
+<tr>
+<td>Glue: half-life, propagation</td>
+<td><strong>not built</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>Hard</td>
+<td>done (stiff penalty, not exact; 0.02–0.04 mm error)</td>
+<td>hard chain, beam</td>
+</tr>
+<tr>
+<td>Spring: strength, rest length, damping</td>
+<td>done</td>
+<td>spring rig</td>
+</tr>
+<tr>
+<td>Soft: frequency, damping ratio, angular, plasticity</td>
+<td>done; plasticity rule is our own, unchecked against Houdini</td>
+<td>soft beam</td>
+</tr>
+<tr>
+<td>Cone twist: swing and twist limits, soft limits, motor</td>
+<td>done</td>
+<td>cone chain</td>
+</tr>
+<tr>
+<td>Slider: range, max rotation</td>
+<td>done</td>
+<td>slider rig</td>
+</tr>
+<tr>
+<td><code>position</code> / <code>rotation</code> / <code>all</code></td>
+<td>done (<code>types.kind</code>)</td>
+<td></td>
+</tr>
+<tr>
+<td>Tier 2: ball, hinge, six-axis, two spring variants, fixed, universal, hinge2</td>
+<td>done, as presets of one joint</td>
+<td>joint gallery</td>
+</tr>
+<tr>
+<td>Tier 2: gear</td>
+<td>done, as a step energy</td>
+<td>gear train</td>
+</tr>
+<tr>
+<td>Breaking between steps; successor constraint (<code>next_constraint_*</code>)</td>
+<td>done for glue, joints, gears</td>
+<td>breaking beam</td>
+</tr>
+<tr>
+<td>Feedback force, distance, torque, angle</td>
+<td>done</td>
+<td></td>
+</tr>
+<tr>
+<td>Feedback <code>impact</code>; impact break rule</td>
+<td><strong>not built</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>Houdini attribute names in and out, <code>broken</code> group</td>
+<td><strong>not built</strong> (Phase 4 input/output)</td>
+<td></td>
+</tr>
+<tr>
+<td>Animated bodies; released body keeps its velocity</td>
+<td><strong>not built</strong> (bodies are static or simulated)</td>
+<td></td>
+</tr>
+<tr>
+<td>Network sees constraints; retrained</td>
+<td>done (<code>glue5</code>); joint inputs tried (<code>joint6</code>), no gain</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>Not mapped by design: Bullet's ERP, CFM, softness, bias, bounce at limits, motor maximum force.</p>
+<h3>3. Solvers (ms/step · iterations · median residual)</h3>
+<table>
+<thead>
+<tr>
+<th>scene</th>
+<th>Newton</th>
+<th>CG block descent</th>
+<th>network alone (<code>glue5</code>, 20)</th>
+<th>hybrid (20 + finisher ≤10)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>stack of 20</td>
+<td>459 · 3.8 · 5.8e-7</td>
+<td></td>
+<td>304 · 20 · 1.2e-3</td>
+<td>462 · 23.2 · 2.7e-7</td>
+</tr>
+<tr>
+<td>pile of 50</td>
+<td>804 · 19.1 · 3.6e-8</td>
+<td></td>
+<td>386 · 20 · 1.6e-2</td>
+<td>464 · 23.7 · 1.7e-7</td>
+</tr>
+<tr>
+<td>glued wall, holding</td>
+<td>331 · 7.3 · 2.0e-8</td>
+<td>606 · 8.0 · 5.0e-7</td>
+<td>571 · 20 · 2.4e-2</td>
+<td>822 · 23.5 · 1.7e-7</td>
+</tr>
+<tr>
+<td>glued wall, breaking</td>
+<td>2214 · 31.3 · 9.0e-7 (212 broken)</td>
+<td>4973 · 42.6 · 2.1e-6 (210)</td>
+<td>928 · 20 · 1.6 (196)</td>
+<td>2067 · 28.0 · 1.2e-2 (221); to convergence 3314 · 42.7 · 5.1e-7 (204)</td>
+</tr>
+<tr>
+<td>joint gallery</td>
+<td>462 · 7.7 · 2.5e-8</td>
+<td>476 · 7.6 · 2.5e-8</td>
+<td>1198 · 20 · 2.7</td>
+<td>1611 · 25.8 · 1.5e-8</td>
+</tr>
+<tr>
+<td>cone chain, colliding</td>
+<td>3192 · 15.9 · 2.6e-6</td>
+<td>4084 · 18.9 · 4.9e-6</td>
+<td>1275 · 20 · 4.9</td>
+<td>3084 · 29.5 · 5.2e-3</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>The hybrid wins only on the pile (464 against 804 ms at the same residual). It ties on the stack.</li>
+<li>On the breaking wall Newton is the fastest solver that converges; the network start saves the finisher
+  nothing, and the network alone breaks a different number of bonds.</li>
+<li>On small scenes 20 network iterations cost more than a whole Newton step.</li>
+<li>No glued or jointed scene of hundreds of bodies has been run, which is where the hybrid should pay.</li>
+</ul>
+<h3>4. Gaps against the publication standard (handoff, 2026-12-11)</h3>
+<ol>
+<li><strong>Houdini A/B</strong>: no constraint type has been run in Houdini's Bullet on the same input. Needs the owner's
+   scenes in <code>assets/&lt;name&gt;/</code>.</li>
+<li><strong>Seeds</strong>: every row is one run at seed 0.</li>
+<li><strong>Run-to-run variation</strong>: not fixed and not quantified. Seen: Newton broke 182 and then 189 bonds on the
+   same wall settings; the cone chain differs by 9–33 mm at 2 s between solver options.</li>
+<li><strong>Stale numbers</strong>: the wall-holding, spring, stack and pile rows predate the corrected breaking torque
+   (no bonds break in them, so they should not move; not rerun). Timings across entries were taken in
+   different sessions without controlling machine load.</li>
+<li>Open technical items: fast jointed bodies that collide with each other are slow (cone chain 2–3 s per
+   step); the enlarged contact search (<code>query_growth</code>) is 30× slower on the dense wall and must stay off
+   there; joint derivatives cost a fixed 10–18 ms per call; hard stops do not bounce.</li>
+</ol>
+<h3>5. Videos</h3>
+<ul>
+<li><a href="../results/2026-12-13_phase3_glue_torque.html"><code>results/2026-12-13_phase3_glue_torque/wall_break/newton.mp4</code></a></li>
+<li><a href="../results/2026-12-14_phase3_handoff.html"><code>results/2026-12-14_phase3_handoff/glass_drop/newton.mp4</code></a>, <code>slab_break/newton.mp4</code></li>
+<li><a href="../results/2026-12-14_phase3_switch.html"><code>results/2026-12-14_phase3_switch/snap/newton.mp4</code></a></li>
+<li><a href="../results/2026-12-13_phase3_joints6.html"><code>results/2026-12-13_phase3_joints6/gallery/newton.mp4</code></a>, <code>gears/newton.mp4</code></li>
+<li><a href="../results/2026-12-13_phase3_joints.html"><code>results/2026-12-13_phase3_joints/cone_hard/newton.mp4</code></a>, <code>sliders/newton.mp4</code></li>
+<li><a href="../results/2026-12-13_phase3_hard_soft.html"><code>results/2026-12-13_phase3_hard_soft/beam_plastic/newton.mp4</code></a></li>
+</ul>
+<h3>6. Decision for the owner</h3>
+<p>Phase 3's own exit is met. What remains is either Phase 4 work in disguise (Houdini attributes, the A/B) or
+publication hardening (seeds, variation, half-life, propagation, impact, animated bodies).
+Recommendation: close Phase 3 as "reference solver complete, publication standard open", start Phase 4, and
+do the Houdini A/B there, since it needs the SOP's reading and writing of constraint networks anyway.</p>
+<h3>7. Addendum, same day: pieces built after this report</h3>
+<p>Glue impact strength with half-life and propagation, the <code>impact</code> feedback, and animated bodies with release
+are now built (EXPERIMENTS.md, "Glue impact rule (half-life, propagation) and animated bodies"). Still open from
+section 2: Houdini attribute names. Still open from section 4: the Houdini A/B. Seeds and run-to-run variation are now measured: see <a href="../results/2026-12-14_phase3_variation.html"><code>results/2026-12-14_phase3_variation/summary.md</code></a> (wall: 209 ± 4 bonds over repeats, 203 ± 11 over seeds; slab: 44 ± 6 over seeds; glass and slab repeat exactly; hybrid less repeatable than Newton).</p></section></main>
+<footer><p>RODEO is MIT-licensed. It builds on <a href="https://zhoujingyu.com/nedo/">NeDO</a> (Apache 2.0), whose contact
+model it carries over to affine bodies. Every number on this site comes from an entry in the <a href="../log.html">lab log</a>
+with its configuration and results folder.</p></footer>
+<div id="lightbox" hidden><video controls playsinline></video><button aria-label="Close">×</button></div>
+<script src="../assets/site.js"></script></body></html>

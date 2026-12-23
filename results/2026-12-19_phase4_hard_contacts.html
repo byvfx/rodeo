@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2026-12-19_phase4_hard_contacts · RODEO</title><link rel="stylesheet" href="../assets/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>▲</text></svg>">
+</head><body>
+<header class="top"><a class="brand" href="../index.html"><span class="mark">▲</span> RODEO</a>
+<button class="menu" aria-label="Menu" onclick="document.body.classList.toggle('nav-open')">☰</button>
+<nav><a href="../index.html">Home</a><a href="../shots.html">Shots</a><a href="../benchmarks.html">Benchmarks</a><a href="../network.html">The network</a><a href="../log.html">Lab log</a><a href="../results/index.html" class=on>All results</a><a href="../reproduce.html">Reproduce</a><a href="https://github.com/byvfx/rodeo" class="gh">GitHub ↗</a></nav></header>
+<main class=""><p class="meta"><a href="index.html">All results</a> · 2026-12-19 · <a href="https://github.com/byvfx/rodeo/blob/main/results/2026-12-19_phase4_hard_contacts">on GitHub</a></p><h1>Phase4 hard contacts</h1><p class="meta mono">results/2026-12-19_phase4_hard_contacts/</p><div class="mentions"><b>In the lab log:</b><a href="../log.html#2026-12-19-phase-4-three-hard-contact-scenes-in-rodeo-and-in-houdini-s-bullet-so">2026-12-19 · Three hard contact scenes in RODEO and in Houdini&#x27;s Bullet solver</a></div><section class="prose"><h2>Three hard contact scenes in RODEO and in Houdini's Bullet solver</h2>
+<h3>stack</h3>
+<p>20 pieces, 96 frames.</p>
+<table>
+<thead>
+<tr>
+<th>solver</th>
+<th>status</th>
+<th>solve s</th>
+<th>overlap max / median / end mm</th>
+<th>below ground mm</th>
+<th>fastest piece, last 0.5 s, m/s</th>
+<th>scene</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>rodeo</td>
+<td>complete</td>
+<td>81.8</td>
+<td>0.00 / 0.00 / 0.00</td>
+<td>0.00</td>
+<td>0.0020</td>
+<td>stands, top drift 2.3 mm</td>
+</tr>
+<tr>
+<td>bullet default</td>
+<td>complete</td>
+<td>0.9</td>
+<td>14.57 / 1.69 / 6.41</td>
+<td>19.05</td>
+<td>0.7310</td>
+<td>FELL, top drift 2228.1 mm</td>
+</tr>
+<tr>
+<td>bullet fine</td>
+<td>complete</td>
+<td>1.8</td>
+<td>0.06 / 0.01 / 0.01</td>
+<td>0.01</td>
+<td>0.0000</td>
+<td>stands, top drift 1.8 mm</td>
+</tr>
+<tr>
+<td>bullet best</td>
+<td>complete</td>
+<td>10.8</td>
+<td>0.07 / 0.00 / 0.07</td>
+<td>0.00</td>
+<td>0.0001</td>
+<td>stands, top drift 0.4 mm</td>
+</tr>
+</tbody>
+</table>
+<h3>rubble</h3>
+<p>41 pieces, 72 frames.</p>
+<table>
+<thead>
+<tr>
+<th>solver</th>
+<th>status</th>
+<th>solve s</th>
+<th>overlap max / median / end mm</th>
+<th>below ground mm</th>
+<th>fastest piece, last 0.5 s, m/s</th>
+<th>scene</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>rodeo</td>
+<td>complete</td>
+<td>133.0</td>
+<td>0.00 / 0.00 / 0.00</td>
+<td>0.00</td>
+<td>0.0978</td>
+<td>block ends 47 mm up, tilted 3°; 0 pieces thrown over 1 m, fastest 1.5 m/s</td>
+</tr>
+<tr>
+<td>rodeo half step</td>
+<td>complete</td>
+<td>5177.0</td>
+<td>0.00 / 0.00 / 0.00</td>
+<td>0.00</td>
+<td>0.0013</td>
+<td>block ends 41 mm up, tilted 3°; 0 pieces thrown over 1 m, fastest 1.5 m/s</td>
+</tr>
+<tr>
+<td>bullet default</td>
+<td>complete</td>
+<td>0.7</td>
+<td>53.36 / 45.15 / 46.19</td>
+<td>50.36</td>
+<td>1.7811</td>
+<td>block ends -0 mm up, tilted 0°; 13 pieces thrown over 1 m, fastest 4.8 m/s</td>
+</tr>
+<tr>
+<td>bullet fine</td>
+<td>complete</td>
+<td>2.1</td>
+<td>2.84 / 1.36 / 1.19</td>
+<td>8.40</td>
+<td>0.7883</td>
+<td>block ends -0 mm up, tilted 6°; 4 pieces thrown over 1 m, fastest 8.6 m/s</td>
+</tr>
+<tr>
+<td>bullet best</td>
+<td>complete</td>
+<td>17.4</td>
+<td>1.64 / 0.30 / 0.57</td>
+<td>1.89</td>
+<td>0.2748</td>
+<td>block ends 36 mm up, tilted 3°; 3 pieces thrown over 1 m, fastest 8.6 m/s</td>
+</tr>
+<tr>
+<td>bullet 40 steps</td>
+<td>complete</td>
+<td>27.0</td>
+<td>1.07 / 0.25 / 0.61</td>
+<td>1.71</td>
+<td>0.4100</td>
+<td>block ends 43 mm up, tilted 1°; 1 pieces thrown over 1 m, fastest 5.9 m/s</td>
+</tr>
+<tr>
+<td>bullet 80 steps</td>
+<td>complete</td>
+<td>50.9</td>
+<td>1.24 / 0.92 / 0.92</td>
+<td>2.11</td>
+<td>25.7712</td>
+<td>block ends 48 mm up, tilted 0°; 9 pieces thrown over 1 m, fastest 29.4 m/s</td>
+</tr>
+</tbody>
+</table>
+<h3>chain</h3>
+<p>9 pieces, 72 frames.</p>
+<table>
+<thead>
+<tr>
+<th>solver</th>
+<th>status</th>
+<th>solve s</th>
+<th>overlap max / median / end mm</th>
+<th>below ground mm</th>
+<th>fastest piece, last 0.5 s, m/s</th>
+<th>scene</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>rodeo</td>
+<td>complete</td>
+<td>2226.7</td>
+<td>0.00 / 0.00 / 0.00</td>
+<td>0.00</td>
+<td>0.6464</td>
+<td>0 links open, rings at most 94.7 mm apart</td>
+</tr>
+<tr>
+<td>bullet default</td>
+<td>complete</td>
+<td>0.6</td>
+<td>11.31 / 0.00 / 0.00</td>
+<td>0.00</td>
+<td>0.4968</td>
+<td>8 links open, rings at most 1829.8 mm apart</td>
+</tr>
+<tr>
+<td>bullet fine</td>
+<td>complete</td>
+<td>1.2</td>
+<td>10.92 / 6.73 / 6.58</td>
+<td>0.26</td>
+<td>0.2792</td>
+<td>5 links open, rings at most 1121.2 mm apart</td>
+</tr>
+<tr>
+<td>bullet best</td>
+<td>complete</td>
+<td>7.7</td>
+<td>10.13 / 0.00 / 0.00</td>
+<td>0.19</td>
+<td>11.5281</td>
+<td>8 links open, rings at most 15314.2 mm apart</td>
+</tr>
+<tr>
+<td>bullet fine segments</td>
+<td>complete</td>
+<td>7.2</td>
+<td>0.92 / 0.72 / 0.74</td>
+<td>0.00</td>
+<td>0.8558</td>
+<td>0 links open, rings at most 96.8 mm apart</td>
+</tr>
+<tr>
+<td>bullet best segments</td>
+<td>complete</td>
+<td>32.6</td>
+<td>0.50 / 0.32 / 0.49</td>
+<td>0.00</td>
+<td>0.7872</td>
+<td>0 links open, rings at most 96.5 mm apart</td>
+</tr>
+</tbody>
+</table></section><h2 class="group">Videos</h2><div class="grid three"><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-19_phase4_hard_contacts/chain.jpg" data-src="../media/2026-12-19_phase4_hard_contacts/chain.mp4"></video><span class="play">▶</span><figcaption>chain</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-19_phase4_hard_contacts/rubble.jpg" data-src="../media/2026-12-19_phase4_hard_contacts/rubble.mp4"></video><span class="play">▶</span><figcaption>rubble</figcaption></figure><figure class="vid"><video muted loop playsinline preload="none" poster="../media/2026-12-19_phase4_hard_contacts/stack.jpg" data-src="../media/2026-12-19_phase4_hard_contacts/stack.mp4"></video><span class="play">▶</span><figcaption>stack</figcaption></figure></div><details class="stills"><summary>6 stills</summary><div class="grid four"><a href="../media/2026-12-19_phase4_hard_contacts/chain_frame18.png" target="_blank"><img loading="lazy" src="../media/2026-12-19_phase4_hard_contacts/chain_frame18.png" alt=""></a><a href="../media/2026-12-19_phase4_hard_contacts/chain_frame72.png" target="_blank"><img loading="lazy" src="../media/2026-12-19_phase4_hard_contacts/chain_frame72.png" alt=""></a><a href="../media/2026-12-19_phase4_hard_contacts/rubble_frame18.png" target="_blank"><img loading="lazy" src="../media/2026-12-19_phase4_hard_contacts/rubble_frame18.png" alt=""></a><a href="../media/2026-12-19_phase4_hard_contacts/rubble_frame72.png" target="_blank"><img loading="lazy" src="../media/2026-12-19_phase4_hard_contacts/rubble_frame72.png" alt=""></a><a href="../media/2026-12-19_phase4_hard_contacts/stack_frame24.png" target="_blank"><img loading="lazy" src="../media/2026-12-19_phase4_hard_contacts/stack_frame24.png" alt=""></a><a href="../media/2026-12-19_phase4_hard_contacts/stack_frame96.png" target="_blank"><img loading="lazy" src="../media/2026-12-19_phase4_hard_contacts/stack_frame96.png" alt=""></a></div></details></main>
+<footer><p>RODEO is MIT-licensed. It builds on <a href="https://zhoujingyu.com/nedo/">NeDO</a> (Apache 2.0), whose contact
+model it carries over to affine bodies. Every number on this site comes from an entry in the <a href="../log.html">lab log</a>
+with its configuration and results folder.</p></footer>
+<div id="lightbox" hidden><video controls playsinline></video><button aria-label="Close">×</button></div>
+<script src="../assets/site.js"></script></body></html>
