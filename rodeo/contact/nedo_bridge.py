@@ -8,8 +8,9 @@
 - NeDO supplies detection (pair lists) and DAT. The contact/friction value, gradient and Gauss–Newton
   Hessian are re-evaluated here in float64 with NeDO's formulas (`value32`/`gradient32` call NeDO's own
   float32 `Energy`; tests check the two agree). `body_hessian_blocks` assembles J_aᵀ H J_b = (u_a u_bᵀ) ⊗ H.
-- The float64 terms run as Warp kernels (`pair_kernels.py`); the `*_torch` methods are the same formulas in
-  PyTorch: the reference of the tests, and what `set_deterministic` runs, since the kernels' sums have no fixed order.
+- The float64 terms run as Warp kernels (`pair_kernels.py`). `pair_state_torch`, `value_torch` and `gradient_torch`
+  are the same formulas in PyTorch: the reference of the tests. The last two are also what runs after
+  `set_deterministic`, since the kernels add up in no fixed order.
 
 Topology is fixed per scene: every iteration rebuilds world vertices x = p + A x̄ into the same buffer
 (this answers HANDOFF §11's question: NeDO's detector/energy/DAT accept that unchanged).

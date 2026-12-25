@@ -69,6 +69,23 @@ gradients was already faster (695 against 830 ms a step, `results/2026-12-21_pha
 is what fails: 7.8 s a step at 500 pieces against 1.9 s, and no finished run at 1000 pieces in 2 h (2026-12-20, before the friction
 switch and the restart). With both, a 1000-piece pile took 1.27 s a step, every step solved.
 
+### Speed
+
+RODEO's time goes mostly to launching many small GPU calls from Python, not to arithmetic. Since 2026-12-24 the contact terms run
+as a few Warp kernels (`rodeo/contact/pair_kernels.py`), which about halves the time of a step. Single steps from the same saved
+states, laptop RTX 4000 Ada, 3 alternating runs (`results/2026-12-24_phase4_contact_kernels/`); the wall is the whole shot through
+the Houdini bridge (`results/2026-12-24_phase4_contact_kernels_wall/`):
+
+| Scene | Before, ms/step | After, ms/step | Faster |
+|---|---|---|---|
+| Pile of 50 hulls, Newton / conjugate gradients | 797 / 861 | 403 / 423 | 2.0 / 2.0 times |
+| Pile of 1000 hulls, conjugate gradients | 2462 | 1339 | 1.8 times |
+| Scaffold packed into a ball (165 parts), conjugate gradients | 11154 | 5523 | 2.0 times |
+| Glued wall, whole shot, Newton | 722 | 323 | 2.2 times, the same 79 bonds broken |
+
+**Every other time in this file was measured before that change.** The results are the same: on the piles the end states agree to 3 µm.
+A step of the packed scaffold has more than one valid end state, and code from before and after reaches both (`EXPERIMENTS.md`, 2026-12-24).
+
 ### The network: a negative result
 
 20 network iterations, then up to 10 iterations of the classical finisher (the *hybrid*). On a 50-piece pile it does not pay: over 20
@@ -151,7 +168,7 @@ Other findings, each with numbers in the lab log ([EXPERIMENTS.md](EXPERIMENTS.m
 ```
 rodeo/
   abd/          rest moments, mass matrix, inertia / gravity / orthogonality energies
-  contact/      NeDO vertex contact projected onto bodies, pair geometry, body-level truncation
+  contact/      NeDO vertex contact projected onto bodies (Warp kernels, PyTorch reference), body-level truncation
   constraints/  glue, springs, hard and soft constraints, joints, gears, breaking and switching, animated bodies
   solvers/      projected Newton, block descent (with a conjugate-gradient inner solve), the body network as a solver,
                 NeDO tet wrapper, time stepping

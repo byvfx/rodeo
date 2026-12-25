@@ -99,7 +99,7 @@ def main():
         else:
             text.append(f"### {last}, --deterministic\n\nnot all runs have a rollout: "
                         + ", ".join(f"{t} ({(load(last, t) or {}).get('status', 'missing')})" for t in dets) + "\n")
-    head = (f"# Houdini wall: before and after the inset fix\n\nmean ± standard deviation (smallest to largest). "
+    head = (f"# {cfg.get('title', 'Houdini wall: before and after the inset fix')}\n\nmean ± standard deviation (smallest to largest). "
             f"Scene {cfg['scene']}; {cfg['runs']} runs per variant, alternating. GPU: {gpu}.\n\n")
     (root / "summary.md").write_text(head + "\n".join(text) + "\n", encoding="utf-8")
     (root / "metrics.json").write_text(json.dumps(record, indent=1, default=str))
