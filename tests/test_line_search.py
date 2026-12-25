@@ -70,6 +70,39 @@ def test_unequal_truncation_of_coupled_bodies_needs_the_group_fallback():
     assert abs(float(q_new[2, 0, 0]) - 1.0) < 1e-12  # the independent body takes its full Newton step
 
 
+class Counting(Quadratic):
+    def __init__(self, alpha):
+        super().__init__(alpha)
+        self.tried = []
+
+    def value(self, q):
+        self.tried.append(q.clone())
+        return super().value(q)
+
+
+def test_an_uphill_step_goes_to_the_group_fallback_without_being_tried():
+    problem = Counting([1.0, 0.02, 1.0])            # as above: per body, the truncated step goes uphill
+    q = torch.zeros(3, 4, 3, dtype=torch.float64)
+    g, d = _newton(problem, q)
+    groups = coupled_groups(3, torch.tensor([[0, 1]]))
+    q_new, _, alpha, s, ok = globalized_update(problem, q, g, d, groups=groups)
+    assert ok and s == 1.0 and alpha.tolist() == [0.02, 0.02, 1.0]
+    assert len(problem.tried) == 2                  # the start and the accepted state, no backtracking in between
+    problem.tried.clear()
+    before = globalized_update(problem, q, g, d, groups=groups, strict=False)      # the order before 2026-12-24
+    assert torch.equal(before[0], q_new) and len(problem.tried) > 12
+
+
+def test_an_uphill_step_is_still_tried_when_the_group_fallback_fails():
+    problem = Quadratic([1.0, 0.02, 1.0])
+    q = torch.zeros(3, 4, 3, dtype=torch.float64)
+    g, d = _newton(problem, q)
+    per_body = problem.truncate(q, d).q             # uphill at its start, as above, yet the only state of lower energy
+    problem.value = lambda z: -1.0 if torch.equal(z, per_body) else float(not torch.equal(z, q))
+    out = globalized_update(problem, q, g, d, groups=coupled_groups(3, torch.tensor([[0, 1]])))
+    assert out[4] and torch.equal(out[0], per_body)
+
+
 def test_fallback_is_not_used_when_the_plain_step_is_accepted():
     problem = Quadratic([1.0, 1.0, 0.5])
     q = torch.zeros(3, 4, 3, dtype=torch.float64)
