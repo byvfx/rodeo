@@ -94,20 +94,23 @@ def globalized_update(problem: AbdProblem, q, g, d, *, armijo=1e-4, max_backtrac
     (seen at hard impacts: g·d < 0 but g·(α∘d) > 0, and then no s is accepted). With `groups` (a label per
     body, see `coupled_groups`) the update falls back to one fraction per group, its smallest α: a Newton
     direction decouples between groups, so that step descends again, and a smaller fraction along the same
-    segment keeps the truncation's guarantee.
+    segment keeps the truncation's guarantee. An update that is already uphill at its start takes the fallback
+    first: backtracking along it only ran through every step size in vain (12 energy evaluations in a third of
+    the iterations of the packed scaffold, EXPERIMENTS.md 2026-12-24).
     """
     res = problem.truncate(q, d)
     step = res.q - q
     if line_search and groups is not None:
-        out = _backtrack(problem, q, g, res, step, armijo, max_backtracks, strict)
-        if out is not None:
-            return out
         low = torch.ones(int(groups.max()) + 1, dtype=res.alpha.dtype, device=q.device)
         low.scatter_reduce_(0, groups, res.alpha, reduce="amin", include_self=True)
         alpha = low[groups]
-        res = type(res)(q + alpha[:, None, None] * d, alpha, res.needs_refresh)
-        out = _backtrack(problem, q, g, res, res.q - q, armijo, max_backtracks, strict)
-        return out if out is not None else (q, g, res.alpha, 0.0, False)
+        per_group = type(res)(q + alpha[:, None, None] * d, alpha, res.needs_refresh)
+        uphill = strict and getattr(problem, "conservative", True) and float((g * step).sum()) > 0.0
+        for way in ((per_group, res) if uphill else (res, per_group)):
+            out = _backtrack(problem, q, g, way, way.q - q, armijo, max_backtracks, strict)
+            if out is not None:
+                return out
+        return q, g, per_group.alpha, 0.0, False
     if not line_search:
         q_new = res.q
         problem.refresh(q_new) if res.needs_refresh else None
@@ -154,7 +157,8 @@ def set_deterministic(on: bool = True) -> None:
     about 10 % on the Houdini wall; EXPERIMENTS.md 2026-12-18).
 
     Sums over repeated indices (`index_add_`: glue, joints, contact forces per body) are added in no fixed order
-    on CUDA, so two runs differ in the last digit; a breaking scene amplifies that into a different collapse.
+    on CUDA, so two runs differ in the last digit; a breaking scene amplifies that into a different collapse. The
+    contact kernels add up the same way, so the contact sums run in PyTorch while this is on.
     Newton runs were also bit-identical between two different GPUs; the network's `nn.Linear` was not
     (cuBLAS rounds the biased product differently per GPU), so hybrid and network runs match only on one GPU.
     Call before the first CUDA operation: cuBLAS reads `CUBLAS_WORKSPACE_CONFIG` when it starts.

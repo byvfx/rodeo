@@ -1,0 +1,11 @@
+# Phase 4: the glued Houdini wall end to end through the bridge, before and after the contact kernels and the line search change
+# (2026-12-24). Whole rollouts, so the collapse and its iteration count differ from run to run; the cost of the same step from
+# the same state is configs/phase4_contact_kernels.yaml. Run: python experiments/phase4_wall_timing.py --config this
+name: phase4_contact_kernels_wall
+title: "Houdini wall: before and after the contact kernels and the line search change"
+scene: results/2026-12-14_phase4_bridge/wall/scene.npz   # written by Houdini on 2026-12-14 (not in git)
+runs: 3                    # per variant, alternating
+deterministic_runs: 2      # of the last variant, with --deterministic
+variants:                  # checkout: a tree of the repo at that commit, relative to the repo (`.` is this one)
+  before: {checkout: ../rodeo_552cfd9, commit: 552cfd9}
+  after:  {checkout: ., commit: 08f59b9}

@@ -1949,3 +1949,27 @@ per cell; a range is given where they differ, and collapses differ in detail bet
   from what a reader downloads.
 - A first attempt never ran: it cloned while the repository was still private, and git waited for a login. The check
   script now sets `GIT_TERMINAL_PROMPT=0`, so such a clone fails at once.
+
+## 2026-12-24 · Phase 4 · Where a step's time goes, and half of it removed: contact terms as Warp kernels
+- Profile (throwaway script, laptop RTX 4000 Ada, conjugate gradients): PyTorch's kernels kept the GPU busy 4 of 37 ms an iteration on 50 hulls,
+  6 of 29 on 1000 just landing, 26 of 126 on the packed magneto scaffold at 1.7e9 N/m (NeDO's collision kernels not counted). The rest is
+  Python launching about 1700 to 7500 GPU calls an iteration. Contact evaluation was about half; the linear solve a third on the scaffold.
+- Change 1 (`bddd4e5`): `rodeo/contact/pair_kernels.py`, the float64 pair geometry, energy and gradient in one launch per term.
+  Same formulas; `tests/test_pair_kernels.py` compares them with the PyTorch versions on 35,000 random pairs (every closest-point
+  region, parallel edges) and on real contacts. `--deterministic` keeps the contact sums in PyTorch (the kernels add in no fixed order).
+- Change 2 (`08f59b9`): a truncated update that points uphill goes to the per-group fallback first. Before, all 12 step sizes were
+  tried on it in vain, in 31 of 105 iterations of one scaffold step. It is still tried if the fallback fails.
+- `configs/phase4_contact_kernels.yaml` → `results/2026-12-24_phase4_contact_kernels/`: single steps from the same saved states, 3 alternating
+  runs, laptop RTX 4000 Ada, dt 1/120. ms/step before / kernels / both: 50 hulls Newton 797 / 383 / 403, cg 861 / 415 / 423; 1000 hulls cg
+  2462 / 1314 / 1339; packed scaffold cg (165 bodies, 64,340 triangles) 11154 / 6092 / 5523. All steps converged.
+- Whole shot, the glued Houdini wall (`configs/phase4_contact_kernels_wall.yaml`, 3 runs each): 722 ± 9 → 323 ± 11 ms/step; 15.5 iterations,
+  79 broken and zero penetration in all six. Two `--deterministic` runs: identical rollouts, 485 and 510 ms/step.
+- Reading: the kernels are the gain, 1.8 to 2.1 times on single steps. Change 2 halves the energy evaluations on the scaffold (8.1 → 4.2 an
+  iteration), but they are cheap now: 43.0 → 40.5 ms an iteration there, nothing on the piles, and less than the runs differ among themselves.
+- End states agree to 3 µm on the piles. One scaffold run ended with a bracket 2.2 mm elsewhere. Repeating that step: it has more
+  than one converged end state, and both orders of the line search reach the other ones (old 2 of 34 runs, new 5 of 31; 28 of each from repeats,
+  half of them in `summary.md`, half from a throwaway script). The 2.2 mm one has the slightly lower energy. Too few to say the rates differ.
+- The scaffold is the magneto rollout's frames 90 and 110 without its field and joints, so not the shot's own cost.
+- Full suite: 212 passed, 0 failed, 0 skipped, 15 min 27 s with five files at a time on the laptop (`08f59b9`; only docstrings changed since).
+- Next, not started: the same for the linear solve, by the profile above now the largest part on the scaffold; contact stiffness raised only
+  where it is needed (one scaffold step took 45 iterations at 1e7 N/m, 105 at the shot's 7e8; starts one step apart, one run each).

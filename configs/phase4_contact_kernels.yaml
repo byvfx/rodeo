@@ -1,0 +1,27 @@
+# Phase 4: cost of a time step before and after the contact terms moved into Warp kernels and the line search stopped trying
+# uphill updates (2026-12-24). Every variant takes single steps from the same saved states, runs alternating, so neither
+# the GPU's clock nor rollouts that drift apart decide the result. Run: python experiments/phase4_contact_kernels.py
+name: phase4_contact_kernels
+runs: 3                    # per variant, alternating
+variants:                  # checkout: a tree of the repo at that commit, relative to the repo (`.` is this one)
+  before:      {checkout: ../rodeo_552cfd9, commit: 552cfd9}
+  kernels:     {checkout: ../rodeo_bddd4e5, commit: bddd4e5}
+  kernels_ls:  {checkout: ., commit: 08f59b9}      # and the line search change
+# One step repeated from one state: sums on the GPU have no fixed order, so repeats take slightly different paths. How often
+# does each order of the line search end somewhere else? Not a timing, so the variants run side by side.
+repeats: {scene: scaffold_cg, start: 0, count: 14, variants: [kernels, kernels_ls]}
+dt: 0.008333333333333333
+gravity: 9.81
+kappa: 1.0e8
+contact: {radius: 0.002, stiffness: 1.0e6, friction: 0.6, query_radius: 0.01, dat_gamma: 0.85, ee_mollifier: 1.0e-3}
+solvers:
+  newton: {max_iters: 300, rel_tol: 1.0e-6, secant_friction: auto}
+  cg:     {inner: cg, cg_iters: 100, cg_tol: 1.0e-2, max_iters: 300, rel_tol: 1.0e-6, secant_friction: auto}
+scenes:
+  pile50_newton: {kind: hull_pile, count: 50, layers: 3, solver: newton, start_steps: [30, 45, 60]}
+  pile50_cg:     {kind: hull_pile, count: 50, layers: 3, solver: cg, start_steps: [30, 45, 60]}
+  pile1000_cg:   {kind: hull_pile, count: 1000, layers: 8, solver: cg, start_steps: [16, 24]}
+  # The scaffold of the magneto shot packed into a ball, at two frames of its rollout, without its field and with no joints
+  # (319 of 322 are broken by then); the shot's own contact stiffness.
+  scaffold_cg:   {kind: rollout, file: results/2026-12-21_phase4_scaffolding_magneto/magneto/rodeo.npz, frames: [90, 110],
+                  density: 2000.0, stiffness: 7.0e8, friction: 0.5, solver: cg}

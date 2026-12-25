@@ -8,6 +8,9 @@
 - NeDO supplies detection (pair lists) and DAT. The contact/friction value, gradient and Gauss–Newton
   Hessian are re-evaluated here in float64 with NeDO's formulas (`value32`/`gradient32` call NeDO's own
   float32 `Energy`; tests check the two agree). `body_hessian_blocks` assembles J_aᵀ H J_b = (u_a u_bᵀ) ⊗ H.
+- The float64 terms run as Warp kernels (`pair_kernels.py`). `pair_state_torch`, `value_torch` and `gradient_torch`
+  are the same formulas in PyTorch: the reference of the tests. The last two are also what runs after
+  `set_deterministic`, since the kernels add up in no fixed order.
 
 Topology is fixed per scene: every iteration rebuilds world vertices x = p + A x̄ into the same buffer
 (this answers HANDOFF §11's question: NeDO's detector/energy/DAT accept that unchanged).
@@ -31,8 +34,10 @@ from nedo.config import Material, PhysicsConfig, SolverConfig  # noqa: E402
 from nedo.energy import Energy  # noqa: E402
 from nedo.model import ModelBuilder  # noqa: E402
 from nedo.state import BodyContact, ContactPairs, ContactSnapshot  # noqa: E402
+from nedo.warp_utils import warp_stream  # noqa: E402
 
 from ..abd.bodies import AffineBodies  # noqa: E402
+from . import pair_kernels as K  # noqa: E402
 from .pair_geometry import closest_point_edge_edge, closest_point_triangle  # noqa: E402
 
 UP = 1
@@ -162,6 +167,13 @@ class ContactBridge:
         e = self.model.edges.long()
         rest64 = bodies.positions(q0).double()
         self.edge_len2 = ((rest64[e[:, 1]] - rest64[e[:, 0]]) ** 2).sum(1)
+        self.surface = K.Surface()
+        self.surface.faces = wp.from_torch(self.faces_i32, dtype=wp.vec3i)
+        self.surface.edges = wp.from_torch(self.edges_i32, dtype=wp.vec2i)
+        self.surface.edge_len2 = wp.from_torch(self.edge_len2)
+        self.surface.radius, self.surface.stiffness = params.radius, params.stiffness
+        self.surface.mollifier = params.ee_mollifier
+        self._candidates = (None, None)             # (snapshot, its pairs as kernel input)
         n = len(rest)
         if params.ground_y is not None:
             pts = torch.zeros((n, 1, 3), device=device)
@@ -209,8 +221,43 @@ class ContactBridge:
         p = self.params
         return p.ground_stiffness if p.ground_stiffness is not None else p.stiffness
 
+    def _launch(self, kernel, dim: int, inputs):
+        """Run a kernel on PyTorch's own CUDA stream, so it keeps its place among the PyTorch calls around it."""
+        device = self.edge_len2.device
+        with wp.ScopedStream(warp_stream(device), sync_enter=False, sync_exit=False):
+            wp.launch(kernel, dim, inputs=inputs, device=wp.device_from_torch(device))
+
+    def candidates(self, snapshot: ContactSnapshot) -> K.Candidates:
+        if self._candidates[0] is not snapshot:
+            c, cand = snapshot.contacts, K.Candidates()
+            cand.vertex, cand.face, cand.edge_a, cand.edge_b = (wp.from_torch(t.int().contiguous()) for t in c.tensors())
+            cand.vt = len(c.vertex_ids)
+            self._candidates = (snapshot, cand)
+        return self._candidates[1]
+
     @torch.no_grad()
     def pair_state(self, x, snapshot: ContactSnapshot) -> PairState:
+        """The active pairs, in the order of the snapshot (repeatable bit for bit)."""
+        x = x.double().contiguous()
+        cand, wx = self.candidates(snapshot), wp.from_torch(x, dtype=wp.vec3d)
+        count = len(snapshot.contacts.vertex_ids) + len(snapshot.contacts.edge_a)
+        flag = torch.zeros(count, dtype=torch.bool, device=x.device)
+        if count:
+            self._launch(K.mark_active, count, [self.surface, cand, wx, wp.from_torch(flag)])
+        index = flag.nonzero().flatten()
+        n = len(index)
+        new = lambda *shape, dtype=torch.float64: torch.empty((n, *shape), dtype=dtype, device=x.device)  # noqa: E731
+        st = PairState(new(4, dtype=torch.int64), new(4), new(3), new(), new(), new(), new(), new(4, 3))
+        if n:
+            f = wp.from_torch
+            self._launch(K.write_states, n, [self.surface, cand, wx, f(index), f(st.ids), f(st.w, dtype=wp.vec4d),
+                                             f(st.n, dtype=wp.vec3d), f(st.pen), f(st.load), f(st.energy), f(st.cn),
+                                             f(st.extra, dtype=wp.vec3d)])
+        return st
+
+    @torch.no_grad()
+    def pair_state_torch(self, x, snapshot: ContactSnapshot) -> PairState:
+        """`pair_state` in PyTorch: the reference for the kernels."""
         x = x.double()
         c = snapshot.contacts
         faces, edges = self.model.faces.long(), self.model.edges.long()
@@ -277,8 +324,41 @@ class ContactBridge:
             ground = _friction(lag.ground_lam, ug, eps)
         return pair, ground
 
+    def _sum(self, x, xs, snapshot: ContactSnapshot, lag: FrictionLag | None, want_gradient: bool):
+        """(1,) contact + friction energy, or its (N, 3) vertex gradient."""
+        lag = lag if lag is not None else self.friction_lag(x, snapshot)
+        p, eps = self.params, self.params.friction_eps * self.dt
+        x, xs = x.contiguous(), xs.contiguous()
+        out = torch.zeros((len(x), 3) if want_gradient else 1, dtype=torch.float64, device=x.device)
+        f, V = wp.from_torch, wp.vec3d
+        wx, wxs = f(x, dtype=V), f(xs, dtype=V)
+        sums = [want_gradient, None, f(out, dtype=V)] if want_gradient else [want_gradient, f(out), None]
+        pairs = len(snapshot.contacts.vertex_ids) + len(snapshot.contacts.edge_a)
+        if pairs:
+            self._launch(K.add_pairs, pairs, [self.surface, self.candidates(snapshot), wx, *sums])
+        if len(lag.ids):
+            self._launch(K.add_friction, len(lag.ids), [f(lag.ids), f(lag.w, dtype=wp.vec4d), f(lag.n, dtype=V), f(lag.lam),
+                                                        eps, wx, wxs, *sums])
+        if lag.ground_lam is not None:
+            self._launch(K.add_ground, len(x), [wx, wxs, f(lag.ground_lam), p.ground_y, p.radius, self._k_ground, eps, UP, *sums])
+        return out
+
     @torch.no_grad()
     def value(self, x, x_start, snapshot: ContactSnapshot, lag: FrictionLag | None = None) -> float:
+        if torch.are_deterministic_algorithms_enabled():
+            return self.value_torch(x, x_start, snapshot, lag)
+        return float(self._sum(x.double(), x_start.double(), snapshot, lag, False))
+
+    @torch.no_grad()
+    def gradient(self, x, x_start, snapshot: ContactSnapshot, lag: FrictionLag | None = None) -> torch.Tensor:
+        """(N, 3) float64 vertex gradient: −load·n per pair plus friction at the lagged (or, with
+        lag=None, current-but-held-fixed, as NeDO) load."""
+        if torch.are_deterministic_algorithms_enabled():
+            return self.gradient_torch(x, x_start, snapshot, lag)
+        return self._sum(x.double(), x_start.double(), snapshot, lag, True)
+
+    @torch.no_grad()
+    def value_torch(self, x, x_start, snapshot: ContactSnapshot, lag: FrictionLag | None = None) -> float:
         x, xs = x.double(), x_start.double()
         st = self.pair_state(x, snapshot)
         lag = lag if lag is not None else self.friction_lag(x, snapshot, st)
@@ -290,9 +370,7 @@ class ContactBridge:
         return float(total)
 
     @torch.no_grad()
-    def gradient(self, x, x_start, snapshot: ContactSnapshot, lag: FrictionLag | None = None) -> torch.Tensor:
-        """(N, 3) float64 vertex gradient: −load·n per pair plus friction at the lagged (or, with
-        lag=None, current-but-held-fixed, as NeDO) load."""
+    def gradient_torch(self, x, x_start, snapshot: ContactSnapshot, lag: FrictionLag | None = None) -> torch.Tensor:
         x, xs = x.double(), x_start.double()
         st = self.pair_state(x, snapshot)
         lag = lag if lag is not None else self.friction_lag(x, snapshot, st)

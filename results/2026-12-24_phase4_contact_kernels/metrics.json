@@ -1,0 +1,1305 @@
+{
+ "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU",
+ "config": {
+  "name": "phase4_contact_kernels",
+  "runs": 3,
+  "variants": {
+   "before": {
+    "checkout": "../rodeo_552cfd9",
+    "commit": "552cfd9"
+   },
+   "kernels": {
+    "checkout": "../rodeo_bddd4e5",
+    "commit": "bddd4e5"
+   },
+   "kernels_ls": {
+    "checkout": ".",
+    "commit": "08f59b9"
+   }
+  },
+  "repeats": {
+   "scene": "scaffold_cg",
+   "start": 0,
+   "count": 14,
+   "variants": [
+    "kernels",
+    "kernels_ls"
+   ]
+  },
+  "dt": 0.008333333333333333,
+  "gravity": 9.81,
+  "kappa": "1.0e8",
+  "contact": {
+   "radius": 0.002,
+   "stiffness": "1.0e6",
+   "friction": 0.6,
+   "query_radius": 0.01,
+   "dat_gamma": 0.85,
+   "ee_mollifier": 0.001
+  },
+  "solvers": {
+   "newton": {
+    "max_iters": 300,
+    "rel_tol": 1e-06,
+    "secant_friction": "auto"
+   },
+   "cg": {
+    "inner": "cg",
+    "cg_iters": 100,
+    "cg_tol": 0.01,
+    "max_iters": 300,
+    "rel_tol": 1e-06,
+    "secant_friction": "auto"
+   }
+  },
+  "scenes": {
+   "pile50_newton": {
+    "kind": "hull_pile",
+    "count": 50,
+    "layers": 3,
+    "solver": "newton",
+    "start_steps": [
+     30,
+     45,
+     60
+    ]
+   },
+   "pile50_cg": {
+    "kind": "hull_pile",
+    "count": 50,
+    "layers": 3,
+    "solver": "cg",
+    "start_steps": [
+     30,
+     45,
+     60
+    ]
+   },
+   "pile1000_cg": {
+    "kind": "hull_pile",
+    "count": 1000,
+    "layers": 8,
+    "solver": "cg",
+    "start_steps": [
+     16,
+     24
+    ]
+   },
+   "scaffold_cg": {
+    "kind": "rollout",
+    "file": "results/2026-12-21_phase4_scaffolding_magneto/magneto/rodeo.npz",
+    "frames": [
+     90,
+     110
+    ],
+    "density": 2000.0,
+    "stiffness": "7.0e8",
+    "friction": 0.5,
+    "solver": "cg"
+   }
+  }
+ },
+ "runs": {
+  "before": [
+   {
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU",
+    "scenes": {
+     "pile50_newton": [
+      {
+       "seconds": 0.9743087050010217,
+       "iterations": 33,
+       "status": "converged",
+       "values": 82,
+       "residual": 2.8820747476361074e-07
+      },
+      {
+       "seconds": 0.8401566120010102,
+       "iterations": 27,
+       "status": "converged",
+       "values": 66,
+       "residual": 8.291881416334657e-08
+      },
+      {
+       "seconds": 0.5645512010087259,
+       "iterations": 18,
+       "status": "converged",
+       "values": 42,
+       "residual": 4.7883129564815755e-08
+      }
+     ],
+     "pile50_newton/size": {
+      "bodies": 50,
+      "triangles": 2490
+     },
+     "pile50_cg": [
+      {
+       "seconds": 1.0400677940051537,
+       "iterations": 31,
+       "status": "converged",
+       "values": 78,
+       "residual": 3.3606637372849735e-07
+      },
+      {
+       "seconds": 0.9837692440050887,
+       "iterations": 27,
+       "status": "converged",
+       "values": 65,
+       "residual": 4.4152402144829836e-07
+      },
+      {
+       "seconds": 0.5459408549941145,
+       "iterations": 18,
+       "status": "converged",
+       "values": 42,
+       "residual": 3.992827237932822e-08
+      }
+     ],
+     "pile50_cg/size": {
+      "bodies": 50,
+      "triangles": 2490
+     },
+     "pile1000_cg": [
+      {
+       "seconds": 1.3791763269982766,
+       "iterations": 44,
+       "status": "converged",
+       "values": 100,
+       "residual": 6.897802398050417e-08
+      },
+      {
+       "seconds": 3.102676219001296,
+       "iterations": 77,
+       "status": "converged",
+       "values": 202,
+       "residual": 7.469857207629048e-07
+      }
+     ],
+     "pile1000_cg/size": {
+      "bodies": 1000,
+      "triangles": 51242
+     },
+     "scaffold_cg": [
+      {
+       "seconds": 10.547348757012514,
+       "iterations": 125,
+       "status": "converged",
+       "values": 1059,
+       "residual": 9.388192858722892e-07
+      },
+      {
+       "seconds": 12.0027723480016,
+       "iterations": 158,
+       "status": "converged",
+       "values": 1158,
+       "residual": 2.736843467826674e-07
+      }
+     ],
+     "scaffold_cg/size": {
+      "bodies": 165,
+      "triangles": 64340
+     }
+    }
+   },
+   {
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU",
+    "scenes": {
+     "pile50_newton": [
+      {
+       "seconds": 1.1391651109879604,
+       "iterations": 33,
+       "status": "converged",
+       "values": 82,
+       "residual": 2.882074781271997e-07
+      },
+      {
+       "seconds": 0.8027746229927288,
+       "iterations": 27,
+       "status": "converged",
+       "values": 66,
+       "residual": 8.291885441585396e-08
+      },
+      {
+       "seconds": 0.5294233500026166,
+       "iterations": 18,
+       "status": "converged",
+       "values": 42,
+       "residual": 4.788305207728063e-08
+      }
+     ],
+     "pile50_newton/size": {
+      "bodies": 50,
+      "triangles": 2490
+     },
+     "pile50_cg": [
+      {
+       "seconds": 0.983512178005185,
+       "iterations": 31,
+       "status": "converged",
+       "values": 78,
+       "residual": 3.360664007881533e-07
+      },
+      {
+       "seconds": 0.8804219180019572,
+       "iterations": 27,
+       "status": "converged",
+       "values": 65,
+       "residual": 4.4152412074732554e-07
+      },
+      {
+       "seconds": 0.5425157839927124,
+       "iterations": 18,
+       "status": "converged",
+       "values": 42,
+       "residual": 3.9699011038122475e-08
+      }
+     ],
+     "pile50_cg/size": {
+      "bodies": 50,
+      "triangles": 2490
+     },
+     "pile1000_cg": [
+      {
+       "seconds": 1.7684485659992788,
+       "iterations": 44,
+       "status": "converged",
+       "values": 100,
+       "residual": 8.561963000904388e-08
+      },
+      {
+       "seconds": 3.378385692005395,
+       "iterations": 81,
+       "status": "converged",
+       "values": 216,
+       "residual": 3.750271175692835e-07
+      }
+     ],
+     "pile1000_cg/size": {
+      "bodies": 1000,
+      "triangles": 51242
+     },
+     "scaffold_cg": [
+      {
+       "seconds": 9.677976478007622,
+       "iterations": 112,
+       "status": "converged",
+       "values": 931,
+       "residual": 5.478833954252513e-08
+      },
+      {
+       "seconds": 10.890601772000082,
+       "iterations": 143,
+       "status": "converged",
+       "values": 1017,
+       "residual": 2.44894278776216e-07
+      }
+     ],
+     "scaffold_cg/size": {
+      "bodies": 165,
+      "triangles": 64340
+     }
+    }
+   },
+   {
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU",
+    "scenes": {
+     "pile50_newton": [
+      {
+       "seconds": 0.9898115849937312,
+       "iterations": 33,
+       "status": "converged",
+       "values": 82,
+       "residual": 2.882170652716144e-07
+      },
+      {
+       "seconds": 0.8057836969965138,
+       "iterations": 27,
+       "status": "converged",
+       "values": 66,
+       "residual": 8.291884042250029e-08
+      },
+      {
+       "seconds": 0.5254479150025873,
+       "iterations": 18,
+       "status": "converged",
+       "values": 42,
+       "residual": 4.7883110532169626e-08
+      }
+     ],
+     "pile50_newton/size": {
+      "bodies": 50,
+      "triangles": 2490
+     },
+     "pile50_cg": [
+      {
+       "seconds": 1.175928438999108,
+       "iterations": 31,
+       "status": "converged",
+       "values": 78,
+       "residual": 3.3606638742824253e-07
+      },
+      {
+       "seconds": 1.00751573900925,
+       "iterations": 27,
+       "status": "converged",
+       "values": 65,
+       "residual": 4.415239856116739e-07
+      },
+      {
+       "seconds": 0.5861230430018622,
+       "iterations": 18,
+       "status": "converged",
+       "values": 42,
+       "residual": 3.9699138267681166e-08
+      }
+     ],
+     "pile50_cg/size": {
+      "bodies": 50,
+      "triangles": 2490
+     },
+     "pile1000_cg": [
+      {
+       "seconds": 1.593672470000456,
+       "iterations": 44,
+       "status": "converged",
+       "values": 100,
+       "residual": 9.31189308557335e-08
+      },
+      {
+       "seconds": 3.5496738359943265,
+       "iterations": 82,
+       "status": "converged",
+       "values": 221,
+       "residual": 7.046230332806232e-07
+      }
+     ],
+     "pile1000_cg/size": {
+      "bodies": 1000,
+      "triangles": 51242
+     },
+     "scaffold_cg": [
+      {
+       "seconds": 10.928460342998733,
+       "iterations": 131,
+       "status": "converged",
+       "values": 1041,
+       "residual": 3.887597867230254e-07
+      },
+      {
+       "seconds": 12.87523661799787,
+       "iterations": 162,
+       "status": "converged",
+       "values": 1128,
+       "residual": 1.5961434955378552e-07
+      }
+     ],
+     "scaffold_cg/size": {
+      "bodies": 165,
+      "triangles": 64340
+     }
+    }
+   }
+  ],
+  "kernels": [
+   {
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU",
+    "scenes": {
+     "pile50_newton": [
+      {
+       "seconds": 0.447802121998393,
+       "iterations": 33,
+       "status": "converged",
+       "values": 82,
+       "residual": 2.882074682085074e-07
+      },
+      {
+       "seconds": 0.3575101979949977,
+       "iterations": 27,
+       "status": "converged",
+       "values": 66,
+       "residual": 8.291890817252878e-08
+      },
+      {
+       "seconds": 0.2332452539994847,
+       "iterations": 18,
+       "status": "converged",
+       "values": 42,
+       "residual": 4.7883048864922066e-08
+      }
+     ],
+     "pile50_newton/size": {
+      "bodies": 50,
+      "triangles": 2490
+     },
+     "pile50_cg": [
+      {
+       "seconds": 0.46670140499190893,
+       "iterations": 31,
+       "status": "converged",
+       "values": 78,
+       "residual": 3.482964632962129e-07
+      },
+      {
+       "seconds": 0.4382668619946344,
+       "iterations": 27,
+       "status": "converged",
+       "values": 65,
+       "residual": 4.4163462307177594e-07
+      },
+      {
+       "seconds": 0.26013416500063613,
+       "iterations": 18,
+       "status": "converged",
+       "values": 42,
+       "residual": 3.9699021769589e-08
+      }
+     ],
+     "pile50_cg/size": {
+      "bodies": 50,
+      "triangles": 2490
+     },
+     "pile1000_cg": [
+      {
+       "seconds": 0.6348032789974241,
+       "iterations": 41,
+       "status": "converged",
+       "values": 94,
+       "residual": 7.47877881936298e-07
+      },
+      {
+       "seconds": 1.886787186987931,
+       "iterations": 80,
+       "status": "converged",
+       "values": 213,
+       "residual": 3.972592595539188e-07
+      }
+     ],
+     "pile1000_cg/size": {
+      "bodies": 1000,
+      "triangles": 51242
+     },
+     "scaffold_cg": [
+      {
+       "seconds": 5.36779600099544,
+       "iterations": 123,
+       "status": "converged",
+       "values": 1019,
+       "residual": 5.595508480581432e-07
+      },
+      {
+       "seconds": 6.906027567994897,
+       "iterations": 183,
+       "status": "converged",
+       "values": 1467,
+       "residual": 2.3278280857081618e-07
+      }
+     ],
+     "scaffold_cg/size": {
+      "bodies": 165,
+      "triangles": 64340
+     }
+    }
+   },
+   {
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU",
+    "scenes": {
+     "pile50_newton": [
+      {
+       "seconds": 0.5226373729965417,
+       "iterations": 33,
+       "status": "converged",
+       "values": 82,
+       "residual": 2.8820746529973174e-07
+      },
+      {
+       "seconds": 0.4551215530082118,
+       "iterations": 27,
+       "status": "converged",
+       "values": 66,
+       "residual": 8.291887414229175e-08
+      },
+      {
+       "seconds": 0.2866463410027791,
+       "iterations": 18,
+       "status": "converged",
+       "values": 42,
+       "residual": 4.788309450618593e-08
+      }
+     ],
+     "pile50_newton/size": {
+      "bodies": 50,
+      "triangles": 2490
+     },
+     "pile50_cg": [
+      {
+       "seconds": 0.5147246589913266,
+       "iterations": 31,
+       "status": "converged",
+       "values": 78,
+       "residual": 3.413805581263188e-07
+      },
+      {
+       "seconds": 0.5454937749891542,
+       "iterations": 27,
+       "status": "converged",
+       "values": 65,
+       "residual": 4.4152403146897976e-07
+      },
+      {
+       "seconds": 0.28312003599421587,
+       "iterations": 18,
+       "status": "converged",
+       "values": 42,
+       "residual": 3.992822668265236e-08
+      }
+     ],
+     "pile50_cg/size": {
+      "bodies": 50,
+      "triangles": 2490
+     },
+     "pile1000_cg": [
+      {
+       "seconds": 0.6938047950097825,
+       "iterations": 44,
+       "status": "converged",
+       "values": 100,
+       "residual": 8.39820282304577e-08
+      },
+      {
+       "seconds": 2.065701607003575,
+       "iterations": 82,
+       "status": "converged",
+       "values": 216,
+       "residual": 6.348595671274201e-07
+      }
+     ],
+     "pile1000_cg/size": {
+      "bodies": 1000,
+      "triangles": 51242
+     },
+     "scaffold_cg": [
+      {
+       "seconds": 5.467904564997298,
+       "iterations": 115,
+       "status": "converged",
+       "values": 974,
+       "residual": 2.1951647445592863e-07
+      },
+      {
+       "seconds": 6.683037322989549,
+       "iterations": 163,
+       "status": "converged",
+       "values": 1213,
+       "residual": 1.559652230677621e-07
+      }
+     ],
+     "scaffold_cg/size": {
+      "bodies": 165,
+      "triangles": 64340
+     }
+    }
+   },
+   {
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU",
+    "scenes": {
+     "pile50_newton": [
+      {
+       "seconds": 0.5000955129944487,
+       "iterations": 33,
+       "status": "converged",
+       "values": 82,
+       "residual": 2.8820747349753027e-07
+      },
+      {
+       "seconds": 0.39352255800622515,
+       "iterations": 27,
+       "status": "converged",
+       "values": 66,
+       "residual": 8.291887963931964e-08
+      },
+      {
+       "seconds": 0.25237633600772824,
+       "iterations": 18,
+       "status": "converged",
+       "values": 42,
+       "residual": 4.788299218184017e-08
+      }
+     ],
+     "pile50_newton/size": {
+      "bodies": 50,
+      "triangles": 2490
+     },
+     "pile50_cg": [
+      {
+       "seconds": 0.49041321099502966,
+       "iterations": 31,
+       "status": "converged",
+       "values": 78,
+       "residual": 3.498181166644039e-07
+      },
+      {
+       "seconds": 0.45320205099415034,
+       "iterations": 27,
+       "status": "converged",
+       "values": 65,
+       "residual": 4.4152403935829715e-07
+      },
+      {
+       "seconds": 0.2817346730007557,
+       "iterations": 18,
+       "status": "converged",
+       "values": 42,
+       "residual": 3.992837719928827e-08
+      }
+     ],
+     "pile50_cg/size": {
+      "bodies": 50,
+      "triangles": 2490
+     },
+     "pile1000_cg": [
+      {
+       "seconds": 0.7174637230054941,
+       "iterations": 44,
+       "status": "converged",
+       "values": 100,
+       "residual": 6.572571977244603e-08
+      },
+      {
+       "seconds": 1.8868265799974324,
+       "iterations": 77,
+       "status": "converged",
+       "values": 206,
+       "residual": 4.011222817833115e-07
+      }
+     ],
+     "pile1000_cg/size": {
+      "bodies": 1000,
+      "triangles": 51242
+     },
+     "scaffold_cg": [
+      {
+       "seconds": 5.222950089009828,
+       "iterations": 112,
+       "status": "converged",
+       "values": 906,
+       "residual": 6.28942181470407e-07
+      },
+      {
+       "seconds": 6.906923196002026,
+       "iterations": 156,
+       "status": "converged",
+       "values": 1309,
+       "residual": 5.20958127915725e-07
+      }
+     ],
+     "scaffold_cg/size": {
+      "bodies": 165,
+      "triangles": 64340
+     }
+    }
+   }
+  ],
+  "kernels_ls": [
+   {
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU",
+    "scenes": {
+     "pile50_newton": [
+      {
+       "seconds": 0.45289880999189336,
+       "iterations": 33,
+       "status": "converged",
+       "values": 82,
+       "residual": 2.8820746035990214e-07
+      },
+      {
+       "seconds": 0.37249894900014624,
+       "iterations": 27,
+       "status": "converged",
+       "values": 66,
+       "residual": 8.291886819412705e-08
+      },
+      {
+       "seconds": 0.2506085369968787,
+       "iterations": 18,
+       "status": "converged",
+       "values": 42,
+       "residual": 4.788312619903321e-08
+      }
+     ],
+     "pile50_newton/size": {
+      "bodies": 50,
+      "triangles": 2490
+     },
+     "pile50_cg": [
+      {
+       "seconds": 0.51553008701012,
+       "iterations": 31,
+       "status": "converged",
+       "values": 78,
+       "residual": 3.427501829514892e-07
+      },
+      {
+       "seconds": 0.4820099369972013,
+       "iterations": 27,
+       "status": "converged",
+       "values": 65,
+       "residual": 4.416330323672377e-07
+      },
+      {
+       "seconds": 0.27699052600655705,
+       "iterations": 18,
+       "status": "converged",
+       "values": 42,
+       "residual": 3.9699074110984584e-08
+      }
+     ],
+     "pile50_cg/size": {
+      "bodies": 50,
+      "triangles": 2490
+     },
+     "pile1000_cg": [
+      {
+       "seconds": 0.7143274679983733,
+       "iterations": 44,
+       "status": "converged",
+       "values": 100,
+       "residual": 4.525026898051313e-08
+      },
+      {
+       "seconds": 1.936306236006203,
+       "iterations": 78,
+       "status": "converged",
+       "values": 207,
+       "residual": 5.388275414594131e-07
+      }
+     ],
+     "pile1000_cg/size": {
+      "bodies": 1000,
+      "triangles": 51242
+     },
+     "scaffold_cg": [
+      {
+       "seconds": 4.789410605997546,
+       "iterations": 121,
+       "status": "converged",
+       "values": 506,
+       "residual": 4.874418346147499e-08
+      },
+      {
+       "seconds": 6.0093861970090074,
+       "iterations": 157,
+       "status": "converged",
+       "values": 668,
+       "residual": 6.691506874829753e-07
+      }
+     ],
+     "scaffold_cg/size": {
+      "bodies": 165,
+      "triangles": 64340
+     }
+    }
+   },
+   {
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU",
+    "scenes": {
+     "pile50_newton": [
+      {
+       "seconds": 0.5876481820014305,
+       "iterations": 33,
+       "status": "converged",
+       "values": 82,
+       "residual": 2.882074684432004e-07
+      },
+      {
+       "seconds": 0.5330064149893587,
+       "iterations": 27,
+       "status": "converged",
+       "values": 66,
+       "residual": 8.291891363360122e-08
+      },
+      {
+       "seconds": 0.3267420190095436,
+       "iterations": 18,
+       "status": "converged",
+       "values": 42,
+       "residual": 4.788311644164154e-08
+      }
+     ],
+     "pile50_newton/size": {
+      "bodies": 50,
+      "triangles": 2490
+     },
+     "pile50_cg": [
+      {
+       "seconds": 0.4980737600126304,
+       "iterations": 31,
+       "status": "converged",
+       "values": 78,
+       "residual": 3.413805361853264e-07
+      },
+      {
+       "seconds": 0.4733884040033445,
+       "iterations": 27,
+       "status": "converged",
+       "values": 65,
+       "residual": 4.4163312335077087e-07
+      },
+      {
+       "seconds": 0.27667253000254277,
+       "iterations": 18,
+       "status": "converged",
+       "values": 42,
+       "residual": 3.992828522840745e-08
+      }
+     ],
+     "pile50_cg/size": {
+      "bodies": 50,
+      "triangles": 2490
+     },
+     "pile1000_cg": [
+      {
+       "seconds": 0.7625656090094708,
+       "iterations": 41,
+       "status": "converged",
+       "values": 94,
+       "residual": 8.899419304446148e-07
+      },
+      {
+       "seconds": 1.9656459679972613,
+       "iterations": 81,
+       "status": "converged",
+       "values": 215,
+       "residual": 7.637596455349896e-07
+      }
+     ],
+     "pile1000_cg/size": {
+      "bodies": 1000,
+      "triangles": 51242
+     },
+     "scaffold_cg": [
+      {
+       "seconds": 4.922821533997194,
+       "iterations": 106,
+       "status": "converged",
+       "values": 429,
+       "residual": 2.3765759292225649e-07
+      },
+      {
+       "seconds": 4.995683396002278,
+       "iterations": 126,
+       "status": "converged",
+       "values": 546,
+       "residual": 6.777367950075959e-07
+      }
+     ],
+     "scaffold_cg/size": {
+      "bodies": 165,
+      "triangles": 64340
+     }
+    }
+   },
+   {
+    "gpu": "NVIDIA RTX 4000 Ada Generation Laptop GPU",
+    "scenes": {
+     "pile50_newton": [
+      {
+       "seconds": 0.47146843701193575,
+       "iterations": 33,
+       "status": "converged",
+       "values": 82,
+       "residual": 2.882074624870085e-07
+      },
+      {
+       "seconds": 0.38425252900924534,
+       "iterations": 27,
+       "status": "converged",
+       "values": 66,
+       "residual": 8.291882031870606e-08
+      },
+      {
+       "seconds": 0.24962512399361003,
+       "iterations": 18,
+       "status": "converged",
+       "values": 42,
+       "residual": 4.788295768027668e-08
+      }
+     ],
+     "pile50_newton/size": {
+      "bodies": 50,
+      "triangles": 2490
+     },
+     "pile50_cg": [
+      {
+       "seconds": 0.513387805011007,
+       "iterations": 31,
+       "status": "converged",
+       "values": 78,
+       "residual": 3.360663168296442e-07
+      },
+      {
+       "seconds": 0.47492372601118404,
+       "iterations": 27,
+       "status": "converged",
+       "values": 65,
+       "residual": 4.4152406548276053e-07
+      },
+      {
+       "seconds": 0.29956735600717366,
+       "iterations": 18,
+       "status": "converged",
+       "values": 42,
+       "residual": 3.99281142625446e-08
+      }
+     ],
+     "pile50_cg/size": {
+      "bodies": 50,
+      "triangles": 2490
+     },
+     "pile1000_cg": [
+      {
+       "seconds": 0.7132906329934485,
+       "iterations": 42,
+       "status": "converged",
+       "values": 96,
+       "residual": 1.9853145170617707e-07
+      },
+      {
+       "seconds": 1.942247688988573,
+       "iterations": 78,
+       "status": "converged",
+       "values": 209,
+       "residual": 7.996675865524355e-07
+      }
+     ],
+     "pile1000_cg/size": {
+      "bodies": 1000,
+      "triangles": 51242
+     },
+     "scaffold_cg": [
+      {
+       "seconds": 5.741384740991634,
+       "iterations": 135,
+       "status": "converged",
+       "values": 617,
+       "residual": 2.2125040610695428e-07
+      },
+      {
+       "seconds": 6.678760966009577,
+       "iterations": 177,
+       "status": "converged",
+       "values": 726,
+       "residual": 1.4695055748808194e-07
+      }
+     ],
+     "scaffold_cg/size": {
+      "bodies": 165,
+      "triangles": 64340
+     }
+    }
+   }
+  ]
+ },
+ "table": {
+  "pile50_newton": {
+   "before": {
+    "ms_per_step": 796.8247554429885,
+    "iterations": 26.0,
+    "ms_per_iteration": 30.64710597857648,
+    "speedup_step": 1.0,
+    "speedup_iteration": 1.0,
+    "values_per_iteration": 2.4358974358974357,
+    "not_converged": 0,
+    "end_mm_max": 8.044402030267247e-10
+   },
+   "kernels": {
+    "ms_per_step": 383.2174720009789,
+    "iterations": 26.0,
+    "ms_per_iteration": 14.739133538499189,
+    "speedup_step": 2.0793017376852614,
+    "speedup_iteration": 2.0793017376852614,
+    "values_per_iteration": 2.4358974358974357,
+    "not_converged": 0,
+    "end_mm_max": 1.1833001385185967e-12
+   },
+   "kernels_ls": {
+    "ms_per_step": 403.19433355600466,
+    "iterations": 26.0,
+    "ms_per_iteration": 15.507474367538642,
+    "speedup_step": 1.9762796476213562,
+    "speedup_iteration": 1.9762796476213562,
+    "values_per_iteration": 2.4358974358974357,
+    "not_converged": 0,
+    "end_mm_max": 1.1945381935277342e-12
+   }
+  },
+  "pile50_cg": {
+   "before": {
+    "ms_per_step": 860.6438882238258,
+    "iterations": 25.333333333333332,
+    "ms_per_iteration": 33.97278506146681,
+    "speedup_step": 1.0,
+    "speedup_iteration": 1.0,
+    "values_per_iteration": 2.4342105263157894,
+    "not_converged": 0,
+    "end_mm_max": 1.2567909394260953e-08
+   },
+   "kernels": {
+    "ms_per_step": 414.8656485502013,
+    "iterations": 25.333333333333332,
+    "ms_per_iteration": 16.37627560066584,
+    "speedup_step": 2.07451229387502,
+    "speedup_iteration": 2.07451229387502,
+    "values_per_iteration": 2.4342105263157894,
+    "not_converged": 0,
+    "end_mm_max": 9.889433003982039e-07
+   },
+   "kernels_ls": {
+    "ms_per_step": 423.39379234019566,
+    "iterations": 25.333333333333332,
+    "ms_per_iteration": 16.71291285553404,
+    "speedup_step": 2.032726751771318,
+    "speedup_iteration": 2.032726751771318,
+    "values_per_iteration": 2.4342105263157894,
+    "not_converged": 0,
+    "end_mm_max": 5.890636861443094e-07
+   }
+  },
+  "pile1000_cg": {
+   "before": {
+    "ms_per_step": 2462.0055183331715,
+    "iterations": 62.0,
+    "ms_per_iteration": 39.67832884257355,
+    "speedup_step": 1.0,
+    "speedup_iteration": 1.0,
+    "values_per_iteration": 2.5238289387380295,
+    "not_converged": 0,
+    "end_mm_max": 0.0013597739607467537
+   },
+   "kernels": {
+    "ms_per_step": 1314.2311951669399,
+    "iterations": 61.333333333333336,
+    "ms_per_iteration": 21.421165147932566,
+    "speedup_step": 1.8733427781863266,
+    "speedup_iteration": 1.8522955482840786,
+    "values_per_iteration": 2.5246840701386155,
+    "not_converged": 0,
+    "end_mm_max": 0.0020267619480839635
+   },
+   "kernels_ls": {
+    "ms_per_step": 1339.0639338322217,
+    "iterations": 60.666666666666664,
+    "ms_per_iteration": 22.07279392083706,
+    "speedup_step": 1.8386019189444087,
+    "speedup_iteration": 1.797612435692456,
+    "values_per_iteration": 2.5302823315118395,
+    "not_converged": 0,
+    "end_mm_max": 0.0027046640780968435
+   }
+  },
+  "scaffold_cg": {
+   "before": {
+    "ms_per_step": 11153.732719336404,
+    "iterations": 138.5,
+    "ms_per_iteration": 80.52826148810061,
+    "speedup_step": 1.0,
+    "speedup_iteration": 1.0,
+    "values_per_iteration": 7.625289441061743,
+    "not_converged": 0,
+    "end_mm_max": 0.002226716846371391
+   },
+   "kernels": {
+    "ms_per_step": 6092.439790331507,
+    "iterations": 142.0,
+    "ms_per_iteration": 43.02655993647385,
+    "speedup_step": 1.8307497658059741,
+    "speedup_iteration": 1.871594234049754,
+    "values_per_iteration": 8.08533828483014,
+    "not_converged": 0,
+    "end_mm_max": 0.006491895896864739
+   },
+   "kernels_ls": {
+    "ms_per_step": 5522.907906667872,
+    "iterations": 137.0,
+    "ms_per_iteration": 40.46830951876447,
+    "speedup_step": 2.019539870630537,
+    "speedup_iteration": 1.9899092016868414,
+    "values_per_iteration": 4.2433649897058485,
+    "not_converged": 0,
+    "end_mm_max": 2.2401859845932655
+   }
+  }
+ },
+ "repeats": {
+  "kernels": [
+   {
+    "end_mm": 0.0004069818931460591,
+    "status": "converged",
+    "iterations": 102,
+    "energy": 100522.10893468234
+   },
+   {
+    "end_mm": 0.0010238455868656448,
+    "status": "converged",
+    "iterations": 111,
+    "energy": 100522.10893467805
+   },
+   {
+    "end_mm": 0.000550552706686362,
+    "status": "converged",
+    "iterations": 113,
+    "energy": 100522.10893468278
+   },
+   {
+    "end_mm": 0.0018696528678644137,
+    "status": "converged",
+    "iterations": 109,
+    "energy": 100522.10893475357
+   },
+   {
+    "end_mm": 2.2401764093697274,
+    "status": "converged",
+    "iterations": 115,
+    "energy": 100522.04273886826
+   },
+   {
+    "end_mm": 0.0005548037006684441,
+    "status": "converged",
+    "iterations": 118,
+    "energy": 100522.10893467291
+   },
+   {
+    "end_mm": 0.0015392039115098783,
+    "status": "converged",
+    "iterations": 122,
+    "energy": 100522.10893470778
+   },
+   {
+    "end_mm": 0.0004185803576992295,
+    "status": "converged",
+    "iterations": 112,
+    "energy": 100522.1089346796
+   },
+   {
+    "end_mm": 0.0018440757877594947,
+    "status": "converged",
+    "iterations": 104,
+    "energy": 100522.10893474944
+   },
+   {
+    "end_mm": 0.0004350203666585635,
+    "status": "converged",
+    "iterations": 108,
+    "energy": 100522.10893467625
+   },
+   {
+    "end_mm": 0.0005559182527352128,
+    "status": "converged",
+    "iterations": 126,
+    "energy": 100522.10893467489
+   },
+   {
+    "end_mm": 0.0005993455164346801,
+    "status": "converged",
+    "iterations": 109,
+    "energy": 100522.10893468704
+   },
+   {
+    "end_mm": 0.0003357227806020017,
+    "status": "converged",
+    "iterations": 119,
+    "energy": 100522.10893467616
+   },
+   {
+    "end_mm": 0.0015815478031806433,
+    "status": "converged",
+    "iterations": 102,
+    "energy": 100522.10893473253
+   }
+  ],
+  "kernels_ls": [
+   {
+    "end_mm": 0.00036809232439621447,
+    "status": "converged",
+    "iterations": 110,
+    "energy": 100522.10893467483
+   },
+   {
+    "end_mm": 0.000508370222697087,
+    "status": "converged",
+    "iterations": 107,
+    "energy": 100522.1089346738
+   },
+   {
+    "end_mm": 0.00021444470994800901,
+    "status": "converged",
+    "iterations": 117,
+    "energy": 100522.10893467827
+   },
+   {
+    "end_mm": 0.0003420292057671005,
+    "status": "converged",
+    "iterations": 116,
+    "energy": 100522.1089346745
+   },
+   {
+    "end_mm": 0.0005344210407291152,
+    "status": "converged",
+    "iterations": 116,
+    "energy": 100522.10893467384
+   },
+   {
+    "end_mm": 0.0005455500842623035,
+    "status": "converged",
+    "iterations": 99,
+    "energy": 100522.1089347019
+   },
+   {
+    "end_mm": 0.0013837778908720021,
+    "status": "converged",
+    "iterations": 108,
+    "energy": 100522.10893472144
+   },
+   {
+    "end_mm": 0.001309568361028123,
+    "status": "converged",
+    "iterations": 109,
+    "energy": 100522.10893471382
+   },
+   {
+    "end_mm": 0.0004015345016119379,
+    "status": "converged",
+    "iterations": 119,
+    "energy": 100522.10893467379
+   },
+   {
+    "end_mm": 0.0005328556261043438,
+    "status": "converged",
+    "iterations": 116,
+    "energy": 100522.1089346751
+   },
+   {
+    "end_mm": 0.0005497532853685958,
+    "status": "converged",
+    "iterations": 112,
+    "energy": 100522.108934674
+   },
+   {
+    "end_mm": 0.0017335001262904976,
+    "status": "converged",
+    "iterations": 114,
+    "energy": 100522.10893473683
+   },
+   {
+    "end_mm": 0.00045529553388851904,
+    "status": "converged",
+    "iterations": 109,
+    "energy": 100522.10893467857
+   },
+   {
+    "end_mm": 0.00040788113085072004,
+    "status": "converged",
+    "iterations": 116,
+    "energy": 100522.10893467345
+   }
+  ]
+ }
+}
